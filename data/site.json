@@ -1,0 +1,44 @@
+{
+ "nav": [
+  {
+   "label": "News",
+   "href": "news.html"
+  },
+  {
+   "label": "Matches",
+   "href": "matches.html"
+  },
+  {
+   "label": "Events",
+   "href": "events.html"
+  },
+  {
+   "label": "Ranking",
+   "href": "teams.html"
+  },
+  {
+   "label": "Stats",
+   "href": "players.html"
+  },
+  {
+   "label": "Maps",
+   "href": "maps.html"
+  },
+  {
+   "label": "Records",
+   "href": "records.html"
+  },
+  {
+   "label": "Calendar",
+   "href": "calendar.html"
+  },
+  {
+   "label": "Stream",
+   "href": "stream.html"
+  },
+  {
+   "label": "Compare",
+   "href": "compare.html"
+  }
+ ]
+}

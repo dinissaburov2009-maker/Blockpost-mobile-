@@ -1,0 +1,32 @@
+---
+og_url: https://open-league.online/index.php?page=stream
+active: stream.html
+---
+<div class="panel">
+<div class="panel-head">Трансляция
+            </div>
+<div class="stream-wrap">
+<div class="stream-offline">
+<div class="stream-offline-ico">◉</div>
+<div class="stream-offline-title">Сейчас стрим не идёт</div>
+<div class="stream-offline-sub">Загляни в календарь — там расписание матчей</div>
+<a class="btn-primary" href="calendar.html">Календарь матчей</a>
+</div>
+</div>
+</div>
+<style>
+.stream-wrap { padding: 18px; }
+.stream-title { font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 12px; }
+.stream-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #05070b; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+.stream-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.stream-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.stream-live-dot { font-size: 9px; font-weight: 800; letter-spacing: 1px; color: #fff; background: #dc2626; padding: 2px 7px; border-radius: 2px; animation: pulse 1.6s infinite; }
+.stream-fallback { text-align: center; padding: 56px 20px; background: radial-gradient(circle at 50% 30%, rgba(220,38,38,.14), transparent 65%); border-radius: 6px; border: 1px solid var(--border); }
+.stream-fallback-ico { font-size: 46px; color: #ef4444; }
+.stream-fallback-title { font-size: 19px; font-weight: 800; color: #fff; margin-top: 8px; }
+.stream-fallback-sub { font-size: 13px; color: var(--dim); margin: 8px 0 18px; }
+.stream-offline { text-align: center; padding: 50px 20px; }
+.stream-offline-ico { font-size: 44px; color: rgba(255,255,255,.14); }
+.stream-offline-title { font-size: 17px; font-weight: 700; color: #fff; margin-top: 10px; }
+.stream-offline-sub { font-size: 13px; color: var(--dim); margin: 6px 0 20px; }
+</style>

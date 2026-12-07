@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>OpenLeague — BPM Portal</title>
+<meta content="OpenLeague" property="og:site_name"/>
+<meta content="website" property="og:type"/>
+<meta content="OpenLeague — BPM Portal" property="og:title"/>
+<meta content="Киберспортивный портал OpenLeague: турниры, матчи, статистика игроков и команд по Blockpost Mobile." property="og:description"/>
+
+<meta content="{{og_url}}" property="og:url"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="OpenLeague — BPM Portal" name="twitter:title"/>
+<meta content="Киберспортивный портал OpenLeague: турниры, матчи, статистика игроков и команд по Blockpost Mobile." name="twitter:description"/>
+
+<link href="assets/style.css" rel="stylesheet"/>
+<link href="assets/logo.png" rel="icon" sizes="512x512" type="image/png"/><link href="assets/logo.png" rel="apple-touch-icon" sizes="180x180"/><link href="favicon.ico" rel="alternate icon"/><link href="assets/site.css" rel="stylesheet"/>
+<script>
+function olCopyShare(btn) {
+  var url = btn.getAttribute('data-url');
+  var done = function(ok){
+    var label = btn.querySelector('span');
+    var old = label ? label.textContent : '';
+    if (label) label.textContent = ok ? 'Скопировано' : 'Не удалось';
+    btn.classList.add('copied');
+    setTimeout(function(){ if (label) label.textContent = old; btn.classList.remove('copied'); }, 1800);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(function(){ done(true); }).catch(function(){ done(false); });
+  } else {
+    var ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(true); } catch(e) { done(false); }
+    document.body.removeChild(ta);
+  }
+}
+</script>
+
+
+
+</head>

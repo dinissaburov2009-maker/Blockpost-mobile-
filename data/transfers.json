@@ -1,0 +1,8 @@
+[
+ {"player_id": 83, "nick": "garmonia666", "date": "06.12.2026", "from": {"team": "CASH", "logo": "uploads/teams/07d8987064f4a95f.jpg"}, "to": {"team": "M&E", "logo": "uploads/teams/3d3ec07f1d7e2f99.jpg"}},
+ {"player_id": 68, "nick": "deadsociety", "date": "06.12.2026", "from": {"team": "M&E", "logo": "uploads/teams/3d3ec07f1d7e2f99.jpg"}, "to": {"icon": "bench"}},
+ {"player_id": 71, "nick": "lqei", "date": "06.12.2026", "from": {"team": "M&E", "logo": "uploads/teams/3d3ec07f1d7e2f99.jpg"}, "to": {"icon": "free_agent"}},
+ {"player_id": 75, "nick": "velements", "date": "06.12.2026", "from": {"team": "M&E", "logo": "uploads/teams/3d3ec07f1d7e2f99.jpg"}, "to": {"icon": "free_agent"}},
+ {"player_id": 70, "nick": "parisg0th", "date": "06.12.2026", "from": {"team": "M&E", "logo": "uploads/teams/3d3ec07f1d7e2f99.jpg"}, "to": {"icon": "free_agent"}},
+ {"player_id": 69, "nick": "wikendyyhh0_0", "date": "06.12.2026", "from": {"team": "M&E", "logo": "uploads/teams/3d3ec07f1d7e2f99.jpg"}, "to": {"icon": "bench"}}
+]

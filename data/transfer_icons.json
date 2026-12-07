@@ -1,0 +1,10 @@
+{
+ "bench": {
+  "title": "Переведён в запас",
+  "svg": "<svg aria-hidden=\"true\" fill=\"none\" focusable=\"false\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewbox=\"0 0 24 24\" width=\"18\"><path d=\"M5 8v11M19 8v11M4 8h16M3 13h18\"></path></svg>"
+ },
+ "free_agent": {
+  "title": "Стал свободным агентом",
+  "svg": "<svg aria-hidden=\"true\" fill=\"none\" focusable=\"false\" height=\"18\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" viewbox=\"0 0 24 24\" width=\"18\"><circle cx=\"12\" cy=\"8.4\" r=\"3.4\"></circle><path d=\"M5.2 19.8a6.8 6.8 0 0 1 13.6 0\"></path></svg>"
+ }
+}
