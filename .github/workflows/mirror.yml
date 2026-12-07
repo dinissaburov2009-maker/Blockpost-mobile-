@@ -1,1 +1,420 @@
+name: Mirror site
 
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+
+      - name: Write temporary script (outside the repo)
+        run: |
+          cat > /tmp/mirror.py <<'PYEOF'
+          #!/usr/bin/env python3
+          """Temporary script: static mirror of the public part of open-league.online."""
+          import html
+          import os
+          import posixpath
+          import re
+          import sys
+          import time
+          from collections import deque
+          from urllib.parse import parse_qsl, quote, unquote, urldefrag, urljoin, urlsplit
+
+          import requests
+          from bs4 import BeautifulSoup
+
+          BASE = os.environ.get("MIRROR_BASE", "https://open-league.online/")
+          OUT = os.environ.get("MIRROR_OUT", ".")
+          SP = urlsplit(BASE)
+          HOST = SP.netloc.lower()
+          ROOT = f"{SP.scheme}://{SP.netloc}"
+          MAX_PAGES = 5000
+          MAX_VARIANTS = 60      # pages with extra params (calendar months, pagination...) per page type
+          DELAY = 0.15
+
+          TABS = ["news", "matches", "events", "ranking", "stats", "maps", "records",
+                  "calendar", "stream", "compare"]
+          ASSET_PREFIXES = ("/assets/", "/uploads/")
+          STATIC_EXT = {".css", ".js", ".mjs", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg",
+                        ".ico", ".woff", ".woff2", ".ttf", ".otf", ".eot", ".mp4", ".webm",
+                        ".mp3", ".ogg", ".json", ".map", ".avif", ".pdf", ".txt", ".webmanifest"}
+
+          sess = requests.Session()
+          sess.headers["User-Agent"] = "Mozilla/5.0 (compatible; static-mirror/1.0)"
+
+          PHP_REF = re.compile(
+              r"(?:https?://[A-Za-z0-9.\-]+)?/?index\.php\?[A-Za-z0-9_=&;%.\-+]*[A-Za-z0-9_%.\-+]")
+          CSS_URL = re.compile(r"""url\(\s*(['"]?)(.*?)\1\s*\)""", re.I)
+          CSS_IMPORT = re.compile(r"""@import\s+(['"])(.*?)\1""", re.I)
+          JS_ASSET = re.compile(
+              r"""(["'`])(?:https?://""" + re.escape(HOST) + r""")?/((?:assets|uploads)/[^"'`\s?#)]+)""")
+          URL_ATTRS = ("src", "href", "poster", "data-src", "data-bg", "data-background",
+                       "data-poster", "data-image", "content")
+          LINK_ATTRS = ("data-href", "data-url", "data-link")
+
+          pages = {}      # filename -> (url, content bytes)
+          assets = {}     # local path -> source url
+          asset_queue = deque()
+          failed = []
+
+
+          # ---------------------------------------------------------------- helpers
+          def log(*a):
+              print(*a, flush=True)
+
+
+          def fetch(url):
+              for attempt in range(3):
+                  try:
+                      r = sess.get(url, timeout=30)
+                      time.sleep(DELAY)
+                      return r
+                  except requests.RequestException as e:
+                      log(f"  retry {attempt + 1} {url}: {e}")
+                      time.sleep(1.5)
+              return None
+
+
+          def is_excluded(url):
+              sp = urlsplit(url)
+              path = sp.path.lower()
+              base = posixpath.basename(path)
+              if base in ("auth.php", "og.php"):
+                  return True
+              if re.search(r"(^|/)admin(/|$)", path):
+                  return True
+              q = dict(parse_qsl(sp.query))
+              return q.get("page") == "search"
+
+
+          def same_host(url):
+              return urlsplit(url).netloc.lower() == HOST
+
+
+          def is_asset(url):
+              if not same_host(url):
+                  return False
+              path = urlsplit(url).path
+              if path.startswith(ASSET_PREFIXES):
+                  return True
+              ext = posixpath.splitext(path.lower())[1]
+              return ext in STATIC_EXT
+
+
+          def page_name(url):
+              """Dynamic URL -> clean .html filename (None if not a page)."""
+              sp = urlsplit(url)
+              path = sp.path
+              base = posixpath.basename(path)
+              params = dict(parse_qsl(sp.query))
+              if base in ("", "index.php"):
+                  page = params.pop("page", "") or "home"
+              elif base.endswith(".php"):
+                  page = base[:-4]
+                  params.pop("page", None)
+              else:
+                  return None, None
+              pid = params.pop("id", None)
+              extra = sorted(params.items())
+              parts = [page] + ([pid] if pid else []) + [f"{k}-{v}" for k, v in extra]
+              if page in ("home", "index") and not pid and not extra:
+                  return "index.html", (page, False)
+              name = re.sub(r"[^A-Za-z0-9_.\-]+", "-", "-".join(parts)).strip("-") or "page"
+              return name + ".html", (page, bool(extra))
+
+
+          def register_asset(url):
+              """Remember asset for download, return local path (root relative)."""
+              p = posixpath.normpath(unquote(urlsplit(url).path)).lstrip("/")
+              p = "/".join(x for x in p.split("/") if x not in ("", ".", ".."))
+              if p not in assets:
+                  assets[p] = urldefrag(url)[0]
+                  asset_queue.append(p)
+              return p
+
+
+          def rel_url(local, from_local):
+              start = posixpath.dirname(from_local) or "."
+              return quote(posixpath.relpath(local, start), safe="/-_.~")
+
+
+          def map_ref(ref, base_url, from_local):
+              """Rewrite a reference to a local asset; leave everything else unchanged."""
+              ref = ref.strip()
+              if not ref or ref.startswith(("data:", "#", "about:", "javascript:", "mailto:", "tel:")):
+                  return ref
+              absu = urljoin(base_url, ref)
+              if is_excluded(absu) or not is_asset(absu):
+                  return ref
+              frag = urlsplit(absu).fragment
+              local = register_asset(absu)
+              return rel_url(local, from_local) + (("#" + frag) if frag else "")
+
+
+          def rewrite_css(text, css_url, from_local):
+              def u(m):
+                  q, ref = m.group(1), m.group(2)
+                  return f"url({q}{map_ref(ref, css_url, from_local)}{q})"
+
+              def i(m):
+                  return f"@import {m.group(1)}{map_ref(m.group(2), css_url, from_local)}{m.group(1)}"
+              return CSS_IMPORT.sub(i, CSS_URL.sub(u, text))
+
+
+          def rewrite_js_assets(text):
+              """Absolute /assets/... strings in JS -> paths relative to the (root) page."""
+              def r(m):
+                  local = register_asset(f"{ROOT}/{m.group(2)}")
+                  return m.group(1) + quote(local, safe="/-_.~")
+              return JS_ASSET.sub(r, text)
+
+
+          def rewrite_php_refs(text, page_url):
+              def r(m):
+                  ref = html.unescape(m.group(0))
+                  absu = urljoin(page_url, ref.lstrip("/") if not ref.startswith("http") else ref)
+                  if not same_host(absu):
+                      return m.group(0)
+                  if is_excluded(absu):
+                      return "#"
+                  name, _ = page_name(absu)
+                  return name if name in pages else m.group(0)
+              return PHP_REF.sub(r, text)
+
+
+          # ---------------------------------------------------------------- crawl
+          seen = set()
+          variants = {}
+          queue = deque()
+
+
+          def enqueue(url):
+              url = urldefrag(url)[0]
+              if not same_host(url) or is_excluded(url) or is_asset(url):
+                  return
+              name, key = page_name(url)
+              if not name or name in seen:
+                  return
+              if key[1]:
+                  variants[key[0]] = variants.get(key[0], 0) + 1
+                  if variants[key[0]] > MAX_VARIANTS:
+                      return
+              if len(seen) >= MAX_PAGES:
+                  return
+              seen.add(name)
+              queue.append((name, url))
+
+
+          def crawl():
+              enqueue(BASE)
+              for t in TABS:
+                  enqueue(urljoin(BASE, f"index.php?page={t}"))
+              while queue:
+                  name, url = queue.popleft()
+                  r = fetch(url)
+                  if r is None or r.status_code != 200:
+                      log(f"[skip] {url} -> {None if r is None else r.status_code}")
+                      failed.append(url)
+                      continue
+                  if is_excluded(r.url) or "html" not in r.headers.get("content-type", "").lower():
+                      log(f"[skip] {url} (redirect/non-html)")
+                      continue
+                  pages[name] = (url, r.content)
+                  log(f"[page] {name}  <- {url}")
+                  text = r.content.decode("utf-8", "ignore")
+                  soup = BeautifulSoup(r.content, "html.parser")
+                  for a in soup.find_all(["a", "area"], href=True):
+                      href = a["href"].strip()
+                      if href and not href.startswith(("#", "mailto:", "tel:", "javascript:")):
+                          enqueue(urljoin(url, href))
+                  for m in PHP_REF.finditer(html.unescape(text)):
+                      ref = m.group(0)
+                      enqueue(urljoin(url, ref if ref.startswith("http") else ref.lstrip("/")))
+
+
+          # ---------------------------------------------------------------- rewrite pages
+          def process_page(name, url, content):
+              soup = BeautifulSoup(content, "html.parser")
+              remove = []
+
+              for b in soup.find_all("base"):
+                  b.decompose()
+
+              for tag in soup.find_all(True):
+                  if tag in remove:
+                      continue
+                  # 1) excluded targets: drop the element
+                  drop = False
+                  for attr in ("href", "src", "action", "content") + LINK_ATTRS:
+                      v = tag.get(attr)
+                      if isinstance(v, str) and v.strip() and not v.startswith(("#", "javascript:")):
+                          if re.search(r"og\.php|auth\.php|page=search|(^|/)admin(/|$)", v) and \
+                                  is_excluded(urljoin(url, v.strip())):
+                              drop = True
+                  if tag.name == "form":
+                      hid = tag.find("input", attrs={"name": "page", "value": "search"})
+                      if hid is not None:
+                          drop = True
+                  if drop and tag.name not in ("html", "body", "head"):
+                      remove.append(tag)
+                      continue
+
+                  # 2) page links
+                  if tag.name in ("a", "area") and tag.get("href"):
+                      href = tag["href"].strip()
+                      if href and not href.startswith(("#", "mailto:", "tel:", "javascript:")):
+                          absu = urljoin(url, href)
+                          if same_host(absu):
+                              frag = urlsplit(absu).fragment
+                              if is_asset(absu):
+                                  tag["href"] = map_ref(absu, url, "")
+                              else:
+                                  n, _ = page_name(absu)
+                                  if n and n in pages:
+                                      tag["href"] = n + (("#" + frag) if frag else "")
+                                  else:
+                                      tag["href"] = absu     # not mirrored: fall back to live site
+                      continue
+
+                  for attr in LINK_ATTRS:
+                      v = tag.get(attr)
+                      if isinstance(v, str):
+                          absu = urljoin(url, v)
+                          n, _ = page_name(absu) if same_host(absu) else (None, None)
+                          if n and n in pages:
+                              tag[attr] = n
+
+                  # 3) assets in attributes
+                  for attr in URL_ATTRS:
+                      v = tag.get(attr)
+                      if isinstance(v, str) and v:
+                          nv = map_ref(v, url, "")
+                          if nv != v:
+                              tag[attr] = nv
+                  for attr in ("srcset", "data-srcset"):
+                      v = tag.get(attr)
+                      if isinstance(v, str) and v:
+                          out = []
+                          for part in v.split(","):
+                              bits = part.strip().split(None, 1)
+                              if bits:
+                                  bits[0] = map_ref(bits[0], url, "")
+                                  out.append(" ".join(bits))
+                          tag[attr] = ", ".join(out)
+
+                  # 4) inline style / handlers
+                  st = tag.get("style")
+                  if isinstance(st, str) and "url(" in st:
+                      tag["style"] = rewrite_css(st, url, "")
+                  for attr in list(tag.attrs):
+                      if attr.startswith("on") and isinstance(tag[attr], str):
+                          tag[attr] = rewrite_php_refs(tag[attr], url)
+
+                  # 5) inline <style>/<script>
+                  if tag.name == "style" and tag.string:
+                      tag.string = rewrite_css(tag.string, url, "")
+                  if tag.name == "script" and not tag.get("src") and tag.string \
+                          and "json" not in (tag.get("type") or ""):
+                      tag.string = rewrite_php_refs(rewrite_js_assets(tag.string), url)
+
+              for t in remove:
+                  if not getattr(t, "decomposed", False):
+                      t.decompose()
+
+              head = soup.find("head")
+              if head and not soup.find("meta", attrs={"charset": True}):
+                  head.insert(0, soup.new_tag("meta", charset="utf-8"))
+
+              path = os.path.join(OUT, name)
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(str(soup))
+
+
+          # ---------------------------------------------------------------- assets
+          def download_assets():
+              while asset_queue:
+                  local = asset_queue.popleft()
+                  url = assets[local]
+                  r = fetch(url)
+                  if r is None or r.status_code != 200:
+                      log(f"[asset FAIL] {url}")
+                      failed.append(url)
+                      continue
+                  dest = os.path.join(OUT, *local.split("/"))
+                  os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
+                  data = r.content
+                  lower = local.lower()
+                  if lower.endswith(".css"):
+                      data = rewrite_css(data.decode("utf-8", "replace"), url, local).encode("utf-8")
+                  elif lower.endswith((".js", ".mjs")):
+                      data = rewrite_js_assets(data.decode("utf-8", "replace")).encode("utf-8")
+                  with open(dest, "wb") as f:
+                      f.write(data)
+                  log(f"[asset] {local}")
+
+
+          # ---------------------------------------------------------------- verify
+          def verify():
+              bad = 0
+              leftovers = 0
+              ref_re = re.compile(r"""(?:href|src)=["']([^"'#?][^"']*)["']""")
+              for name in pages:
+                  with open(os.path.join(OUT, name), encoding="utf-8") as f:
+                      t = f.read()
+                  if re.search(r"auth\.php|og\.php|page=search|/admin/", t):
+                      leftovers += 1
+                      log(f"  [leftover excluded ref] {name}")
+                  for ref in ref_re.findall(t):
+                      if re.match(r"^(https?:|//|mailto:|tel:|data:|javascript:)", ref):
+                          continue
+                      if not os.path.exists(os.path.join(OUT, unquote(ref.split('#')[0]))):
+                          bad += 1
+                          log(f"  [broken] {name}: {ref}")
+              return bad, leftovers
+
+
+          def main():
+              os.makedirs(OUT, exist_ok=True)
+              crawl()
+              if "index.html" not in pages:
+                  log("ERROR: home page was not downloaded")
+                  sys.exit(1)
+              for name, (url, content) in pages.items():
+                  process_page(name, url, content)
+              download_assets()
+              open(os.path.join(OUT, ".nojekyll"), "w").close()
+              bad, left = verify()
+              log("=" * 50)
+              log(f"pages: {len(pages)}   assets: {len(assets)}   failed: {len(failed)}")
+              log(f"broken local refs: {bad}   pages with leftover excluded refs: {left}")
+              for u in failed[:30]:
+                  log("  failed:", u)
+
+
+          if __name__ == "__main__":
+              main()
+          PYEOF
+
+      - name: Run mirror
+        run: python /tmp/mirror.py
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add static mirror of open-league.online" || echo "Nothing to commit"
+          git push
