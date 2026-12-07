@@ -20,6 +20,8 @@ active:
 .adm-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .adm-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); cursor: pointer; user-select: none; }
 .adm-check input { width: auto; margin: 0; }
+.adm-import-box { background: var(--surface-2); border: 1px dashed var(--border-hi); border-radius: 4px; padding: 14px; }
+.adm-import-ta { width: 100%; min-height: 92px; margin: 10px 0 0; font-family: monospace; font-size: 12px; }
 .adm-status { padding: 12px 14px; border-radius: 4px; font-size: 13px; margin-top: 14px; display: none; line-height: 1.5; }
 .adm-status.ok { display: block; background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.4); color: #4ade80; }
 .adm-status.err { display: block; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4); color: #f87171; }
@@ -46,6 +48,35 @@ active:
     <div class="adm-row" style="margin-top:12px">
       <button class="btn-default" id="saveGhBtn" type="button">Сохранить настройки</button>
       <span style="font-size:11px;color:var(--dim)">Fine-grained токен с правом <b>Contents: Read and write</b> только на этот репозиторий</span>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    Автозаполнение из файла или от ИИ
+    <div class="adm-row">
+      <button class="btn-default" id="copyPromptBtn" style="padding:4px 10px;font-size:10px" type="button">Скопировать промпт для ИИ</button>
+      <button class="btn-default" id="dlSampleBtn" style="padding:4px 10px;font-size:10px" type="button">Скачать шаблон .json</button>
+    </div>
+  </div>
+  <div class="panel-body">
+    <div class="adm-import-box">
+      <div class="adm-row" style="justify-content:space-between">
+        <div>
+          <div style="font-weight:700;color:#fff;font-size:13px">Загрузите .json / .txt файл или вставьте текст ниже</div>
+          <div style="font-size:11px;color:var(--dim);margin-top:2px">Поддерживается JSON от ИИ и простой текстовый список — все поля и игроки заполнятся сами</div>
+        </div>
+        <label class="btn-primary" style="margin:0;cursor:pointer">
+          Выбрать файл
+          <input accept=".json,.txt,application/json,text/plain" id="importFile" style="display:none" type="file"/>
+        </label>
+      </div>
+      <textarea class="input adm-import-ta" id="importText" placeholder='Сюда можно просто вставить JSON или текст от ИИ и нажать «Заполнить форму»...'></textarea>
+      <div class="adm-row" style="margin-top:10px">
+        <button class="btn-default" id="parseTextBtn" type="button">Заполнить форму из текста</button>
+        <span id="importMsg" style="font-size:12px;color:var(--dim)"></span>
+      </div>
     </div>
   </div>
 </div>
@@ -109,8 +140,16 @@ active:
     ['tr', 'Турция'], ['de', 'Германия'], ['eu', 'Европа'], ['us', 'США'],
     ['pl', 'Польша'], ['uz', 'Узбекистан'], ['az', 'Азербайджан'], ['am', 'Армения'],
     ['ge', 'Грузия'], ['md', 'Молдова'], ['tj', 'Таджикистан'], ['kg', 'Кыргызстан'],
-    ['fi', 'Финляндия'], ['se', 'Швеция'], ['fr', 'Франция'], ['gb', 'Великобритания']
+    ['fi', 'Финляндия'], ['se', 'Швеция'], ['fr', 'Франция'], ['gb', 'Великобритания'],
+    ['lv', 'Латвия'], ['lt', 'Литва'], ['ee', 'Эстония'], ['cz', 'Чехия']
   ];
+  var FLAG_ALIAS = {
+    'россия':'ru','рф':'ru','russia':'ru','украина':'ua','ukraine':'ua','беларусь':'by','белоруссия':'by','belarus':'by',
+    'казахстан':'kz','kazakhstan':'kz','турция':'tr','turkey':'tr','германия':'de','germany':'de','европа':'eu','europe':'eu',
+    'сша':'us','usa':'us','польша':'pl','poland':'pl','узбекистан':'uz','азербайджан':'az','армения':'am','грузия':'ge',
+    'молдова':'md','таджикистан':'tj','кыргызстан':'kg','финляндия':'fi','швеция':'se','франция':'fr','великобритания':'gb',
+    'латвия':'lv','литва':'lt','эстония':'ee','чехия':'cz'
+  };
   var ROLES = ['Rifler', 'AWPer', 'IGL', 'Hybrid', 'Support'];
   var H = function (u) { return 'hr' + 'ef="' + u + '"'; };
   var S = function (u) { return 'sr' + 'c="' + u + '"'; };
@@ -119,6 +158,32 @@ active:
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   };
+
+  function normFlag(v, fallback) {
+    var s = String(v || '').trim().toLowerCase();
+    if (!s) return fallback || 'ru';
+    if (FLAG_ALIAS[s]) return FLAG_ALIAS[s];
+    if (/^[a-z]{2}$/.test(s)) return s;
+    return fallback || 'ru';
+  }
+  function normRole(v) {
+    var s = String(v || '').toLowerCase();
+    if (s.includes('igl') || s.includes('капитан') || s.includes('cap')) return 'IGL';
+    if (s.includes('awp') || s.includes('снайп') || s.includes('snip')) return 'AWPer';
+    if (s.includes('sup') || s.includes('сап')) return 'Support';
+    if (s.includes('hyb') || s.includes('гиб')) return 'Hybrid';
+    return 'Rifler';
+  }
+  function setSelectFlag(sel, img, code) {
+    code = normFlag(code, 'ru');
+    if (!Array.from(sel.options).some(function (o) { return o.value === code; })) {
+      var opt = document.createElement('option');
+      opt.value = code; opt.textContent = code.toUpperCase();
+      sel.appendChild(opt);
+    }
+    sel.value = code;
+    img.src = flagUrl(code);
+  }
 
   // --- Настройки GitHub ---
   var repoEl = document.getElementById('ghRepo');
@@ -175,26 +240,25 @@ active:
   var playersBox = document.getElementById('playersList');
   var pCounter = 0;
 
-  function addPlayerCard(defaults) {
-    defaults = defaults || {};
+  function addPlayerCard(d) {
+    d = d || {};
     pCounter++;
-    var idx = pCounter;
     var div = document.createElement('div');
     div.className = 'adm-player';
     div.innerHTML =
       '<div class="adm-player-top">' +
-        '<span class="adm-player-title">Игрок #' + idx + '</span>' +
+        '<span class="adm-player-title">Игрок #' + pCounter + '</span>' +
         '<button type="button" class="btn-danger" style="padding:4px 10px;font-size:11px">Удалить</button>' +
       '</div>' +
       '<div class="adm-grid">' +
         '<div class="adm-field"><label>Ник *</label><input type="text" class="input p-nick" placeholder="Ник игрока"/></div>' +
-        '<div class="adm-field"><label>Флаг</label><div class="adm-flag-wrap"><img class="p-fimg" alt="" ' + S(flagUrl(defaults.flag || 'ru')) + '/><select class="input p-flag"></select></div></div>' +
+        '<div class="adm-field"><label>Флаг</label><div class="adm-flag-wrap"><img class="p-fimg" alt="" ' + S(flagUrl('ru')) + '/><select class="input p-flag"></select></div></div>' +
         '<div class="adm-field"><label>Роль</label><select class="input p-role">' + ROLES.map(function (r) { return '<option value="' + r + '">' + r + '</option>'; }).join('') + '</select></div>' +
         '<div class="adm-field"><label>Состав</label><select class="input p-status"><option value="main">Основа (Main)</option><option value="reserve">Запас (Bench)</option></select></div>' +
         '<div class="adm-field"><label>Возраст</label><input type="number" class="input p-age" placeholder="Например: 18"/></div>' +
         '<div class="adm-field"><label>Настоящее имя</label><input type="text" class="input p-real" placeholder="Например: Максим"/></div>' +
         '<div class="adm-field"><label>Telegram (ссылка или @ник)</label><input type="text" class="input p-tg" placeholder="@username"/></div>' +
-        '<div class="adm-field"><label>YouTube / FACEIT</label><input type="text" class="input p-faceit" placeholder="Ссылка FACEIT (необяз.)"/></div>' +
+        '<div class="adm-field"><label>FACEIT</label><input type="text" class="input p-faceit" placeholder="Ссылка FACEIT (необяз.)"/></div>' +
       '</div>' +
       '<div class="adm-row" style="margin-top:10px;justify-content:space-between">' +
         '<label class="adm-check"><input type="checkbox" class="p-cap"/> Капитан (корона IGL)</label>' +
@@ -203,14 +267,23 @@ active:
 
     var fSel = div.querySelector('.p-flag');
     var fImg = div.querySelector('.p-fimg');
-    fillFlags(fSel, defaults.flag || 'ru');
+    fillFlags(fSel, 'ru');
+    setSelectFlag(fSel, fImg, d.flag || 'ru');
     fSel.addEventListener('change', function () { fImg.src = flagUrl(fSel.value); });
 
     var roleSel = div.querySelector('.p-role');
     var capChk = div.querySelector('.p-cap');
-    if (defaults.role) roleSel.value = defaults.role;
-    if (defaults.role === 'IGL') capChk.checked = true;
+    var role = d.role ? normRole(d.role) : 'Rifler';
+    roleSel.value = role;
+    capChk.checked = Boolean(d.captain || d.igl || role === 'IGL' || String(d.role || '').toLowerCase().includes('igl'));
     roleSel.addEventListener('change', function () { if (roleSel.value === 'IGL') capChk.checked = true; });
+
+    div.querySelector('.p-nick').value = d.nick || '';
+    div.querySelector('.p-status').value = (String(d.status || '').toLowerCase().match(/res|bench|запас/) ? 'reserve' : 'main');
+    div.querySelector('.p-age').value = d.age || '';
+    div.querySelector('.p-real').value = d.real_name || d.real || '';
+    div.querySelector('.p-tg').value = d.tg || d.telegram || '';
+    div.querySelector('.p-faceit').value = d.faceit || '';
 
     div.querySelector('.btn-danger').addEventListener('click', function () {
       div.remove();
@@ -232,6 +305,118 @@ active:
   addPlayerCard({ role: 'Rifler' });
   addPlayerCard({ role: 'Rifler' });
   addPlayerCard({ role: 'Rifler' });
+
+  // --- Импорт из файла / текста от ИИ ---
+  var importMsg = document.getElementById('importMsg');
+  var importTa = document.getElementById('importText');
+
+  function parseSimpleTxt(txt) {
+    var out = { players: [] };
+    txt.split(/\r?\n/).forEach(function (line) {
+      line = line.trim();
+      if (!line) return;
+      var m;
+      if ((m = line.match(/^(?:команда|название|team)\s*:\s*(.+)$/i))) out.name = m[1].trim();
+      else if ((m = line.match(/^(?:тег|tag)\s*:\s*(.+)$/i))) out.tag = m[1].trim();
+      else if ((m = line.match(/^(?:флаг|страна|flag)\s*:\s*(.+)$/i))) out.flag = m[1].trim();
+      else if ((m = line.match(/^(?:tg|telegram|тг)\s*:\s*(.+)$/i))) out.tg = m[1].trim();
+      else if (/^[-*•]/.test(line) || line.includes('|')) {
+        var parts = line.replace(/^[-*•]\s*/, '').split('|').map(function (x) { return x.trim(); });
+        if (!parts[0]) return;
+        var p = { nick: parts[0], flag: '', role: 'Rifler', status: 'main', captain: false };
+        parts.slice(1).forEach(function (tok) {
+          var low = tok.toLowerCase();
+          if (!tok) return;
+          if (/^\d{2}$/.test(tok)) p.age = tok;
+          else if (tok.startsWith('@') || low.includes('t.me/')) p.tg = tok;
+          else if (low.includes('faceit')) p.faceit = tok;
+          else if (/запас|bench|reserve/.test(low)) p.status = 'reserve';
+          else if (/основа|main/.test(low)) p.status = 'main';
+          else if (/igl|капитан|cap/.test(low)) { p.captain = true; if (p.role === 'Rifler') p.role = 'IGL'; }
+          else if (/awp|снайп|sup|сап|hyb|гиб|rifl|рифл/.test(low)) p.role = normRole(tok);
+          else if (FLAG_ALIAS[low] || /^[a-z]{2}$/i.test(tok)) p.flag = normFlag(tok);
+          else p.real_name = tok;
+        });
+        out.players.push(p);
+      }
+    });
+    return out;
+  }
+
+  function applyImported(raw) {
+    var clean = raw.trim().replace(/^```(?:json|txt)?\s*/i, '').replace(/\s*```$/, '').trim();
+    var data;
+    try {
+      data = JSON.parse(clean);
+    } catch (e) {
+      data = parseSimpleTxt(clean);
+    }
+    if (!data || (!data.name && !(data.players && data.players.length))) {
+      importMsg.textContent = 'Не удалось распознать данные. Проверь формат JSON или TXT.';
+      importMsg.style.color = '#f87171';
+      return;
+    }
+    var teamFlag = normFlag(data.flag, 'ru');
+    if (data.name) document.getElementById('tName').value = data.name;
+    if (data.tag) document.getElementById('tTag').value = data.tag;
+    setSelectFlag(tFlag, tFlagImg, teamFlag);
+    document.getElementById('tTg').value = data.tg || data.telegram || '';
+
+    if (Array.isArray(data.players) && data.players.length) {
+      playersBox.innerHTML = '';
+      data.players.forEach(function (p) {
+        if (!p.flag) p.flag = teamFlag;
+        addPlayerCard(p);
+      });
+    }
+    importMsg.textContent = 'Форма заполнена! Осталось прикрепить логотип и нажать «Создать команду».';
+    importMsg.style.color = '#4ade80';
+  }
+
+  document.getElementById('importFile').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      importTa.value = r.result;
+      applyImported(r.result);
+    };
+    r.readAsText(f, 'utf-8');
+  });
+  document.getElementById('parseTextBtn').addEventListener('click', function () {
+    applyImported(importTa.value);
+  });
+
+  var SAMPLE_JSON = {
+    name: 'Example Team',
+    tag: 'EXT',
+    flag: 'ru',
+    tg: 'https://t.me/example',
+    players: [
+      { nick: 'Player1', flag: 'ru', role: 'IGL', captain: true, status: 'main', age: '19', real_name: 'Иван', tg: '@p1', faceit: '' },
+      { nick: 'Player2', flag: 'ru', role: 'AWPer', captain: false, status: 'main', age: '18', real_name: '', tg: '', faceit: '' },
+      { nick: 'Player3', flag: 'ua', role: 'Rifler', captain: false, status: 'main', age: '', real_name: '', tg: '', faceit: '' },
+      { nick: 'Player4', flag: 'kz', role: 'Hybrid', captain: false, status: 'main', age: '', real_name: '', tg: '', faceit: '' },
+      { nick: 'Player5', flag: 'ru', role: 'Rifler', captain: false, status: 'reserve', age: '', real_name: '', tg: '', faceit: '' }
+    ]
+  };
+  document.getElementById('dlSampleBtn').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(SAMPLE_JSON, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'team-template.json';
+    a.click();
+  });
+  document.getElementById('copyPromptBtn').addEventListener('click', function () {
+    var prompt =
+      'Преобразуй информацию о команде в чистый JSON без лишнего текста, строго по этой схеме:\n' +
+      JSON.stringify(SAMPLE_JSON, null, 2) +
+      '\nПравила: role только из [Rifler, AWPer, IGL, Hybrid, Support]; status только main или reserve; flag — двухбуквенный код страны (ru, ua, by, kz, tr, de, eu...). Вот данные команды:\n';
+    navigator.clipboard.writeText(prompt).then(function () {
+      importMsg.textContent = 'Промпт скопирован! Вставь его ИИ и добавь в конце данные команды.';
+      importMsg.style.color = '#4ade80';
+    });
+  });
 
   // --- Helpers: UTF-8 Base64 & GitHub API ---
   function b64ToUtf8(b64) {
