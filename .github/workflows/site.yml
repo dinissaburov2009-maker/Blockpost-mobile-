@@ -1,0 +1,505 @@
+name: Site
+
+# Один файл делает всё: при первом запуске преобразует скопированный сайт в удобную структуру
+# (src/, data/), затем собирает сайт и публикует на GitHub Pages.
+on:
+  workflow_dispatch:
+    inputs:
+      find:
+        description: "Массовая замена: что найти (можно оставить пустым)"
+        required: false
+        default: ""
+      replace:
+        description: "Массовая замена: на что заменить"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths: ["src/**", "data/**", "assets/**", "uploads/**", "tools/**", "favicon.ico"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Скрипт сборки (если ещё нет в репозитории)
+        run: |
+          mkdir -p tools
+          if [ ! -f tools/build.py ]; then
+          cat > tools/build.py <<'PYEOF'
+          #!/usr/bin/env python3
+          """Сборка сайта: src/ + data/ + assets/ + uploads/  ->  dist/
+
+          Запускается из корня репозитория:  python tools/build.py
+          Страница = layout/head.html + layout/top.html + [содержимое страницы] + layout/bottom.html
+          """
+          import html
+          import json
+          import os
+          import re
+          import shutil
+          import sys
+
+          SRC, DATA, OUT = "src", "data", "dist"
+
+          NAV_LINE = '<a class="{cls}" href="{href}">{label}</a>\n'
+          RANK_HEAD = ('<div class="panel">\n<div class="panel-head">Team Ranking '
+                       '<a href="teams.html">Все →</a></div>\n<div>\n')
+          RANK_ROW = ('<a class="side-rank-row" href="team-{id}.html">\n<span class="side-rank-num">#{n}</span>\n'
+                      '<img class="flag" src="{flag}" style="width:16px;height:12px;vertical-align:middle;'
+                      'border-radius:2px;"/> <img src="{logo}" style="width:24px;height:24px;object-fit:contain;'
+                      'vertical-align:middle;border-radius:3px"/> <span class="side-rank-name">{name}</span>\n</a>\n')
+          RANK_FOOT = '</div>\n</div>\n'
+          TR_HEAD = '<div class="panel">\n<div class="panel-head">Transfers</div>\n'
+          TR_ITEM = ('<a class="transfer-item" href="player-{pid}.html">\n<div class="transfer-top">\n'
+                     '<span class="transfer-nick">{nick}</span>\n<span class="transfer-date">{date}</span>\n</div>\n'
+                     '<div class="transfer-move">\n{a}\n<span class="transfer-arrow">→</span>\n{b}\n</div>\n</a>\n')
+          TR_FOOT = '</div>\n'
+          TR_LOGO = '<img alt="{t}" class="transfer-logo" src="{logo}" title="{t}"/>'
+          TR_ICON = '<span class="transfer-icon {cls}" title="{title}">{svg}</span>'
+
+          FLAG_RE = re.compile(r"https://flagcdn\.com/([0-9]+x[0-9]+)/([a-z\-]+)\.png")
+
+
+          def read(path):
+              with open(path, encoding="utf-8", newline="") as f:
+                  return f.read()
+
+
+          def write(path, text):
+              os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+              with open(path, "w", encoding="utf-8", newline="") as f:
+                  f.write(text)
+
+
+          def load_json(name):
+              return json.loads(read(os.path.join(DATA, name)))
+
+
+          def localize_flags(text):
+              """Флаги: если файл лежит в assets/flags/ — берём его, иначе остаётся ссылка на flagcdn."""
+              def r(m):
+                  local = "assets/flags/%s/%s.png" % (m.group(1), m.group(2))
+                  return local if os.path.exists(local) else m.group(0)
+              return FLAG_RE.sub(r, text)
+
+
+          def flag_src(code):
+              return localize_flags("https://flagcdn.com/16x12/%s.png" % code)
+
+
+          def esc(s):
+              return html.escape(s, quote=True)
+
+
+          def render_nav(items, active):
+              body = "".join(NAV_LINE.format(cls="active" if i["href"] == active else "", href=i["href"],
+                                             label=html.escape(i["label"], quote=False)) for i in items)
+              return '<nav class="site-nav">\n' + body + "</nav>"
+
+
+          def render_ranking(teams):
+              rows = "".join(RANK_ROW.format(id=t["id"], n=n, flag=flag_src(t["flag"]), logo=t["logo"],
+                                             name=html.escape(t["name"], quote=False))
+                             for n, t in enumerate(teams, 1))
+              return RANK_HEAD + rows + RANK_FOOT
+
+
+          def _slot(s, icons):
+              if "icon" in s:
+                  ic = icons[s["icon"]]
+                  return TR_ICON.format(cls=s["icon"], title=esc(ic["title"]), svg=ic["svg"])
+              return TR_LOGO.format(t=esc(s["team"]), logo=s["logo"])
+
+
+          def render_transfers(items, icons):
+              rows = "".join(TR_ITEM.format(pid=t["player_id"], nick=html.escape(t["nick"], quote=False),
+                                            date=t["date"], a=_slot(t["from"], icons), b=_slot(t["to"], icons))
+                             for t in items)
+              return TR_HEAD + rows + TR_FOOT
+
+
+          def parse_page(text):
+              """Файл страницы: необязательный блок '---' с og_url/active, дальше HTML содержимого."""
+              meta = {}
+              if text.startswith("---\n"):
+                  end = text.find("\n---\n", 4)
+                  if end != -1:
+                      for line in text[4:end].split("\n"):
+                          if ":" in line:
+                              k, v = line.split(":", 1)
+                              meta[k.strip()] = v.strip()
+                      text = text[end + 5:]
+              return meta, text
+
+
+          def assemble(meta, main, layout, shared):
+              head = layout["head"].replace("{{og_url}}", meta.get("og_url", ""))
+              top = layout["top"].replace("{{nav}}", render_nav(shared["nav"], meta.get("active", "")))
+              bottom = (layout["bottom"].replace("{{ranking}}", shared["ranking"])
+                        .replace("{{transfers}}", shared["transfers"]))
+              return localize_flags(head + top + main + bottom)
+
+
+          def load_shared():
+              return {
+                  "nav": load_json("site.json")["nav"],
+                  "ranking": render_ranking(load_json("ranking.json")),
+                  "transfers": render_transfers(load_json("transfers.json"), load_json("transfer_icons.json")),
+              }
+
+
+          def load_layout():
+              return {k: read(os.path.join(SRC, "layout", k + ".html")) for k in ("head", "top", "bottom")}
+
+
+          def check_links(out):
+              bad = {}
+              for name in sorted(os.listdir(out)):
+                  if not name.endswith(".html"):
+                      continue
+                  text = read(os.path.join(out, name))
+                  for ref in re.findall(r'''(?:href|src)=["']([^"'#][^"']*)["']''', text):
+                      if re.match(r"(https?:|//|mailto:|tel:|data:|javascript:)", ref):
+                          continue
+                      path = ref.split("#")[0].split("?")[0]
+                      if path and not os.path.exists(os.path.join(out, path)):
+                          bad.setdefault(path, []).append(name)
+              return bad
+
+
+          def main():
+              layout, shared = load_layout(), load_shared()
+              if os.path.exists(OUT):
+                  shutil.rmtree(OUT)
+              os.makedirs(OUT)
+              count, seen = 0, {}
+              for folder, _, files in os.walk(os.path.join(SRC, "pages")):
+                  for f in sorted(files):
+                      if not f.endswith(".html"):
+                          continue
+                      if f in seen:
+                          sys.exit("Две страницы с одним именем: %s и %s" % (seen[f], folder))
+                      seen[f] = folder
+                      meta, content = parse_page(read(os.path.join(folder, f)))
+                      write(os.path.join(OUT, f), assemble(meta, content, layout, shared))
+                      count += 1
+              for item in ("assets", "uploads"):
+                  if os.path.isdir(item):
+                      shutil.copytree(item, os.path.join(OUT, item))
+              for item in ("favicon.ico", ".nojekyll"):
+                  if os.path.exists(item):
+                      shutil.copy(item, os.path.join(OUT, item))
+              bad = check_links(OUT)
+              print("Собрано страниц: %d" % count)
+              if bad:
+                  print("ВНИМАНИЕ: не найдены файлы, на которые ссылаются страницы:")
+                  for p, pages in sorted(bad.items()):
+                      print("  %s  (страниц: %d, например %s)" % (p, len(pages), pages[0]))
+              else:
+                  print("Битых ссылок на файлы нет.")
+
+
+          if __name__ == "__main__":
+              main()
+
+          PYEOF
+          fi
+
+      - name: Первое преобразование (один раз)
+        run: |
+          if [ ! -d src ]; then
+          cat > /tmp/refactor.py <<'PYEOF'
+          #!/usr/bin/env python3
+          """Одноразовое преобразование: корневые *.html  ->  src/ + data/ + assets/site.css.
+          Запускать из корня репозитория. Ничего не удаляет, пока не убедится, что сборка даёт те же страницы."""
+          import glob
+          import html
+          import json
+          import os
+          import re
+          import sys
+          import urllib.request
+
+          sys.path.insert(0, "tools")
+          import build  # noqa: E402
+
+          FAKE_FLAGS = "--fake-flags" in sys.argv
+          MARK = '<div class="main-wrap">\n<div class="main-content">\n'
+          SIDE = '</div>\n<div class="side-col">'
+          STYLE = re.compile(r"<style>(.*?)</style>\n?", re.S)
+          OG = re.compile(r'<meta content="([^"]*)" property="og:url"/>')
+          NAV = re.compile(r'<nav class="site-nav">\n(.*?)</nav>', re.S)
+          NAV_A = re.compile(r'<a class="(active|)" href="([^"]*)">(.*?)</a>\n')
+          RANK = re.compile(r'<a class="side-rank-row" href="team-(\d+)\.html">\n<span class="side-rank-num">#(\d+)</span>\n'
+                            r'<img class="flag" src="([^"]*)" style="[^"]*"/> <img src="([^"]*)" style="[^"]*"/> '
+                            r'<span class="side-rank-name">(.*?)</span>\n</a>\n', re.S)
+          TRF = re.compile(r'<a class="transfer-item" href="player-(\d+)\.html">\n<div class="transfer-top">\n'
+                           r'<span class="transfer-nick">(.*?)</span>\n<span class="transfer-date">(.*?)</span>\n</div>\n'
+                           r'<div class="transfer-move">\n(.*?)\n<span class="transfer-arrow">→</span>\n(.*?)\n</div>\n</a>\n', re.S)
+          SLOT_LOGO = re.compile(r'<img alt="(.*?)" class="transfer-logo" src="(.*?)" title="(.*?)"/>$', re.S)
+          SLOT_ICON = re.compile(r'<span class="transfer-icon (\w+)" title="(.*?)">(<svg.*?</svg>)</span>$', re.S)
+          FLAG = re.compile(r"https://flagcdn\.com/16x12/([a-z\-]+)\.png$")
+
+
+          def die(msg):
+              print("ОШИБКА:", msg)
+              sys.exit(1)
+
+
+          def split(t):
+              b = t.find("<body")
+              head, rest = t[:b], t[b:]
+              m = rest.find(MARK)
+              s = rest.rfind(SIDE)
+              if b < 0 or m < 0 or s < m:
+                  return None
+              return head, rest[:m + len(MARK)], rest[m + len(MARK):s], rest[s:]
+
+
+          def take_styles(text, first_repl):
+              blocks = []
+
+              def r(m):
+                  blocks.append(m.group(1))
+                  return first_repl if len(blocks) == 1 else ""
+              return STYLE.sub(r, text), blocks
+
+
+          def group(name):
+              for pre, g in (("player-", "players"), ("match-", "matches"), ("news_item-", "news"), ("team-", "teams"),
+                             ("event-", "events"), ("calendar-", "calendar"), ("maps-", "maps"), ("records-", "records")):
+                  if name.startswith(pre):
+                      return g
+              return "main"
+
+
+          def jlist(items):
+              return "[\n" + ",\n".join(" " + json.dumps(i, ensure_ascii=False) for i in items) + "\n]\n"
+
+
+          def normalize(text):
+              pos = text.find(MARK)
+              pre, post = (text[:pos], text[pos:]) if pos >= 0 else (text, "")
+              pre = STYLE.sub("", pre)
+              pre = pre.replace('<link href="assets/site.css" rel="stylesheet"/>\n', "").replace(
+                  '<link href="assets/site.css" rel="stylesheet"/>', "")
+              text = pre + post
+              text = re.sub(r"https://flagcdn\.com/([0-9]+x[0-9]+)/([a-z\-]+)\.png", r"FLAG:\1/\2", text)
+              return re.sub(r"assets/flags/([0-9]+x[0-9]+)/([a-z\-]+)\.png", r"FLAG:\1/\2", text)
+
+
+          def main():
+              pages = sorted(glob.glob("*.html"))
+              if not pages:
+                  die("в корне нет *.html — нечего преобразовывать")
+              parsed, common = {}, {}
+              css_blocks = None
+              for f in pages:
+                  t = build.read(f)
+                  parts = split(t)
+                  if parts is None:
+                      die("не удалось разобрать структуру страницы " + f)
+                  head, top, main_part, bottom = parts
+                  og = OG.search(head)
+                  if not og:
+                      die("нет og:url в " + f)
+                  head_t, hb = take_styles(OG.sub(lambda m: '<meta content="{{og_url}}" property="og:url"/>', head),
+                                           '<link href="assets/site.css" rel="stylesheet"/>\n')
+                  top_t, tb = take_styles(top, "")
+                  nav = NAV.search(top_t)
+                  items = NAV_A.findall(nav.group(1))
+                  nav_items = [{"label": html.unescape(l), "href": h} for _, h, l in items]
+                  active = next((h for c, h, _ in items if c == "active"), "")
+                  top_t = top_t.replace(nav.group(0), "{{nav}}")
+                  # общая часть справа
+                  p0 = bottom.find('<div class="panel">\n<div class="panel-head">Team Ranking')
+                  p1 = bottom.find('<div class="panel">\n<div class="panel-head">Transfers</div>\n')
+                  f_ = bottom.find("<footer")
+                  tail = "</div>\n</div>\n"
+                  if min(p0, p1, f_) < 0 or not bottom[:f_].endswith(tail):
+                      die("не удалось разобрать правую колонку в " + f)
+                  rank_s, tr_s = bottom[p0:p1], bottom[p1:f_ - len(tail)]
+                  bottom_t = bottom[:p0] + "{{ranking}}{{transfers}}" + bottom[f_ - len(tail):]
+                  key = (head_t, top_t, bottom_t, hb + tb, nav_items, rank_s, tr_s)
+                  if not common:
+                      common = {"key": key, "first": f}
+                  elif key != common["key"]:
+                      names = ["head", "top", "bottom", "стили", "меню", "рейтинг", "трансферы"]
+                      diff = [n for n, a, b in zip(names, key, common["key"]) if a != b]
+                      die("страница %s отличается от %s в общей части: %s" % (f, common["first"], ", ".join(diff)))
+                  parsed[f] = (og.group(1), active, main_part, t)
+              head_t, top_t, bottom_t, blocks, nav_items, rank_s, tr_s = common["key"][0], common["key"][1], \
+                  common["key"][2], common["key"][3], common["key"][4], common["key"][5], common["key"][6]
+
+              # --- ranking / transfers -> JSON
+              teams = []
+              for n, (tid, num, flag, logo, name) in enumerate(RANK.findall(rank_s), 1):
+                  fm = FLAG.match(flag)
+                  if int(num) != n or not fm:
+                      die("неожиданный формат рейтинга: " + flag)
+                  teams.append({"id": int(tid), "name": html.unescape(name), "flag": fm.group(1), "logo": logo})
+              icons, transfers = {}, []
+
+              def slot(s):
+                  m = SLOT_LOGO.match(s)
+                  if m:
+                      if m.group(1) != m.group(3):
+                          die("alt != title в трансферах")
+                      return {"team": html.unescape(m.group(1)), "logo": m.group(2)}
+                  m = SLOT_ICON.match(s)
+                  if not m:
+                      die("неизвестный формат трансфера: " + s[:80])
+                  ic = {"title": html.unescape(m.group(2)), "svg": m.group(3)}
+                  if icons.setdefault(m.group(1), ic) != ic:
+                      die("иконка %s имеет разные варианты" % m.group(1))
+                  return {"icon": m.group(1)}
+              for pid, nick, date, a, b in TRF.findall(tr_s):
+                  transfers.append({"player_id": int(pid), "nick": html.unescape(nick), "date": date,
+                                    "from": slot(a), "to": slot(b)})
+              if build.render_ranking(teams) != build.localize_flags(rank_s):
+                  die("рейтинг не воспроизводится из JSON")
+              if build.render_transfers(transfers, icons) != tr_s:
+                  die("трансферы не воспроизводятся из JSON")
+
+              # --- flags
+              codes = sorted({m for f in pages for m in re.findall(r"https://flagcdn\.com/16x12/([a-z\-]+)\.png", parsed[f][3])})
+              os.makedirs("assets/flags/16x12", exist_ok=True)
+              for c in codes:
+                  dst = "assets/flags/16x12/%s.png" % c
+                  if os.path.exists(dst):
+                      continue
+                  try:
+                      if FAKE_FLAGS:
+                          open(dst, "wb").write(b"x")
+                      else:
+                          urllib.request.urlretrieve("https://flagcdn.com/16x12/%s.png" % c, dst)
+                  except Exception as e:  # флаг останется внешней ссылкой
+                      print("не скачался флаг", c, e)
+              print("флаги:", codes)
+
+              # --- write
+              css = ("/* Общие стили сайта. Склеено из inline-блоков <style> всех страниц (порядок важен). */\n\n" +
+                     "\n".join(blocks))
+              build.write("assets/site.css", css)
+              build.write("src/layout/head.html", head_t)
+              build.write("src/layout/top.html", top_t)
+              build.write("src/layout/bottom.html", bottom_t)
+              build.write("data/site.json", json.dumps({"nav": nav_items}, ensure_ascii=False, indent=1) + "\n")
+              build.write("data/ranking.json", jlist(teams))
+              build.write("data/transfers.json", jlist(transfers))
+              build.write("data/transfer_icons.json", json.dumps(icons, ensure_ascii=False, indent=1) + "\n")
+              for f, (og, active, main_part, _) in parsed.items():
+                  build.write("src/pages/%s/%s" % (group(f), f),
+                              "---\nog_url: %s\nactive: %s\n---\n%s" % (og, active, main_part))
+
+              # --- проверка: сборка == оригинал
+              layout, shared = build.load_layout(), build.load_shared()
+              bad = []
+              for f, (og, active, main_part, orig) in parsed.items():
+                  meta, content = build.parse_page(build.read("src/pages/%s/%s" % (group(f), f)))
+                  if normalize(build.assemble(meta, content, layout, shared)) != normalize(orig):
+                      bad.append(f)
+              if bad:
+                  die("после сборки отличаются страницы: %s" % bad[:10])
+              for f in pages:
+                  os.remove(f)
+              readme = open("README.md", encoding="utf-8").read() if os.path.exists("README.md") else ""
+              if len(readme) < 200:
+                  build.write("README.md", README)
+              if not os.path.exists(".gitignore"):
+                  build.write(".gitignore", "dist/\n")
+              print("OK: страниц %d, команд в рейтинге %d, трансферов %d" % (len(pages), len(teams), len(transfers)))
+
+
+          README = """# OpenLeague (копия сайта на GitHub Pages)
+
+          Сайт собирается автоматически: правите файлы - GitHub сам пересобирает и публикует (1-2 минуты).
+
+          ## Где что лежит
+          - `data/ranking.json` - рейтинг команд в правой колонке (порядок строк = места)
+          - `data/transfers.json` - блок Transfers; иконки в `data/transfer_icons.json`
+          - `data/site.json` - пункты меню
+          - `src/layout/` - общая обвязка: `head.html` (шапка страницы), `top.html` (логотип и меню), `bottom.html` (правая колонка и подвал)
+          - `src/pages/` - содержимое каждой страницы по папкам (players, teams, matches, news, events, ...)
+          - `assets/site.css` - все стили сайта; `assets/style.css` - базовые стили
+          - `assets/flags/` - флаги стран; `uploads/` - картинки команд, игроков, турниров
+
+          ## Как править
+          Откройте файл на GitHub -> значок карандаша -> Commit changes. Сайт обновится сам.
+
+          ## Массовая замена текста
+          Actions -> Site -> Run workflow -> заполните "Найти" и "Заменить на". Заменит текст сразу во всех файлах `src/`, `data/`, `assets/`.
+          """
+
+
+          if __name__ == "__main__":
+              main()
+
+          PYEOF
+          python /tmp/refactor.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Структура сайта: src/, data/, общие стили и шаблон"
+          git push origin HEAD
+          fi
+
+      - name: Массовая замена текста
+        if: ${{ inputs.find != '' }}
+        env:
+          FIND: ${{ inputs.find }}
+          REPL: ${{ inputs.replace }}
+        run: |
+          python - <<'PYEOF'
+          import os
+          find, repl = os.environ["FIND"], os.environ["REPL"]
+          total = files = 0
+          for base in ("src", "data", "assets"):
+              for dp, _, fs in os.walk(base):
+                  for f in fs:
+                      if not f.endswith((".html", ".json", ".css", ".md", ".txt")):
+                          continue
+                      p = os.path.join(dp, f)
+                      t = open(p, encoding="utf-8", newline="").read()
+                      if find in t:
+                          total += t.count(find)
+                          files += 1
+                          open(p, "w", encoding="utf-8", newline="").write(t.replace(find, repl))
+          print("Заменено вхождений: %d, файлов: %d" % (total, files))
+          PYEOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "Замена текста" && git push origin HEAD)
+
+      - name: Сборка
+        run: python tools/build.py
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
