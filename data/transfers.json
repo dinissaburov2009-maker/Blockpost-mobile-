@@ -1,1 +1,14 @@
-[]
+[
+ {
+  "player_id": 284,
+  "nick": "Span1x",
+  "date": "07.12.2026",
+  "from": {
+   "team": "Extreme gaming",
+   "logo": "uploads/teams/eg.jpg"
+  },
+  "to": {
+   "icon": "bench"
+  }
+ }
+]
