@@ -51,10 +51,47 @@ active:
 .adm-badge.ok { color: #4ade80; border-color: rgba(74,222,128,.4); background: rgba(74,222,128,.1); }
 .adm-bmatch { display: grid; grid-template-columns: 1fr 56px auto 56px 1fr; gap: 6px; align-items: center; margin-bottom: 8px; }
 @media (max-width: 720px) { .adm-bmatch { grid-template-columns: 1fr; } }
+/* ===== КАБИНЕТ ТУРНИРА (Шаг 2) ===== */
+body.cab-open .main-wrap { max-width: none !important; }
+body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel { display: none !important; }
+.cab-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.cab-bar { position: sticky; top: 56px; z-index: 50; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 14px; background: rgba(11,13,16,.96); border: 1px solid var(--border); border-bottom: 2px solid var(--red); border-radius: 4px; backdrop-filter: blur(6px); }
+.cab-title { flex: 1; min-width: 180px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; font-weight: 800; color: #fff; }
+.cab-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-left: auto; }
+.cab-status { font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; background: rgba(59,130,246,.12); color: var(--blue); border: 1px solid rgba(59,130,246,.35); }
+.cab-status.is-ongoing { background: rgba(34,197,94,.12); color: var(--green); border-color: rgba(34,197,94,.35); }
+.cab-status.is-finished { background: rgba(234,179,8,.12); color: var(--gold); border-color: rgba(234,179,8,.35); }
+.cab-steps { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; counter-reset: st; scrollbar-width: none; }
+.cab-steps::-webkit-scrollbar { display: none; }
+.cab-step { flex: 1 0 auto; display: flex; align-items: center; gap: 9px; padding: 10px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; color: var(--dim); font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; cursor: pointer; white-space: nowrap; transition: all .15s; }
+.cab-step[hidden] { display: none; }
+.cab-step::before { counter-increment: st; content: counter(st); display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--surface-3); color: #fff; font-size: 11px; }
+.cab-step:hover { color: #fff; border-color: var(--border-hi); }
+.cab-step.active { background: rgba(220,38,38,.14); border-color: var(--red); color: #fff; }
+.cab-step.active::before { background: var(--red); }
+.cab-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 14px; margin-bottom: 12px; }
+.cab-card-title { font-size: 11px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: var(--dim); margin-bottom: 10px; }
+.cab-hint { font-size: 11px; color: var(--dim); line-height: 1.5; margin-top: 6px; }
+.cab-fmt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.fmt-card { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; color: var(--text); cursor: pointer; transition: all .15s; }
+.fmt-card b { font-size: 13px; color: #fff; }
+.fmt-card span { font-size: 11px; color: var(--dim); line-height: 1.4; }
+.fmt-card:hover { border-color: var(--border-hi); transform: translateY(-1px); }
+.fmt-card.active { border-color: var(--red); background: rgba(220,38,38,.10); box-shadow: 0 0 0 1px rgba(220,38,38,.25) inset; }
+.cab-fmtset[hidden], .cab-stage[hidden], .cab-teamwrap[hidden] { display: none; }
+.cab-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.cab-filter { display: flex; gap: 6px; flex-wrap: wrap; }
+.cab-chip { padding: 5px 11px; font-size: 10px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; border-radius: 3px; background: var(--surface); border: 1px solid var(--border); color: var(--dim); cursor: pointer; }
+.cab-chip.active { background: var(--red); border-color: var(--red); color: #fff; }
+.cab-maptabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.cab-maptab { padding: 6px 12px; font-size: 11px; font-weight: 800; border-radius: 3px; background: var(--surface); border: 1px solid var(--border); color: var(--dim); cursor: pointer; }
+.cab-maptab.active { background: rgba(34,211,238,.10); border-color: rgba(34,211,238,.5); color: var(--cyan); }
+.cab-search { max-width: 260px; }
+@media (max-width: 720px) { .cab-bar { top: 56px; } .cab-actions { margin-left: 0; width: 100%; } .cab-step { padding: 9px 11px; } }
 </style>
 
 <!-- ==================== ПОДКЛЮЧЕНИЕ К GITHUB ==================== -->
-<div class="panel">
+<div class="panel" id="ghPanel">
   <div class="panel-head">
     <span>Подключение к GitHub</span>
     <div class="adm-row">
@@ -94,7 +131,7 @@ active:
 </div>
 
 <!-- ==================== ГЛАВНОЕ МЕНЮ АДМИНКИ ==================== -->
-<div class="panel">
+<div class="panel" id="mainNavPanel">
   <div class="tabs-nav" id="mainNav">
     <button class="tab-btn active" data-tab="teams" type="button">Команды</button>
     <button class="tab-btn" data-tab="transfers" type="button">Трансферы</button>
@@ -463,7 +500,7 @@ active:
 
 <!-- ==================== РАЗДЕЛ 4: ТУРНИРЫ ==================== -->
 <div class="adm-pane" id="pane-events">
-  <div class="panel">
+  <div class="panel" id="evListPanel">
     <div class="panel-head">
       <span>Турниры</span>
       <button class="btn-primary" id="evNewBtn" style="padding:5px 12px;font-size:11px" type="button">+ Создать новый турнир</button>
@@ -473,209 +510,286 @@ active:
     </div>
   </div>
 
+  <!-- ===== КАБИНЕТ ТУРНИРА (полноэкранное окно) ===== -->
   <div id="evEditorWrap" style="display:none">
-    <div class="panel">
-      <div class="panel-head">
+    <div class="cab-bar">
+      <button class="btn-default" id="evBackBtn" style="padding:7px 12px;font-size:11px" type="button">← К списку турниров</button>
+      <div class="cab-title">
         <span id="evEditorTitle">Новый турнир</span>
-        <div class="adm-row">
-          <button class="btn-primary" id="evSaveAllBtn" style="padding:6px 14px;font-size:11px" type="button">Сохранить и опубликовать турнир</button>
+        <span class="fmt-chip" id="evBarFormat">Swiss + Плей-офф</span>
+        <span class="cab-status" id="evBarStatus">Скоро</span>
+      </div>
+      <div class="cab-actions">
+        <label class="adm-check" title="Пересобрать страницы player-*.html и team-*.html"><input id="evUpdateProfiles" type="checkbox"/> Обновить профили игроков и команд</label>
+        <button class="btn-primary" id="evSaveAllBtn" style="padding:8px 16px;font-size:11px" type="button">Сохранить и опубликовать на сайт</button>
+      </div>
+    </div>
+    <div class="adm-status" id="evSaveStatus" style="margin:0 0 12px"></div>
+    <div class="cab-steps" id="evSubTabs"><button class="cab-step active" data-evtab="info" type="button">Паспорт и баннер</button><button class="cab-step" data-evtab="teams" type="button">Участники</button><button class="cab-step" data-evtab="stage" data-for="swiss_playoff swiss_only groups_playoff round_robin" type="button">Швейцарка / Группы / Лига</button><button class="cab-step" data-evtab="matches" type="button">Матчи и статистика</button><button class="cab-step" data-evtab="bracket" data-for="swiss_playoff groups_playoff playoff_only aim_1v1" type="button">Сетка плей-офф</button><button class="cab-step" data-evtab="awards" type="button">Итоги и MVP</button></div>
+
+
+    <!-- Шаг 1. Паспорт и баннер -->
+    <div class="adm-evpane active" id="evpane-info">
+      <div class="cab-card">
+        <div class="cab-card-title">Формат турнира</div>
+        <div class="cab-fmt-grid" id="evFmtPicker"><button class="fmt-card active" data-fmt="swiss_playoff" type="button"><b>Swiss + Плей-офф</b><span>Швейцарка, лучшие выходят в сетку</span></button><button class="fmt-card" data-fmt="swiss_only" type="button"><b>Только Swiss</b><span>Швейцарская система без плей-офф</span></button><button class="fmt-card" data-fmt="groups_playoff" type="button"><b>Группы + Плей-офф</b><span>Групповой этап (GSL / круг) и сетка</span></button><button class="fmt-card" data-fmt="playoff_only" type="button"><b>Только Плей-офф</b><span>Single или Double Elimination</span></button><button class="fmt-card" data-fmt="round_robin" type="button"><b>Круговая лига</b><span>Все со всеми, 1 или 2 круга</span></button><button class="fmt-card" data-fmt="aim_1v1" type="button"><b>1v1 Aim Cup</b><span>Индивидуальный турнир игроков</span></button></div>
+        <select class="input cab-hidden" id="evFormat"><option value="swiss_playoff">Swiss + Плей-офф</option><option value="swiss_only">Только Swiss</option><option value="groups_playoff">Группы + Плей-офф</option><option value="playoff_only">Только Плей-офф</option><option value="round_robin">Круговая лига</option><option value="aim_1v1">1v1 Aim Cup</option></select>
+        <div class="cab-hint">Лишние шаги и поля под выбранный формат скрываются автоматически.</div>
+      </div>
+      <div class="cab-card">
+        <div class="cab-card-title">Правила формата</div>
+        <div class="cab-fmtset" data-fmtset="swiss"><div class="adm-grid"><div class="adm-field"><label>Побед до выхода</label><select class="input" id="evSwWins"><option value="3">До 3 побед (3-0 … 3-2)</option><option value="2">До 2 побед (2-0 … 2-1)</option></select></div><div class="adm-field"><label>Раундов (макс.)</label><input class="input" id="evSwRounds" type="number" min="1" max="9" value="5"/></div><div class="adm-field"><label>Формат обычных матчей</label><select class="input" id="evSwBo"><option value="BO1">BO1</option><option value="BO3">BO3</option></select></div><div class="adm-field"><label>Формат решающих матчей</label><select class="input" id="evSwBoDecider"><option value="BO3">BO3</option><option value="BO1">BO1</option></select></div><div class="adm-field"><label>Рассев 1-го раунда</label><select class="input" id="evSwSeeding"><option value="random">Случайно</option><option value="rating">По рейтингу</option><option value="manual">Вручную</option></select></div><div class="adm-field"><label>Выходят в плей-офф</label><input class="input" id="evSwAdvance" type="number" min="2" max="32" value="8"/></div></div></div>
+        <div class="cab-fmtset" data-fmtset="groups" hidden><div class="adm-grid"><div class="adm-field"><label>Групп</label><input class="input" id="evGrCount" type="number" min="1" max="8" value="2"/></div><div class="adm-field"><label>Режим группы</label><select class="input" id="evGrMode"><option value="gsl">GSL (двойной шанс)</option><option value="round_robin">Круг (все со всеми)</option></select></div><div class="adm-field"><label>Выходят из группы</label><input class="input" id="evGrAdvance" type="number" min="1" max="8" value="2"/></div><div class="adm-field"><label>Формат матчей группы</label><select class="input" id="evGrBo"><option value="BO1">BO1</option><option value="BO3">BO3</option></select></div></div></div>
+        <div class="cab-fmtset" data-fmtset="playoff" hidden><div class="adm-grid"><div class="adm-field"><label>Тип сетки</label><select class="input" id="evBrType"><option value="double">Double Elimination</option><option value="single">Single Elimination</option></select></div><div class="adm-field"><label>Команд в сетке</label><select class="input" id="evBrSize"><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="16">16</option></select></div><div class="adm-field"><label>Матч за 3-е место</label><label class="adm-check" style="height:38px"><input id="evBr3rd" type="checkbox"/> Играть (только Single)</label></div><div class="adm-field"><label>Формат финала</label><select class="input" id="evBrBoFinal"><option value="BO5">BO5</option><option value="BO3">BO3</option></select></div></div></div>
+        <div class="cab-fmtset" data-fmtset="league" hidden><div class="adm-grid"><div class="adm-field"><label>Кругов</label><select class="input" id="evLgRounds"><option value="1">1 круг</option><option value="2">2 круга</option></select></div><div class="adm-field"><label>Очков за победу</label><input class="input" id="evLgPtsWin" type="number" min="0" max="9" value="3"/></div><div class="adm-field"><label>Очков за поражение</label><input class="input" id="evLgPtsLoss" type="number" min="0" max="9" value="0"/></div><div class="adm-field"><label>Призовых мест (зелёная зона)</label><input class="input" id="evLgPrizeZone" type="number" min="0" max="16" value="3"/></div><div class="adm-field"><label>Мест вылета (красная зона)</label><input class="input" id="evLgRelZone" type="number" min="0" max="16" value="0"/></div></div></div>
+        <div class="cab-fmtset" data-fmtset="aim" hidden><div class="adm-grid"><div class="adm-field"><label>Тип сетки</label><select class="input" id="evAimBracket"><option value="single">Single Elimination</option><option value="double">Double Elimination</option></select></div><div class="adm-field"><label>Игроков</label><select class="input" id="evAimSize"><option value="8">8</option><option value="16">16</option><option value="32">32</option></select></div><div class="adm-field"><label>Формат матчей</label><select class="input" id="evAimBo"><option value="BO1">BO1</option><option value="BO3">BO3</option></select></div></div></div>
+      </div>
+      <div class="cab-card">
+        <div class="cab-card-title">Паспорт</div>
+        <div class="adm-grid">
+          <div class="adm-field" style="grid-column:1 / -1"><label>Название турнира *</label><input class="input" id="evName" placeholder="Например: Prime Championship S2" type="text"/></div>
+          <div class="adm-field"><label>Статус турнира</label>
+            <select class="input" id="evStatus">
+              <option value="upcoming">Скоро (Upcoming)</option>
+              <option value="ongoing">Идёт (Ongoing)</option>
+              <option value="finished">Завершён (Finished)</option>
+            </select>
+          </div>
+          <div class="adm-field"><label>Призовой фонд</label><input class="input" id="evPrize" placeholder="Например: 3 000 ₽" type="text"/></div>
+          <div class="adm-field"><label>Дата начала</label><input class="input" id="evDateStart" placeholder="10.12.2026" type="text"/></div>
+          <div class="adm-field"><label>Дата окончания</label><input class="input" id="evDateEnd" placeholder="25.12.2026" type="text"/></div>
+        </div>
+        <div class="cab-hint">Турнир можно создать со статусом «Скоро» и 0 матчей — и вести его постепенно.</div>
+      </div>
+      <div class="cab-card">
+        <div class="cab-card-title">Баннер (обязателен)</div>
+        <div class="adm-logo-box">
+          <div class="adm-logo-prev adm-logo-prev--wide" id="evBannerPrev">Нет фото</div>
+          <div style="flex:1">
+            <input accept="image/*" id="evBannerFile" style="margin:0;border:0;padding:0;background:transparent" type="file"/>
+            <div class="cab-hint">Широкий баннер (16:9). Сжимается до 1280px и кладётся в uploads/tournaments/.</div>
+          </div>
         </div>
       </div>
-      <div class="panel-body">
-        <div class="adm-subtabs" id="evSubTabs">
-          <button class="adm-subtab active" data-evtab="info" type="button">1. Основное и фото</button>
-          <button class="adm-subtab" data-evtab="groups" type="button">2. Участники и группы</button>
-          <button class="adm-subtab" data-evtab="bracket" type="button">3. Сетка плей-офф</button>
-          <button class="adm-subtab" data-evtab="matches" type="button">4. Матчи турнира</button>
-          <button class="adm-subtab" data-evtab="awards" type="button">5. Победители и MVP</button>
+      <div class="cab-card">
+        <div class="cab-card-title">Распределение призовых (необязательно)</div>
+        <div class="adm-grid">
+          <div class="adm-field"><label>За 1-е место</label><input class="input" id="evP1" placeholder="1 500 ₽" type="text"/></div>
+          <div class="adm-field"><label>За 2-е место</label><input class="input" id="evP2" placeholder="900 ₽" type="text"/></div>
+          <div class="adm-field"><label>За 3-е место</label><input class="input" id="evP3" placeholder="400 ₽" type="text"/></div>
+          <div class="adm-field"><label>Приз MVP</label><input class="input" id="evPMvp" placeholder="200 ₽" type="text"/></div>
         </div>
+      </div>
+    </div>
 
-        <!-- 1. Основное и фото -->
-        <div class="adm-evpane active" id="evpane-info">
-          <div class="adm-grid">
-            <div class="adm-field" style="grid-column:1 / -1">
-              <label>Название турнира *</label>
-              <input class="input" id="evName" placeholder="Например: Prime Championship S2" type="text"/>
-            </div>
-            <div class="adm-field">
-              <label>Статус турнира</label>
-              <select class="input" id="evStatus">
-                <option value="upcoming">Скоро (Upcoming)</option>
-                <option value="ongoing">Идёт (Ongoing)</option>
-                <option value="finished">Завершён (Finished)</option>
-              </select>
-            </div>
-            <div class="adm-field"><label>Призовой фонд</label><input class="input" id="evPrize" placeholder="Например: 3 000 ₽" type="text"/></div>
-            <div class="adm-field"><label>Дата начала</label><input class="input" id="evDateStart" placeholder="10.12.2026" type="text"/></div>
-            <div class="adm-field"><label>Дата окончания</label><input class="input" id="evDateEnd" placeholder="25.12.2026" type="text"/></div>
-          </div>
 
-          <div class="adm-field" style="margin-top:14px">
-            <label>Баннер / фотка турнира * (обязательна как на прошлых турнирах)</label>
-            <div class="adm-logo-box">
-              <div class="adm-logo-prev adm-logo-prev--wide" id="evBannerPrev">Нет фото</div>
-              <div style="flex:1">
-                <input accept="image/*" id="evBannerFile" style="margin:0;border:0;padding:0;background:transparent" type="file"/>
-                <div style="font-size:11px;color:var(--dim);margin-top:4px">Широкий баннер (например 16:9). Сжимается до 1280px автоматически.</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="adm-box" style="margin-top:14px">
-            <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim);margin-bottom:10px">Распределение призовых (необязательно)</div>
-            <div class="adm-grid">
-              <div class="adm-field"><label>За 1-е место</label><input class="input" id="evP1" placeholder="1 500 ₽" type="text"/></div>
-              <div class="adm-field"><label>За 2-е место</label><input class="input" id="evP2" placeholder="900 ₽" type="text"/></div>
-              <div class="adm-field"><label>За 3-е место</label><input class="input" id="evP3" placeholder="400 ₽" type="text"/></div>
-              <div class="adm-field"><label>Приз MVP</label><input class="input" id="evPMvp" placeholder="200 ₽" type="text"/></div>
-            </div>
+    <!-- Шаг 2. Участники -->
+    <div class="adm-evpane" id="evpane-teams">
+      <div class="cab-card cab-teamwrap" id="evTeamsWrap">
+        <div class="cab-toolbar">
+          <div class="cab-card-title" style="margin:0">Команды-участницы <span id="evTeamCount" style="color:var(--text-white)">0</span></div>
+          <div class="adm-row">
+            <input class="input cab-search" id="evTeamSearch" placeholder="Поиск команды…" type="text"/>
+            <button class="btn-default" id="evTeamAllBtn" style="padding:5px 10px;font-size:10px" type="button">Выбрать всех</button>
+            <button class="btn-default" id="evTeamNoneBtn" style="padding:5px 10px;font-size:10px" type="button">Снять всех</button>
           </div>
         </div>
-
-        <!-- 2. Участники и группы -->
-        <div class="adm-evpane" id="evpane-groups">
-          <div class="adm-box">
-            <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim);margin-bottom:10px">Выберите команды-участницы</div>
-            <div class="adm-chip-grid" id="evTeamsChecklist"></div>
-          </div>
-
-          <div class="adm-box">
-            <div class="adm-row" style="justify-content:space-between;margin-bottom:10px">
-              <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Групповой этап (необязательно)</span>
-              <div class="adm-row" style="gap:6px"><button class="btn-default" id="evCalcGroupsBtn" style="padding:5px 10px;font-size:10px" type="button">Посчитать W-L по матчам</button><button class="btn-default" id="evAddGroupBtn" style="padding:5px 10px;font-size:10px" type="button">+ Добавить группу</button></div>
-            </div>
-            <div id="evGroupsBox"><div style="color:var(--dim);font-size:12px">Группы не добавлены — на странице турнира отобразится общая таблица участников (если есть матчи или команды).</div></div>
+        <div class="adm-chip-grid" id="evTeamsChecklist"></div>
+      </div>
+      <div class="cab-card cab-teamwrap" id="evPlayersWrap" hidden>
+        <div class="cab-toolbar">
+          <div class="cab-card-title" style="margin:0">Игроки-участники (1v1) <span id="evPlayerCount" style="color:var(--text-white)">0</span></div>
+          <div class="adm-row">
+            <input class="input cab-search" id="evPlayerSearch" placeholder="Поиск игрока…" type="text"/>
+            <button class="btn-default" id="evPlayerNoneBtn" style="padding:5px 10px;font-size:10px" type="button">Снять всех</button>
           </div>
         </div>
+        <div class="adm-chip-grid" id="evPlayersChecklist"></div>
+      </div>
+    </div>
 
-        <!-- 3. Сетка плей-офф -->
-        <div class="adm-evpane" id="evpane-bracket">
-          <div class="adm-box">
-            <div class="adm-row" style="justify-content:space-between;margin-bottom:10px">
-              <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Быстрые шаблоны сетки</span>
-              <div class="adm-row">
-                <button class="btn-default" id="brPresetDE4" style="padding:4px 10px;font-size:10px" type="button">Double Elim (4 ком.)</button>
-                <button class="btn-default" id="brPresetDE6" style="padding:4px 10px;font-size:10px" type="button">Double Elim (6 ком.)</button>
-                <button class="btn-default" id="brPresetSE4" style="padding:4px 10px;font-size:10px" type="button">Single Elim (4 ком.)</button>
-                <button class="btn-danger" id="brClearBtn" style="padding:4px 10px;font-size:10px" type="button">Очистить</button>
-              </div>
+
+    <!-- Шаг 3. Швейцарка / Группы / Лига -->
+    <div class="adm-evpane" id="evpane-stage">
+      <div class="cab-stage" data-stage="swiss">
+        <div class="cab-card">
+          <div class="cab-toolbar">
+            <div class="cab-card-title" style="margin:0">Швейцарская система</div>
+            <div class="adm-row">
+              <button class="btn-primary" id="evSwGenBtn" style="padding:6px 12px;font-size:11px" type="button">Сгенерировать пары следующего раунда</button>
+              <button class="btn-default" id="evSwRecalcBtn" style="padding:6px 12px;font-size:11px" type="button">Пересчитать таблицу из матчей</button>
             </div>
-            <div id="evBracketEditor"></div>
+          </div>
+          <div class="cab-hint" id="evSwInfo">Пары подбираются среди команд с одинаковым счётом, без повторных встреч.</div>
+        </div>
+        <div class="cab-card"><div class="cab-card-title">Таблица</div><div id="evSwStandings"></div></div>
+        <div class="cab-card"><div class="cab-card-title">Раунды</div><div id="evSwRoundsBox"></div></div>
+      </div>
+      <div class="cab-stage" data-stage="groups" hidden>
+        <div class="cab-card">
+          <div class="cab-toolbar">
+            <div class="cab-card-title" style="margin:0">Групповой этап</div>
+            <div class="adm-row" style="gap:6px"><button class="btn-default" id="evCalcGroupsBtn" style="padding:5px 10px;font-size:10px" type="button">Посчитать W-L и очки по матчам</button><button class="btn-default" id="evAddGroupBtn" style="padding:5px 10px;font-size:10px" type="button">+ Добавить группу</button></div>
+          </div>
+          <div id="evGroupsBox"><div style="color:var(--dim);font-size:12px">Группы не добавлены — на странице турнира отобразится общая таблица участников (если есть матчи или команды).</div></div>
+        </div>
+      </div>
+      <div class="cab-stage" data-stage="league" hidden>
+        <div class="cab-card">
+          <div class="cab-toolbar">
+            <div class="cab-card-title" style="margin:0">Круговая лига</div>
+            <div class="adm-row">
+              <button class="btn-primary" id="evLgScheduleBtn" style="padding:6px 12px;font-size:11px" type="button">Сгенерировать расписание туров</button>
+              <button class="btn-default" id="evLgCalcBtn" style="padding:6px 12px;font-size:11px" type="button">Посчитать очки по матчам</button>
+            </div>
           </div>
         </div>
+        <div class="cab-card"><div class="cab-card-title">Таблица лиги</div><div id="evLgStandings"></div></div>
+        <div class="cab-card"><div class="cab-card-title">Расписание туров</div><div id="evLgSchedule"></div></div>
+      </div>
+    </div>
 
-        <!-- 4. Матчи турнира -->
-        <div class="adm-evpane" id="evpane-matches">
-          <div class="adm-box">
-            <div class="adm-row" style="justify-content:space-between;margin-bottom:10px">
-              <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Матчи турнира</span>
-              <button class="btn-primary" id="evAddMatchBtn" style="padding:5px 12px;font-size:11px" type="button">+ Добавить матч</button>
-            </div>
-            <div id="evMatchesList"><div style="color:var(--dim);font-size:12px">Матчей пока нет.</div></div>
-          </div>
 
-          <div class="adm-box" id="evMatchFormBox" style="display:none;border-color:var(--red)">
-            <div class="adm-row" style="justify-content:space-between;margin-bottom:10px">
-              <strong id="evMatchFormTitle" style="color:#fff;font-size:13px">Новый матч</strong>
-              <button class="btn-default" id="evMatchCancelBtn" style="padding:4px 10px;font-size:10px" type="button">Закрыть форму</button>
+    <!-- Шаг 4. Матчи и статистика -->
+            <!-- 4. Матчи турнира -->
+          <div class="adm-evpane" id="evpane-matches">
+            <div class="adm-box">
+              <div class="adm-row" style="justify-content:space-between;margin-bottom:10px">
+                <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Матчи турнира</span>
+                <button class="btn-primary" id="evAddMatchBtn" style="padding:5px 12px;font-size:11px" type="button">+ Добавить матч</button>
+              </div>
+              <div class="cab-toolbar"><div class="cab-filter" id="evMatchFilter"><button class="cab-chip active" data-mf="all" type="button">Все</button><button class="cab-chip" data-mf="upcoming" type="button">Предстоящие</button><button class="cab-chip" data-mf="finished" type="button">Завершённые</button></div><select class="input cab-search" id="evMatchStageFilter" style="height:32px"><option value="">Все стадии</option></select></div>
+              <div id="evMatchesList"><div style="color:var(--dim);font-size:12px">Матчей пока нет.</div></div>
             </div>
-            <div class="adm-grid">
-              <div class="adm-field"><label>Команда 1 *</label><select class="input" id="mTeamA"></select></div>
-              <div class="adm-field"><label>Команда 2 *</label><select class="input" id="mTeamB"></select></div>
-              <div class="adm-field"><label>Счёт Команды 1</label><input class="input" id="mScoreA" type="number" value="0"/></div>
-              <div class="adm-field"><label>Счёт Команды 2</label><input class="input" id="mScoreB" type="number" value="0"/></div>
-              <div class="adm-field">
-                <label>Статус матча</label>
-                <select class="input" id="mStatus">
-                  <option value="finished">Завершён (в Matches и Календарь)</option>
-                  <option value="upcoming">Предстоящий (в Календарь)</option>
-                </select>
+  
+            <div class="adm-box" id="evMatchFormBox" style="display:none;border-color:var(--red)">
+              <div class="adm-row" style="justify-content:space-between;margin-bottom:10px">
+                <strong id="evMatchFormTitle" style="color:#fff;font-size:13px">Новый матч</strong>
+                <button class="btn-default" id="evMatchCancelBtn" style="padding:4px 10px;font-size:10px" type="button">Закрыть форму</button>
               </div>
-              <div class="adm-field">
-                <label>Формат</label>
-                <select class="input" id="mFormat">
-                  <option value="BO3">BO3</option>
-                  <option value="BO1">BO1</option>
-                  <option value="BO5">BO5</option>
-                </select>
+              <div class="adm-grid">
+                <div class="adm-field"><label>Команда 1 *</label><select class="input" id="mTeamA"></select></div>
+                <div class="adm-field"><label>Команда 2 *</label><select class="input" id="mTeamB"></select></div>
+                <div class="adm-field"><label>Счёт Команды 1</label><input class="input" id="mScoreA" type="number" value="0"/></div>
+                <div class="adm-field"><label>Счёт Команды 2</label><input class="input" id="mScoreB" type="number" value="0"/></div>
+                <div class="adm-field">
+                  <label>Статус матча</label>
+                  <select class="input" id="mStatus">
+                    <option value="finished">Завершён (в Matches и Календарь)</option>
+                    <option value="upcoming">Предстоящий (в Календарь)</option>
+                  </select>
+                </div>
+                <div class="adm-field">
+                  <label>Формат</label>
+                  <select class="input" id="mFormat">
+                    <option value="BO3">BO3</option>
+                    <option value="BO1">BO1</option>
+                    <option value="BO5">BO5</option>
+                  </select>
+                </div>
+                <div class="adm-field"><label>Стадия</label><input class="input" id="mStage" placeholder="Group / Upper SF / Grand Final" type="text" value="Group"/></div>
+                <div class="adm-field"><label>Раунд Швейцарки</label><select class="input" id="mRound"><option value="">— не привязан —</option></select></div>
+                <div class="adm-field"><label>Слот сетки плей-офф</label><select class="input" id="mSlot"><option value="">— не привязан —</option></select></div>
+                <div class="adm-field"><label>Дата (ДД.ММ.ГГГГ)</label><input class="input" id="mDate" type="text"/></div>
+                <div class="adm-field"><label>Время (ЧЧ:ММ)</label><input class="input" id="mTime" type="text" value="19:00"/></div>
+                <div class="adm-field" style="grid-column:1 / -1"><label>Техническое поражение (если было — причина)</label><input class="input" id="mAutoloss" placeholder="Оставьте пустым, если матч сыгран нормально" type="text"/></div>
               </div>
-              <div class="adm-field"><label>Стадия</label><input class="input" id="mStage" placeholder="Group / Upper SF / Grand Final" type="text" value="Group"/></div>
-              <div class="adm-field"><label>Дата (ДД.ММ.ГГГГ)</label><input class="input" id="mDate" type="text"/></div>
-              <div class="adm-field"><label>Время (ЧЧ:ММ)</label><input class="input" id="mTime" type="text" value="19:00"/></div>
-              <div class="adm-field" style="grid-column:1 / -1"><label>Техническое поражение (если было — причина)</label><input class="input" id="mAutoloss" placeholder="Оставьте пустым, если матч сыгран нормально" type="text"/></div>
-            </div>
-
-            <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
-              <div class="adm-row" style="justify-content:space-between;margin-bottom:8px">
-                <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Карты матча</span>
-                <button class="btn-default" id="mAddMapBtn" style="padding:4px 10px;font-size:10px" type="button">+ Добавить карту</button>
+  
+              <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+                <div class="adm-row" style="justify-content:space-between;margin-bottom:8px">
+                  <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Карты матча</span>
+                  <button class="btn-default" id="mAddMapBtn" style="padding:4px 10px;font-size:10px" type="button">+ Добавить карту</button>
+                </div>
+                <div id="mMapsBox"></div>
               </div>
-              <div id="mMapsBox"></div>
-            </div>
-
-            <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
-              <div class="adm-row" style="justify-content:space-between;margin-bottom:8px">
-                <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Вето карт (необязательно)</span>
-                <button class="btn-default" id="mToggleVetoBtn" style="padding:4px 10px;font-size:10px" type="button">Показать / скрыть вето</button>
+  
+              <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+                <div class="adm-row" style="justify-content:space-between;margin-bottom:8px">
+                  <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Вето карт (необязательно)</span>
+                  <button class="btn-default" id="mToggleVetoBtn" style="padding:4px 10px;font-size:10px" type="button">Показать / скрыть вето</button>
+                </div>
+                <div id="mVetoBox" style="display:none">
+                  <div style="font-size:11px;color:var(--dim);margin-bottom:6px">Баны:</div>
+                  <div id="mVetoBans"></div>
+                  <button class="btn-default" id="mAddBanBtn" style="padding:4px 10px;font-size:10px;margin-bottom:10px" type="button">+ Бан</button>
+                  <div style="font-size:11px;color:var(--dim);margin-bottom:6px">Пики и десайдер:</div>
+                  <div id="mVetoPicks"></div>
+                  <button class="btn-default" id="mAddPickBtn" style="padding:4px 10px;font-size:10px" type="button">+ Пик / Десайдер</button>
+                </div>
               </div>
-              <div id="mVetoBox" style="display:none">
-                <div style="font-size:11px;color:var(--dim);margin-bottom:6px">Баны:</div>
-                <div id="mVetoBans"></div>
-                <button class="btn-default" id="mAddBanBtn" style="padding:4px 10px;font-size:10px;margin-bottom:10px" type="button">+ Бан</button>
-                <div style="font-size:11px;color:var(--dim);margin-bottom:6px">Пики и десайдер:</div>
-                <div id="mVetoPicks"></div>
-                <button class="btn-default" id="mAddPickBtn" style="padding:4px 10px;font-size:10px" type="button">+ Пик / Десайдер</button>
-              </div>
-            </div>
-
-            <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
-              <div class="adm-row" style="justify-content:space-between;margin-bottom:8px">
-                <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Scoreboard игроков (необязательно)</span>
-                <button class="btn-default" id="mToggleStatsBtn" style="padding:4px 10px;font-size:10px" type="button">Показать / скрыть статистику</button>
-              </div>
-              <div id="mStatsBox" style="display:none">
-                <div class="adm-grid">
-                  <div>
-                    <div class="adm-row" style="justify-content:space-between;margin-bottom:6px">
-                      <span style="font-size:11px;font-weight:700;color:#fff">Игроки Команды 1</span>
-                      <div class="adm-row" style="gap:4px;flex-wrap:wrap"><button class="btn-default" id="mLoadRosterABtn" style="padding:3px 8px;font-size:10px" type="button">Загрузить основу</button><button class="btn-default" id="mPasteStatABtn" style="padding:3px 8px;font-size:10px" type="button">Вставить текстом</button><button class="btn-default" id="mAddStatABtn" style="padding:3px 8px;font-size:10px" type="button">+ Строка</button></div>
+  
+              <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+                <div class="adm-row" style="justify-content:space-between;margin-bottom:8px">
+                  <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Scoreboard игроков (необязательно)</span>
+                  <button class="btn-default" id="mToggleStatsBtn" style="padding:4px 10px;font-size:10px" type="button">Показать / скрыть статистику</button>
+                </div>
+                <div id="mStatsBox" style="display:none">
+                  <div class="cab-maptabs" id="mStatTabs"></div>
+                  <div class="adm-row" style="margin-bottom:8px"><button class="btn-default" id="mCopyMapBtn" style="padding:4px 10px;font-size:10px" type="button">Скопировать состав с Карты 1</button></div>
+                  <div class="cab-hint" style="margin:0 0 10px">Вводите только K, D, A по каждой карте — +/-, K/D, KAST и Rating считаются автоматически. Вкладка «Общая» — сумма карт.</div>
+                  <div class="adm-grid">
+                    <div>
+                      <div class="adm-row" style="justify-content:space-between;margin-bottom:6px">
+                        <span style="font-size:11px;font-weight:700;color:#fff">Игроки Команды 1</span>
+                        <div class="adm-row" style="gap:4px;flex-wrap:wrap"><button class="btn-default" id="mLoadRosterABtn" style="padding:3px 8px;font-size:10px" type="button">Загрузить основу</button><button class="btn-default" id="mPasteStatABtn" style="padding:3px 8px;font-size:10px" type="button">Вставить текстом</button><button class="btn-default" id="mAddStatABtn" style="padding:3px 8px;font-size:10px" type="button">+ Строка</button></div>
+                      </div>
+                      <div id="mStatsABox"></div>
                     </div>
-                    <div id="mStatsABox"></div>
-                  </div>
-                  <div>
-                    <div class="adm-row" style="justify-content:space-between;margin-bottom:6px">
-                      <span style="font-size:11px;font-weight:700;color:#fff">Игроки Команды 2</span>
-                      <div class="adm-row" style="gap:4px;flex-wrap:wrap"><button class="btn-default" id="mLoadRosterBBtn" style="padding:3px 8px;font-size:10px" type="button">Загрузить основу</button><button class="btn-default" id="mPasteStatBBtn" style="padding:3px 8px;font-size:10px" type="button">Вставить текстом</button><button class="btn-default" id="mAddStatBBtn" style="padding:3px 8px;font-size:10px" type="button">+ Строка</button></div>
+                    <div>
+                      <div class="adm-row" style="justify-content:space-between;margin-bottom:6px">
+                        <span style="font-size:11px;font-weight:700;color:#fff">Игроки Команды 2</span>
+                        <div class="adm-row" style="gap:4px;flex-wrap:wrap"><button class="btn-default" id="mLoadRosterBBtn" style="padding:3px 8px;font-size:10px" type="button">Загрузить основу</button><button class="btn-default" id="mPasteStatBBtn" style="padding:3px 8px;font-size:10px" type="button">Вставить текстом</button><button class="btn-default" id="mAddStatBBtn" style="padding:3px 8px;font-size:10px" type="button">+ Строка</button></div>
+                      </div>
+                      <div id="mStatsBBox"></div>
                     </div>
-                    <div id="mStatsBBox"></div>
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div class="adm-row" style="margin-top:14px">
-              <button class="btn-primary" id="evMatchSaveBtn" type="button">Применить матч (не забудьте сохранить турнир)</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5. Победители и MVP -->
-        <div class="adm-evpane" id="evpane-awards">
-          <div class="adm-box">
-            <div class="adm-grid">
-              <div class="adm-field"><label>1-е место (Победитель)</label><select class="input" id="evWin1"></select></div>
-              <div class="adm-field"><label>2-е место</label><select class="input" id="evWin2"></select></div>
-              <div class="adm-field"><label>3-е место</label><select class="input" id="evWin3"></select></div>
-              <div class="adm-field"><label>MVP турнира (Игрок)</label><select class="input" id="evMvp"></select></div>
+  
+              <div class="adm-row" style="margin-top:14px">
+                <button class="btn-primary" id="evMatchSaveBtn" type="button">Применить матч (не забудьте сохранить турнир)</button>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="adm-status" id="evSaveStatus"></div>
+    <!-- Шаг 5. Сетка плей-офф -->
+    <div class="adm-evpane" id="evpane-bracket">
+      <div class="cab-card">
+        <div class="cab-toolbar">
+          <span class="cab-card-title" style="margin:0">Быстрые шаблоны сетки</span>
+          <div class="adm-row">
+            <button class="btn-default" id="brPresetSE4" style="padding:4px 10px;font-size:10px" type="button">Single (4)</button>
+            <button class="btn-default" id="brPresetSE8" style="padding:4px 10px;font-size:10px" type="button">Single (8)</button>
+            <button class="btn-default" id="brPresetSE16" style="padding:4px 10px;font-size:10px" type="button">Single (16)</button>
+            <button class="btn-default" id="brPresetDE4" style="padding:4px 10px;font-size:10px" type="button">Double (4)</button>
+            <button class="btn-default" id="brPresetDE6" style="padding:4px 10px;font-size:10px" type="button">Double (6)</button>
+            <button class="btn-default" id="brPresetDE8" style="padding:4px 10px;font-size:10px" type="button">Double (8)</button>
+            <button class="btn-default" id="brPresetDE16" style="padding:4px 10px;font-size:10px" type="button">Double (16)</button>
+            <button class="btn-danger" id="brClearBtn" style="padding:4px 10px;font-size:10px" type="button">Очистить</button>
+          </div>
+        </div>
+        <div class="adm-row" style="margin-bottom:10px"><button class="btn-primary" id="evBrPullBtn" style="padding:6px 12px;font-size:11px" type="button">Подтянуть счета из сыгранных матчей плей-офф</button></div>
+        <div id="evBracketEditor"></div>
+      </div>
+    </div>
+
+
+    <!-- Шаг 6. Итоги, подиум и MVP -->
+    <div class="adm-evpane" id="evpane-awards">
+      <div class="cab-card">
+        <div class="adm-grid">
+          <div class="adm-field"><label>1-е место (Победитель)</label><select class="input" id="evWin1"></select></div>
+          <div class="adm-field"><label>2-е место</label><select class="input" id="evWin2"></select></div>
+          <div class="adm-field"><label>3-е место</label><select class="input" id="evWin3"></select></div>
+          <div class="adm-field"><label>MVP турнира (Игрок)</label><select class="input" id="evMvp"></select></div>
+        </div>
+        <div class="adm-row" style="margin-top:12px"><button class="btn-default" id="evSuggestMvpBtn" style="padding:6px 12px;font-size:11px" type="button">Подсказать MVP по лучшей статистике</button></div>
+        <div id="evMvpHint" class="cab-hint"></div>
       </div>
     </div>
   </div>
 </div>
+
 
 <!-- ==================== РАЗДЕЛ 5: РЕЙТИНГ ==================== -->
 <div class="adm-pane" id="pane-ranking">
