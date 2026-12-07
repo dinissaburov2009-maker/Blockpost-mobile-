@@ -1,0 +1,40 @@
+name: Rebrand
+
+# Одноразовая кнопка: переименовывает сайт в BlockpostGG и ставит новый логотип.
+# Всё делает tools/rebrand.py.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Для запуска напишите: yes"
+        required: true
+        default: ""
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  rebrand:
+    if: ${{ inputs.confirm == 'yes' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Переименование и логотип
+        run: python tools/rebrand.py
+
+      - name: Сохранить изменения и запустить публикацию
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Сайт переименован в BlockpostGG, новый логотип"
+          git push origin HEAD
+          gh workflow run site.yml
