@@ -3,111 +3,292 @@ og_url: https://open-league.online/admin.html
 active: 
 ---
 <style>
-.main-wrap { grid-template-columns: 1fr !important; max-width: 980px !important; }
+.main-wrap { grid-template-columns: 1fr !important; max-width: 1040px !important; }
 .side-col { display: none !important; }
-.adm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.adm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 12px; }
 .adm-field { display: flex; flex-direction: column; gap: 5px; }
 .adm-field label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .7px; color: var(--dim); margin: 0; }
-.adm-field input, .adm-field select { margin: 0; height: 38px; box-sizing: border-box; }
+.adm-field input, .adm-field select, .adm-field textarea { margin: 0; box-sizing: border-box; }
+.adm-field input, .adm-field select { height: 38px; }
 .adm-flag-wrap { display: flex; align-items: center; gap: 8px; }
 .adm-flag-wrap img { width: 24px; height: 18px; border-radius: 2px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border); }
 .adm-logo-box { display: flex; align-items: center; gap: 14px; padding: 12px; background: var(--surface-2); border: 1px dashed var(--border-hi); border-radius: 4px; }
 .adm-logo-prev { width: 64px; height: 64px; border-radius: 4px; background: #0b0d11; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; color: var(--dim); font-size: 11px; }
-.adm-logo-prev img { width: 100%; height: 100%; object-fit: contain; }
+.adm-logo-prev--wide { width: 140px; height: 78px; }
+.adm-logo-prev img { width: 100%; height: 100%; object-fit: cover; }
 .adm-player { background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--red); border-radius: 4px; padding: 14px; margin-bottom: 12px; }
 .adm-player.is-res { border-left-color: var(--gold); }
 .adm-player-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
 .adm-player-title { font-size: 12px; font-weight: 800; text-transform: uppercase; color: #fff; letter-spacing: .6px; }
 .adm-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .adm-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); cursor: pointer; user-select: none; }
-.adm-check input { width: auto; margin: 0; }
+.adm-check input { width: auto; margin: 0; height: auto; }
 .adm-import-box { background: var(--surface-2); border: 1px dashed var(--border-hi); border-radius: 4px; padding: 14px; }
 .adm-import-ta { width: 100%; min-height: 90px; margin: 10px 0 0; font-family: monospace; font-size: 12px; }
 .adm-status { padding: 12px 14px; border-radius: 4px; font-size: 13px; margin-top: 14px; display: none; line-height: 1.5; word-break: break-word; }
 .adm-status.ok { display: block; background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.4); color: #4ade80; }
 .adm-status.err { display: block; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4); color: #f87171; }
 .adm-status.wait { display: block; background: rgba(59,130,246,.12); border: 1px solid rgba(59,130,246,.4); color: #93c5fd; }
-.adm-rank-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; margin-bottom: 8px; }
+.adm-rank-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; margin-bottom: 8px; flex-wrap: wrap; }
 .adm-rank-num { width: 32px; font-weight: 800; color: var(--gold); text-align: center; }
-.adm-rank-name { flex: 1; font-weight: 700; color: #fff; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.adm-pane { display: none; }
-.adm-pane.active { display: block; }
+.adm-rank-name { flex: 1; font-weight: 700; color: #fff; min-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-pane, .adm-subpane, .adm-evpane { display: none; }
+.adm-pane.active, .adm-subpane.active, .adm-evpane.active { display: block; }
 .adm-ava-mini { width: 34px; height: 34px; border-radius: 4px; object-fit: cover; border: 1px solid var(--border); background: #0b0d11; }
+.adm-subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.adm-subtab { padding: 7px 14px; border-radius: 3px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; background: var(--surface-2); border: 1px solid var(--border); color: var(--dim); cursor: pointer; }
+.adm-subtab:hover { color: #fff; border-color: var(--border-hi); }
+.adm-subtab.active { background: var(--red); border-color: var(--red); color: #fff; }
+.adm-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 14px; margin-bottom: 12px; }
+.adm-warn-bar { display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 4px; background: rgba(234,179,8,.10); border: 1px solid rgba(234,179,8,.38); color: #fde047; font-size: 12px; margin-bottom: 12px; }
+.adm-chip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.adm-team-chk { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; font-size: 12.5px; font-weight: 600; color: #fff; }
+.adm-team-chk:hover { border-color: var(--border-hi); }
+.adm-team-chk input { width: auto; height: auto; margin: 0; }
+.adm-team-chk img { width: 22px; height: 22px; object-fit: contain; border-radius: 2px; }
+.adm-gh-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.adm-badge { font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; background: rgba(255,255,255,.06); border: 1px solid var(--border); color: var(--dim); }
+.adm-badge.ok { color: #4ade80; border-color: rgba(74,222,128,.4); background: rgba(74,222,128,.1); }
+.adm-bmatch { display: grid; grid-template-columns: 1fr 56px auto 56px 1fr; gap: 6px; align-items: center; margin-bottom: 8px; }
+@media (max-width: 720px) { .adm-bmatch { grid-template-columns: 1fr; } }
 </style>
 
+<!-- ==================== ПОДКЛЮЧЕНИЕ К GITHUB ==================== -->
 <div class="panel">
-  <div class="panel-head">Подключение к GitHub <span id="ghBadge" style="font-size:10px;color:var(--dim)">Не настроено</span></div>
+  <div class="panel-head">
+    <span>Подключение к GitHub</span>
+    <div class="adm-row">
+      <span class="adm-badge" id="ghBadge">Не настроено</span>
+      <button class="btn-default" id="toggleGhBtn" style="padding:4px 10px;font-size:10px" type="button">Настройки</button>
+    </div>
+  </div>
   <div class="panel-body">
-    <div class="adm-grid">
-      <div class="adm-field">
-        <label>Репозиторий (owner/repo)</label>
-        <input class="input" id="ghRepo" placeholder="username/Blockpost-mobile-" type="text"/>
-      </div>
-      <div class="adm-field">
-        <label>Ветка</label>
-        <input class="input" id="ghBranch" placeholder="main" type="text" value="main"/>
-      </div>
-      <div class="adm-field">
-        <label>GitHub Token (в браузере)</label>
-        <input class="input" id="ghToken" placeholder="github_pat_..." type="password"/>
+    <div class="adm-gh-bar">
+      <div id="ghSummary" style="font-size:12.5px;color:var(--dim)">Укажите репозиторий и токен GitHub для работы с сайтом.</div>
+      <div class="adm-row">
+        <button class="btn-primary" id="syncBtn" type="button">Обновить данные с сайта</button>
       </div>
     </div>
-    <div class="adm-row" style="margin-top:12px">
-      <button class="btn-default" id="saveGhBtn" type="button">Сохранить настройки</button>
-      <button class="btn-default" id="testGhBtn" type="button">Проверить связь</button>
-      <button class="btn-primary" id="syncBtn" type="button">Загрузить команды с сайта</button>
+    <div id="ghSettingsBox" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+      <div class="adm-grid">
+        <div class="adm-field">
+          <label>Репозиторий (owner/repo)</label>
+          <input class="input" id="ghRepo" placeholder="username/Blockpost-mobile-" type="text"/>
+        </div>
+        <div class="adm-field">
+          <label>Ветка</label>
+          <input class="input" id="ghBranch" placeholder="main" type="text" value="main"/>
+        </div>
+        <div class="adm-field">
+          <label>GitHub Token (хранится в браузере)</label>
+          <input class="input" id="ghToken" placeholder="github_pat_..." type="password"/>
+        </div>
+      </div>
+      <div class="adm-row" style="margin-top:12px">
+        <button class="btn-default" id="saveGhBtn" type="button">Сохранить настройки</button>
+        <button class="btn-default" id="testGhBtn" type="button">Проверить связь</button>
+      </div>
     </div>
     <div class="adm-status" id="testStatus"></div>
   </div>
 </div>
 
+<!-- ==================== ГЛАВНОЕ МЕНЮ АДМИНКИ ==================== -->
 <div class="panel">
-  <div class="tabs-nav">
-    <button class="tab-btn active" data-tab="edit" type="button">Редактировать команду</button>
-    <button class="tab-btn" data-tab="create" type="button">Создать команду</button>
-    <button class="tab-btn" data-tab="rank" type="button">Рейтинг и Трансферы</button>
+  <div class="tabs-nav" id="mainNav">
+    <button class="tab-btn active" data-tab="teams" type="button">Команды</button>
+    <button class="tab-btn" data-tab="transfers" type="button">Трансферы</button>
+    <button class="tab-btn" data-tab="news" type="button">Новости</button>
+    <button class="tab-btn" data-tab="events" type="button">Турниры</button>
+    <button class="tab-btn" data-tab="ranking" type="button">Рейтинг</button>
   </div>
 </div>
 
-<!-- ==================== ВКЛАДКА 1: РЕДАКТИРОВАНИЕ КОМАНДЫ ==================== -->
-<div class="adm-pane active" id="pane-edit">
-  <div class="panel">
-    <div class="panel-head">Выбор команды</div>
-    <div class="panel-body">
-      <div class="adm-row">
-        <select class="input" id="editTeamSelect" style="flex:1;margin:0;min-width:220px">
-          <option value="">— сначала нажмите «Загрузить команды с сайта» —</option>
-        </select>
-        <button class="btn-default" id="reloadTeamBtn" type="button">Обновить</button>
+<!-- ==================== РАЗДЕЛ 1: КОМАНДЫ ==================== -->
+<div class="adm-pane active" id="pane-teams">
+  <div class="adm-subtabs">
+    <button class="adm-subtab active" data-sub="edit-team" type="button">Редактировать команду</button>
+    <button class="adm-subtab" data-sub="create-team" type="button">+ Создать команду</button>
+  </div>
+
+  <!-- ПОДКЛАДКА: РЕДАКТИРОВАНИЕ КОМАНДЫ -->
+  <div class="adm-subpane active" id="sub-edit-team">
+    <div class="panel">
+      <div class="panel-head">Выбор команды</div>
+      <div class="panel-body">
+        <div class="adm-row">
+          <select class="input" id="editTeamSelect" style="flex:1;margin:0;min-width:220px">
+            <option value="">— сначала нажмите «Обновить данные с сайта» —</option>
+          </select>
+          <button class="btn-default" id="reloadTeamBtn" type="button">Загрузить заново</button>
+        </div>
+        <div class="adm-status" id="editLoadStatus"></div>
       </div>
-      <div class="adm-status" id="editLoadStatus"></div>
+    </div>
+
+    <div id="editArea" style="display:none">
+      <div class="panel">
+        <div class="panel-head">
+          Данные команды <span id="editTeamIdLbl" style="color:var(--dim);font-size:11px"></span>
+        </div>
+        <div class="panel-body">
+          <div class="adm-grid">
+            <div class="adm-field"><label>Название команды *</label><input class="input" id="eName" type="text"/></div>
+            <div class="adm-field"><label>Короткий тег (Compare) *</label><input class="input" id="eTag" maxlength="10" type="text"/></div>
+            <div class="adm-field">
+              <label>Страна (флаг)</label>
+              <div class="adm-flag-wrap">
+                <img alt="" id="eFlagImg" src="https://flagcdn.com/16x12/ru.png"/>
+                <select class="input" id="eFlag"></select>
+              </div>
+            </div>
+            <div class="adm-field"><label>Telegram команды</label><input class="input" id="eTg" placeholder="https://t.me/..." type="text"/></div>
+          </div>
+          <div class="adm-field" style="margin-top:14px">
+            <label>Логотип (оставьте пустым, чтобы не менять)</label>
+            <div class="adm-logo-box">
+              <div class="adm-logo-prev" id="eLogoPrev">Лого</div>
+              <div style="flex:1">
+                <input accept="image/*" id="eLogoFile" style="margin:0;border:0;padding:0;background:transparent" type="file"/>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span>Состав команды</span>
+          <div class="adm-row">
+            <button class="btn-default" id="eToggleImportBtn" style="padding:5px 10px;font-size:10px" type="button">Построить из текста / файла</button>
+            <button class="btn-primary" id="eAddNewBtn" style="padding:5px 12px;font-size:11px" type="button">+ Новый игрок</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <!-- Массовое построение состава -->
+          <div class="adm-import-box" id="eImportBox" style="display:none;margin-bottom:14px">
+            <div class="adm-row" style="justify-content:space-between">
+              <div>
+                <div style="font-weight:700;color:#fff;font-size:13px">Построить состав из файла или текста</div>
+                <div style="font-size:11px;color:var(--dim);margin-top:2px">Формат: JSON или строки вида <code>- Ник | роль | флаг | возраст | имя | @tg</code></div>
+              </div>
+              <div class="adm-row">
+                <button class="btn-default" id="eCopyPromptBtn" style="padding:5px 10px;font-size:10px" type="button">Промпт для ИИ</button>
+                <label class="btn-primary" style="margin:0;cursor:pointer;padding:6px 12px;font-size:11px">
+                  Выбрать файл
+                  <input accept=".json,.txt,application/json,text/plain" id="eImportFile" style="display:none" type="file"/>
+                </label>
+              </div>
+            </div>
+            <textarea class="input adm-import-ta" id="eImportText" placeholder="- Player1 | IGL | ru | 19 | Иван | @p1&#10;- Player2 | AWPer | kz | 18"></textarea>
+            <div class="adm-row" style="margin-top:10px">
+              <button class="btn-primary" id="eImportReplaceFaBtn" type="button">Заменить весь состав (прежних → в FA)</button>
+              <button class="btn-danger" id="eImportReplaceDelBtn" type="button">Заменить весь состав (прежних → удалить)</button>
+              <button class="btn-default" id="eImportAppendBtn" type="button">Добавить к текущему</button>
+            </div>
+            <div id="eImportMsg" style="font-size:12px;margin-top:8px"></div>
+          </div>
+
+          <!-- Пригласить существующего + Массовый сброс -->
+          <div class="adm-box">
+            <div class="adm-field">
+              <label>Пригласить существующего игрока с сайта</label>
+              <div class="adm-row">
+                <select class="input" id="eInviteSelect" style="flex:1;margin:0;min-width:200px"></select>
+                <select class="input" id="eInviteStatus" style="width:150px;margin:0">
+                  <option value="main">В основу</option>
+                  <option value="reserve">В запас</option>
+                </select>
+                <button class="btn-default" id="eInviteBtn" type="button">Добавить</button>
+              </div>
+            </div>
+            <div class="adm-row" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);justify-content:space-between">
+              <span style="font-size:11px;color:var(--dim)">Массовое очищение состава:</span>
+              <div class="adm-row">
+                <button class="btn-default" id="eClearFaBtn" style="font-size:11px;padding:6px 12px" type="button">Весь состав → в свободные агенты</button>
+                <button class="btn-danger" id="eClearDelBtn" style="font-size:11px;padding:6px 12px" type="button">Удалить всех игроков с сайта</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Очередь на перенос/удаление -->
+          <div class="adm-warn-bar" id="eQueueBar">
+            <span id="eQueueText"></span>
+            <button class="btn-default" id="eUndoQueueBtn" style="padding:4px 10px;font-size:11px" type="button">Отменить</button>
+          </div>
+
+          <div id="ePlayersList"></div>
+
+          <div class="adm-row" style="margin-top:14px">
+            <label class="adm-check">
+              <input checked="" id="eLogTransfers" type="checkbox"/>
+              Записывать переходы (в запас / основу / FA / приглашения) в ленту Transfers
+            </label>
+          </div>
+
+          <div class="adm-row" style="margin-top:16px;justify-content:space-between">
+            <button class="btn-primary" id="saveTeamBtn" style="padding:12px 24px;font-size:13px" type="button">Сохранить изменения команды</button>
+            <button class="btn-danger" id="deleteTeamBtn" style="padding:10px 16px;font-size:12px" type="button">Удалить команду целиком</button>
+          </div>
+          <div class="adm-status" id="editSaveStatus"></div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <div id="editArea" style="display:none">
+  <!-- ПОДКЛАДКА: СОЗДАНИЕ КОМАНДЫ -->
+  <div class="adm-subpane" id="sub-create-team">
     <div class="panel">
       <div class="panel-head">
-        Данные команды <span id="editTeamIdLbl" style="color:var(--dim);font-size:11px"></span>
+        Автозаполнение из файла или от ИИ
+        <div class="adm-row">
+          <button class="btn-default" id="copyPromptBtn" style="padding:4px 10px;font-size:10px" type="button">Промпт для ИИ</button>
+          <button class="btn-default" id="dlSampleBtn" style="padding:4px 10px;font-size:10px" type="button">Шаблон .json</button>
+        </div>
       </div>
       <div class="panel-body">
+        <div class="adm-import-box">
+          <div class="adm-row" style="justify-content:space-between">
+            <div>
+              <div style="font-weight:700;color:#fff;font-size:13px">Загрузите .json / .txt файл или вставьте текст ниже</div>
+              <div style="font-size:11px;color:var(--dim);margin-top:2px">Поддерживается JSON от ИИ и простой текстовый список</div>
+            </div>
+            <label class="btn-primary" style="margin:0;cursor:pointer">
+              Выбрать файл
+              <input accept=".json,.txt,application/json,text/plain" id="importFile" style="display:none" type="file"/>
+            </label>
+          </div>
+          <textarea class="input adm-import-ta" id="importText" placeholder="Вставьте JSON или текст от ИИ..."></textarea>
+          <div class="adm-row" style="margin-top:10px">
+            <button class="btn-default" id="parseTextBtn" type="button">Заполнить форму из текста</button>
+            <span id="importMsg" style="font-size:12px;color:var(--dim)"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">Данные новой команды</div>
+      <div class="panel-body">
         <div class="adm-grid">
-          <div class="adm-field"><label>Название команды *</label><input class="input" id="eName" type="text"/></div>
-          <div class="adm-field"><label>Короткий тег (Compare) *</label><input class="input" id="eTag" maxlength="10" type="text"/></div>
+          <div class="adm-field"><label>Название команды *</label><input class="input" id="tName" placeholder="Например: Extreme gaming" type="text"/></div>
+          <div class="adm-field"><label>Короткий тег (Compare) *</label><input class="input" id="tTag" maxlength="10" placeholder="Например: EG" type="text"/></div>
           <div class="adm-field">
             <label>Страна (флаг)</label>
             <div class="adm-flag-wrap">
-              <img alt="" id="eFlagImg" src="https://flagcdn.com/16x12/ru.png"/>
-              <select class="input" id="eFlag"></select>
+              <img alt="" id="tFlagImg" src="https://flagcdn.com/16x12/ru.png"/>
+              <select class="input" id="tFlag"></select>
             </div>
           </div>
-          <div class="adm-field"><label>Telegram команды</label><input class="input" id="eTg" placeholder="https://t.me/..." type="text"/></div>
+          <div class="adm-field"><label>Telegram команды</label><input class="input" id="tTg" placeholder="https://t.me/..." type="text"/></div>
         </div>
         <div class="adm-field" style="margin-top:14px">
-          <label>Логотип (оставьте пустым, чтобы не менять)</label>
+          <label>Логотип команды *</label>
           <div class="adm-logo-box">
-            <div class="adm-logo-prev" id="eLogoPrev">Лого</div>
+            <div class="adm-logo-prev" id="tLogoPrev">Лого</div>
             <div style="flex:1">
-              <input accept="image/*" id="eLogoFile" style="margin:0;border:0;padding:0;background:transparent" type="file"/>
+              <input accept="image/*" id="tLogoFile" style="margin:0;border:0;padding:0;background:transparent" type="file"/>
+              <div style="font-size:11px;color:var(--dim);margin-top:4px">PNG, JPG или WEBP. Автоматически сжимается перед загрузкой</div>
             </div>
           </div>
         </div>
@@ -116,136 +297,395 @@ active:
 
     <div class="panel">
       <div class="panel-head">
-        Состав команды
-        <button class="btn-primary" id="eAddNewBtn" style="padding:5px 12px;font-size:11px" type="button">+ Новый игрок</button>
+        Игроки команды
+        <button class="btn-primary" id="addPlayerBtn" style="padding:5px 12px;font-size:11px" type="button">+ Добавить игрока</button>
       </div>
       <div class="panel-body">
-        <div class="adm-import-box" style="margin-bottom:14px">
+        <div id="playersList"></div>
+        <div class="adm-row" style="margin-top:16px">
+          <button class="btn-primary" id="publishBtn" style="padding:12px 24px;font-size:13px" type="button">Создать команду и опубликовать на сайт</button>
+        </div>
+        <div class="adm-status" id="pubStatus"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== РАЗДЕЛ 2: ТРАНСФЕРЫ ==================== -->
+<div class="adm-pane" id="pane-transfers">
+  <div class="panel">
+    <div class="panel-head">Оформить трансфер</div>
+    <div class="panel-body">
+      <div class="adm-subtabs" style="margin-bottom:14px">
+        <button class="adm-subtab active" data-trmode="existing" type="button">Существующий игрок</button>
+        <button class="adm-subtab" data-trmode="new" type="button">+ Новый игрок</button>
+      </div>
+
+      <div id="trExistingBox" class="adm-box">
+        <div class="adm-field">
+          <label>Выберите игрока *</label>
+          <select class="input" id="trPlayerSelect"></select>
+        </div>
+        <div id="trPlayerCurInfo" style="font-size:12px;color:var(--dim);margin-top:6px"></div>
+      </div>
+
+      <div id="trNewBox" class="adm-box" style="display:none">
+        <div class="adm-grid">
+          <div class="adm-field"><label>Ник нового игрока *</label><input class="input" id="trNewNick" placeholder="Ник" type="text"/></div>
           <div class="adm-field">
-            <label>Пригласить существующего игрока (свободного агента или из другой команды)</label>
-            <div class="adm-row">
-              <select class="input" id="eInviteSelect" style="flex:1;margin:0;min-width:200px"></select>
-              <select class="input" id="eInviteStatus" style="width:150px;margin:0">
-                <option value="main">В основу</option>
-                <option value="reserve">В запас</option>
+            <label>Флаг</label>
+            <div class="adm-flag-wrap">
+              <img alt="" id="trNewFlagImg" src="https://flagcdn.com/16x12/ru.png"/>
+              <select class="input" id="trNewFlag"></select>
+            </div>
+          </div>
+          <div class="adm-field">
+            <label>Роль</label>
+            <select class="input" id="trNewRole">
+              <option value="Rifler">Rifler</option>
+              <option value="AWPer">AWPer</option>
+              <option value="IGL">IGL</option>
+              <option value="Hybrid">Hybrid</option>
+              <option value="Support">Support</option>
+            </select>
+          </div>
+          <div class="adm-field"><label>Возраст</label><input class="input" id="trNewAge" placeholder="18" type="number"/></div>
+          <div class="adm-field"><label>Настоящее имя</label><input class="input" id="trNewReal" placeholder="Имя" type="text"/></div>
+          <div class="adm-field"><label>Telegram</label><input class="input" id="trNewTg" placeholder="@username" type="text"/></div>
+        </div>
+        <div class="adm-row" style="margin-top:10px;justify-content:space-between">
+          <label class="adm-check"><input id="trNewCap" type="checkbox"/> Капитан (корона IGL)</label>
+          <div class="adm-row">
+            <span style="font-size:11px;color:var(--dim)">Аватарка:</span>
+            <input accept="image/*" id="trNewAva" style="margin:0;border:0;padding:0;background:transparent;width:auto" type="file"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="adm-grid">
+        <div class="adm-field">
+          <label>Откуда *</label>
+          <select class="input" id="trFrom"></select>
+        </div>
+        <div class="adm-field">
+          <label>Куда *</label>
+          <select class="input" id="trTo"></select>
+        </div>
+        <div class="adm-field" id="trDestStatusWrap">
+          <label>Куда поставить в новой команде</label>
+          <select class="input" id="trDestStatus">
+            <option value="main">В основу (Main Roster)</option>
+            <option value="reserve">В запас (Bench)</option>
+          </select>
+        </div>
+        <div class="adm-field">
+          <label>Дата трансфера (ДД.ММ.ГГГГ)</label>
+          <input class="input" id="trDate" placeholder="07.12.2026" type="text"/>
+        </div>
+      </div>
+
+      <div class="adm-row" style="margin-top:12px">
+        <label class="adm-check">
+          <input checked="" id="trSyncRosters" type="checkbox"/>
+          Автоматически обновить профиль игрока, составы команд и Compare на сайте
+        </label>
+      </div>
+
+      <div class="adm-row" style="margin-top:16px">
+        <button class="btn-primary" id="trPublishBtn" style="padding:11px 22px" type="button">Опубликовать трансфер</button>
+      </div>
+      <div class="adm-status" id="trStatus"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      Лента Transfers на сайте
+      <button class="btn-primary" id="saveTransBtn" style="padding:5px 12px;font-size:11px" type="button">Сохранить список</button>
+    </div>
+    <div class="panel-body">
+      <div id="transEditorList"><div style="color:var(--dim);font-size:13px">Трансферов пока нет.</div></div>
+      <div class="adm-status" id="transListStatus"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== РАЗДЕЛ 3: НОВОСТИ ==================== -->
+<div class="adm-pane" id="pane-news">
+  <div class="panel">
+    <div class="panel-head">
+      <span id="newsFormTitle">Создать новость</span>
+      <button class="btn-default" id="newsResetBtn" style="display:none;padding:4px 10px;font-size:10px" type="button">+ Новая новость</button>
+    </div>
+    <div class="panel-body">
+      <div class="adm-grid">
+        <div class="adm-field" style="grid-column:1 / -1">
+          <label>Заголовок новости *</label>
+          <input class="input" id="nTitle" placeholder="Например: Старт нового сезона BlockpostGG!" type="text"/>
+        </div>
+        <div class="adm-field"><label>Дата (ДД.ММ.ГГГГ)</label><input class="input" id="nDate" type="text"/></div>
+        <div class="adm-field"><label>Время (ЧЧ:ММ)</label><input class="input" id="nTime" type="text"/></div>
+        <div class="adm-field"><label>Автор</label><input class="input" id="nAuthor" value="admin" type="text"/></div>
+      </div>
+
+      <div class="adm-field" style="margin-top:12px">
+        <label>Картинка / обложка новости (необязательно)</label>
+        <div class="adm-logo-box">
+          <div class="adm-logo-prev adm-logo-prev--wide" id="nImgPrev">Нет фото</div>
+          <div style="flex:1">
+            <input accept="image/*" id="nImgFile" style="margin:0;border:0;padding:0;background:transparent" type="file"/>
+            <div class="adm-row" style="margin-top:6px">
+              <button class="btn-default" id="nImgClearBtn" style="display:none;padding:4px 10px;font-size:10px" type="button">Убрать картинку</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="adm-field" style="margin-top:12px">
+        <label>Текст новости *</label>
+        <textarea class="input" id="nBody" placeholder="Напишите текст новости..." style="min-height:160px;font-family:inherit;line-height:1.5"></textarea>
+      </div>
+
+      <div class="adm-row" style="margin-top:14px">
+        <button class="btn-primary" id="nSaveBtn" style="padding:11px 22px" type="button">Опубликовать новость</button>
+      </div>
+      <div class="adm-status" id="newsStatus"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">Опубликованные новости</div>
+    <div class="panel-body">
+      <div id="newsListBox"><div style="color:var(--dim);font-size:13px">Новостей пока нет.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== РАЗДЕЛ 4: ТУРНИРЫ ==================== -->
+<div class="adm-pane" id="pane-events">
+  <div class="panel">
+    <div class="panel-head">
+      <span>Турниры</span>
+      <button class="btn-primary" id="evNewBtn" style="padding:5px 12px;font-size:11px" type="button">+ Создать новый турнир</button>
+    </div>
+    <div class="panel-body">
+      <div id="evListBox"><div style="color:var(--dim);font-size:13px">Турниров пока нет. Нажмите «+ Создать новый турнир».</div></div>
+    </div>
+  </div>
+
+  <div id="evEditorWrap" style="display:none">
+    <div class="panel">
+      <div class="panel-head">
+        <span id="evEditorTitle">Новый турнир</span>
+        <div class="adm-row">
+          <button class="btn-primary" id="evSaveAllBtn" style="padding:6px 14px;font-size:11px" type="button">Сохранить и опубликовать турнир</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="adm-subtabs" id="evSubTabs">
+          <button class="adm-subtab active" data-evtab="info" type="button">1. Основное и фото</button>
+          <button class="adm-subtab" data-evtab="groups" type="button">2. Участники и группы</button>
+          <button class="adm-subtab" data-evtab="bracket" type="button">3. Сетка плей-офф</button>
+          <button class="adm-subtab" data-evtab="matches" type="button">4. Матчи турнира</button>
+          <button class="adm-subtab" data-evtab="awards" type="button">5. Победители и MVP</button>
+        </div>
+
+        <!-- 1. Основное и фото -->
+        <div class="adm-evpane active" id="evpane-info">
+          <div class="adm-grid">
+            <div class="adm-field" style="grid-column:1 / -1">
+              <label>Название турнира *</label>
+              <input class="input" id="evName" placeholder="Например: Prime Championship S2" type="text"/>
+            </div>
+            <div class="adm-field">
+              <label>Статус турнира</label>
+              <select class="input" id="evStatus">
+                <option value="upcoming">Скоро (Upcoming)</option>
+                <option value="ongoing">Идёт (Ongoing)</option>
+                <option value="finished">Завершён (Finished)</option>
               </select>
-              <button class="btn-default" id="eInviteBtn" type="button">Добавить в состав</button>
+            </div>
+            <div class="adm-field"><label>Призовой фонд</label><input class="input" id="evPrize" placeholder="Например: 3 000 ₽" type="text"/></div>
+            <div class="adm-field"><label>Дата начала</label><input class="input" id="evDateStart" placeholder="10.12.2026" type="text"/></div>
+            <div class="adm-field"><label>Дата окончания</label><input class="input" id="evDateEnd" placeholder="25.12.2026" type="text"/></div>
+          </div>
+
+          <div class="adm-field" style="margin-top:14px">
+            <label>Баннер / фотка турнира * (обязательна как на прошлых турнирах)</label>
+            <div class="adm-logo-box">
+              <div class="adm-logo-prev adm-logo-prev--wide" id="evBannerPrev">Нет фото</div>
+              <div style="flex:1">
+                <input accept="image/*" id="evBannerFile" style="margin:0;border:0;padding:0;background:transparent" type="file"/>
+                <div style="font-size:11px;color:var(--dim);margin-top:4px">Широкий баннер (например 16:9). Сжимается до 1280px автоматически.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="adm-box" style="margin-top:14px">
+            <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim);margin-bottom:10px">Распределение призовых (необязательно)</div>
+            <div class="adm-grid">
+              <div class="adm-field"><label>За 1-е место</label><input class="input" id="evP1" placeholder="1 500 ₽" type="text"/></div>
+              <div class="adm-field"><label>За 2-е место</label><input class="input" id="evP2" placeholder="900 ₽" type="text"/></div>
+              <div class="adm-field"><label>За 3-е место</label><input class="input" id="evP3" placeholder="400 ₽" type="text"/></div>
+              <div class="adm-field"><label>Приз MVP</label><input class="input" id="evPMvp" placeholder="200 ₽" type="text"/></div>
             </div>
           </div>
         </div>
 
-        <div id="ePlayersList"></div>
+        <!-- 2. Участники и группы -->
+        <div class="adm-evpane" id="evpane-groups">
+          <div class="adm-box">
+            <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim);margin-bottom:10px">Выберите команды-участницы</div>
+            <div class="adm-chip-grid" id="evTeamsChecklist"></div>
+          </div>
 
-        <div class="adm-row" style="margin-top:14px;justify-content:space-between">
-          <label class="adm-check">
-            <input checked="" id="eLogTransfers" type="checkbox"/>
-            Записывать переходы (в запас / основу / FA / другую команду) в Transfers
-          </label>
+          <div class="adm-box">
+            <div class="adm-row" style="justify-content:space-between;margin-bottom:10px">
+              <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Групповой этап (необязательно)</span>
+              <button class="btn-default" id="evAddGroupBtn" style="padding:5px 10px;font-size:10px" type="button">+ Добавить группу</button>
+            </div>
+            <div id="evGroupsBox"><div style="color:var(--dim);font-size:12px">Группы не добавлены — на странице турнира отобразится общая таблица участников (если есть матчи или команды).</div></div>
+          </div>
         </div>
 
-        <div class="adm-row" style="margin-top:16px;justify-content:space-between">
-          <button class="btn-primary" id="saveTeamBtn" style="padding:12px 24px;font-size:13px" type="button">Сохранить изменения команды</button>
-          <button class="btn-danger" id="deleteTeamBtn" style="padding:10px 16px;font-size:12px" type="button">Удалить команду</button>
+        <!-- 3. Сетка плей-офф -->
+        <div class="adm-evpane" id="evpane-bracket">
+          <div class="adm-box">
+            <div class="adm-row" style="justify-content:space-between;margin-bottom:10px">
+              <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Быстрые шаблоны сетки</span>
+              <div class="adm-row">
+                <button class="btn-default" id="brPresetDE4" style="padding:4px 10px;font-size:10px" type="button">Double Elim (4 ком.)</button>
+                <button class="btn-default" id="brPresetDE6" style="padding:4px 10px;font-size:10px" type="button">Double Elim (6 ком.)</button>
+                <button class="btn-default" id="brPresetSE4" style="padding:4px 10px;font-size:10px" type="button">Single Elim (4 ком.)</button>
+                <button class="btn-danger" id="brClearBtn" style="padding:4px 10px;font-size:10px" type="button">Очистить</button>
+              </div>
+            </div>
+            <div id="evBracketEditor"></div>
+          </div>
         </div>
-        <div class="adm-status" id="editSaveStatus"></div>
+
+        <!-- 4. Матчи турнира -->
+        <div class="adm-evpane" id="evpane-matches">
+          <div class="adm-box">
+            <div class="adm-row" style="justify-content:space-between;margin-bottom:10px">
+              <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Матчи турнира</span>
+              <button class="btn-primary" id="evAddMatchBtn" style="padding:5px 12px;font-size:11px" type="button">+ Добавить матч</button>
+            </div>
+            <div id="evMatchesList"><div style="color:var(--dim);font-size:12px">Матчей пока нет.</div></div>
+          </div>
+
+          <div class="adm-box" id="evMatchFormBox" style="display:none;border-color:var(--red)">
+            <div class="adm-row" style="justify-content:space-between;margin-bottom:10px">
+              <strong id="evMatchFormTitle" style="color:#fff;font-size:13px">Новый матч</strong>
+              <button class="btn-default" id="evMatchCancelBtn" style="padding:4px 10px;font-size:10px" type="button">Закрыть форму</button>
+            </div>
+            <div class="adm-grid">
+              <div class="adm-field"><label>Команда 1 *</label><select class="input" id="mTeamA"></select></div>
+              <div class="adm-field"><label>Команда 2 *</label><select class="input" id="mTeamB"></select></div>
+              <div class="adm-field"><label>Счёт Команды 1</label><input class="input" id="mScoreA" type="number" value="0"/></div>
+              <div class="adm-field"><label>Счёт Команды 2</label><input class="input" id="mScoreB" type="number" value="0"/></div>
+              <div class="adm-field">
+                <label>Статус матча</label>
+                <select class="input" id="mStatus">
+                  <option value="finished">Завершён (в Matches и Календарь)</option>
+                  <option value="upcoming">Предстоящий (в Календарь)</option>
+                </select>
+              </div>
+              <div class="adm-field">
+                <label>Формат</label>
+                <select class="input" id="mFormat">
+                  <option value="BO3">BO3</option>
+                  <option value="BO1">BO1</option>
+                  <option value="BO5">BO5</option>
+                </select>
+              </div>
+              <div class="adm-field"><label>Стадия</label><input class="input" id="mStage" placeholder="Group / Upper SF / Grand Final" type="text" value="Group"/></div>
+              <div class="adm-field"><label>Дата (ДД.ММ.ГГГГ)</label><input class="input" id="mDate" type="text"/></div>
+              <div class="adm-field"><label>Время (ЧЧ:ММ)</label><input class="input" id="mTime" type="text" value="19:00"/></div>
+              <div class="adm-field" style="grid-column:1 / -1"><label>Техническое поражение (если было — причина)</label><input class="input" id="mAutoloss" placeholder="Оставьте пустым, если матч сыгран нормально" type="text"/></div>
+            </div>
+
+            <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+              <div class="adm-row" style="justify-content:space-between;margin-bottom:8px">
+                <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Карты матча</span>
+                <button class="btn-default" id="mAddMapBtn" style="padding:4px 10px;font-size:10px" type="button">+ Добавить карту</button>
+              </div>
+              <div id="mMapsBox"></div>
+            </div>
+
+            <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+              <div class="adm-row" style="justify-content:space-between;margin-bottom:8px">
+                <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Вето карт (необязательно)</span>
+                <button class="btn-default" id="mToggleVetoBtn" style="padding:4px 10px;font-size:10px" type="button">Показать / скрыть вето</button>
+              </div>
+              <div id="mVetoBox" style="display:none">
+                <div style="font-size:11px;color:var(--dim);margin-bottom:6px">Баны:</div>
+                <div id="mVetoBans"></div>
+                <button class="btn-default" id="mAddBanBtn" style="padding:4px 10px;font-size:10px;margin-bottom:10px" type="button">+ Бан</button>
+                <div style="font-size:11px;color:var(--dim);margin-bottom:6px">Пики и десайдер:</div>
+                <div id="mVetoPicks"></div>
+                <button class="btn-default" id="mAddPickBtn" style="padding:4px 10px;font-size:10px" type="button">+ Пик / Десайдер</button>
+              </div>
+            </div>
+
+            <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+              <div class="adm-row" style="justify-content:space-between;margin-bottom:8px">
+                <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Scoreboard игроков (необязательно)</span>
+                <button class="btn-default" id="mToggleStatsBtn" style="padding:4px 10px;font-size:10px" type="button">Показать / скрыть статистику</button>
+              </div>
+              <div id="mStatsBox" style="display:none">
+                <div class="adm-grid">
+                  <div>
+                    <div class="adm-row" style="justify-content:space-between;margin-bottom:6px">
+                      <span style="font-size:11px;font-weight:700;color:#fff">Игроки Команды 1</span>
+                      <button class="btn-default" id="mAddStatABtn" style="padding:3px 8px;font-size:10px" type="button">+ Строка</button>
+                    </div>
+                    <div id="mStatsABox"></div>
+                  </div>
+                  <div>
+                    <div class="adm-row" style="justify-content:space-between;margin-bottom:6px">
+                      <span style="font-size:11px;font-weight:700;color:#fff">Игроки Команды 2</span>
+                      <button class="btn-default" id="mAddStatBBtn" style="padding:3px 8px;font-size:10px" type="button">+ Строка</button>
+                    </div>
+                    <div id="mStatsBBox"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="adm-row" style="margin-top:14px">
+              <button class="btn-primary" id="evMatchSaveBtn" type="button">Применить матч (не забудьте сохранить турнир)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Победители и MVP -->
+        <div class="adm-evpane" id="evpane-awards">
+          <div class="adm-box">
+            <div class="adm-grid">
+              <div class="adm-field"><label>1-е место (Победитель)</label><select class="input" id="evWin1"></select></div>
+              <div class="adm-field"><label>2-е место</label><select class="input" id="evWin2"></select></div>
+              <div class="adm-field"><label>3-е место</label><select class="input" id="evWin3"></select></div>
+              <div class="adm-field"><label>MVP турнира (Игрок)</label><select class="input" id="evMvp"></select></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="adm-status" id="evStatus"></div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ==================== ВКЛАДКА 2: СОЗДАНИЕ КОМАНДЫ ==================== -->
-<div class="adm-pane" id="pane-create">
+<!-- ==================== РАЗДЕЛ 5: РЕЙТИНГ ==================== -->
+<div class="adm-pane" id="pane-ranking">
   <div class="panel">
     <div class="panel-head">
-      Автозаполнение из файла или от ИИ
-      <div class="adm-row">
-        <button class="btn-default" id="copyPromptBtn" style="padding:4px 10px;font-size:10px" type="button">Промпт для ИИ</button>
-        <button class="btn-default" id="dlSampleBtn" style="padding:4px 10px;font-size:10px" type="button">Шаблон .json</button>
-      </div>
-    </div>
-    <div class="panel-body">
-      <div class="adm-import-box">
-        <div class="adm-row" style="justify-content:space-between">
-          <div>
-            <div style="font-weight:700;color:#fff;font-size:13px">Загрузите .json / .txt файл или вставьте текст ниже</div>
-            <div style="font-size:11px;color:var(--dim);margin-top:2px">Поддерживается JSON от ИИ и простой текстовый список</div>
-          </div>
-          <label class="btn-primary" style="margin:0;cursor:pointer">
-            Выбрать файл
-            <input accept=".json,.txt,application/json,text/plain" id="importFile" style="display:none" type="file"/>
-          </label>
-        </div>
-        <textarea class="input adm-import-ta" id="importText" placeholder="Вставьте JSON или текст от ИИ..."></textarea>
-        <div class="adm-row" style="margin-top:10px">
-          <button class="btn-default" id="parseTextBtn" type="button">Заполнить форму из текста</button>
-          <span id="importMsg" style="font-size:12px;color:var(--dim)"></span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <div class="panel-head">Создание новой команды</div>
-    <div class="panel-body">
-      <div class="adm-grid">
-        <div class="adm-field"><label>Название команды *</label><input class="input" id="tName" placeholder="Например: Extreme gaming" type="text"/></div>
-        <div class="adm-field"><label>Короткий тег (Compare) *</label><input class="input" id="tTag" maxlength="10" placeholder="Например: EG" type="text"/></div>
-        <div class="adm-field">
-          <label>Страна (флаг)</label>
-          <div class="adm-flag-wrap">
-            <img alt="" id="tFlagImg" src="https://flagcdn.com/16x12/ru.png"/>
-            <select class="input" id="tFlag"></select>
-          </div>
-        </div>
-        <div class="adm-field"><label>Telegram команды</label><input class="input" id="tTg" placeholder="https://t.me/..." type="text"/></div>
-      </div>
-      <div class="adm-field" style="margin-top:14px">
-        <label>Логотип команды *</label>
-        <div class="adm-logo-box">
-          <div class="adm-logo-prev" id="tLogoPrev">Лого</div>
-          <div style="flex:1">
-            <input accept="image/*" id="tLogoFile" style="margin:0;border:0;padding:0;background:transparent" type="file"/>
-            <div style="font-size:11px;color:var(--dim);margin-top:4px">PNG, JPG или WEBP. Автоматически сжимается перед загрузкой</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <div class="panel-head">
-      Игроки команды
-      <button class="btn-primary" id="addPlayerBtn" style="padding:5px 12px;font-size:11px" type="button">+ Добавить игрока</button>
-    </div>
-    <div class="panel-body">
-      <div id="playersList"></div>
-      <div class="adm-row" style="margin-top:16px">
-        <button class="btn-primary" id="publishBtn" style="padding:12px 24px;font-size:13px" type="button">Создать команду и опубликовать на сайт</button>
-      </div>
-      <div class="adm-status" id="pubStatus"></div>
-    </div>
-  </div>
-</div>
-
-<!-- ==================== ВКЛАДКА 3: РЕЙТИНГ И ТРАНСФЕРЫ ==================== -->
-<div class="adm-pane" id="pane-rank">
-  <div class="panel">
-    <div class="panel-head">
-      Порядок команд в рейтинге
+      <span>Порядок и очки команд в рейтинге</span>
       <button class="btn-primary" id="saveRankBtn" style="padding:5px 12px;font-size:11px" type="button">Сохранить рейтинг</button>
     </div>
     <div class="panel-body">
-      <div id="rankEditorList"><div style="color:var(--dim);font-size:13px">Нажмите «Загрузить команды с сайта» вверху.</div></div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <div class="panel-head">
-      Лента Transfers
-      <button class="btn-primary" id="saveTransBtn" style="padding:5px 12px;font-size:11px" type="button">Сохранить трансферы</button>
-    </div>
-    <div class="panel-body">
-      <div id="transEditorList"><div style="color:var(--dim);font-size:13px">Нажмите «Загрузить команды с сайта» вверху.</div></div>
+      <div id="rankEditorList"><div style="color:var(--dim);font-size:13px">Нажмите «Обновить данные с сайта» вверху.</div></div>
       <div class="adm-status" id="rankStatus"></div>
     </div>
   </div>
@@ -269,6 +709,19 @@ active:
     'латвия':'lv','литва':'lt','эстония':'ee','чехия':'cz'
   };
   var ROLES = ['Rifler', 'AWPer', 'IGL', 'Hybrid', 'Support'];
+  var MAPS = [
+    { key: 'Bloxbomb', file: 'assets/maps/Bloxbomb.png' },
+    { key: 'House', file: 'assets/maps/House.png' },
+    { key: 'Bloxbase', file: 'assets/maps/Bloxbase.png' },
+    { key: 'Old factory', file: 'assets/maps/Old_factory.png' },
+    { key: 'Old city 2', file: 'assets/maps/Old_city_2.png' },
+    { key: 'Sandstorm', file: 'assets/maps/sandshtorm.png' },
+    { key: 'Bloxbomb 2', file: 'assets/maps/Bloxbomb_2.png' }
+  ];
+  var MAP_IMG = {};
+  MAPS.forEach(function (m) { MAP_IMG[m.key.toLowerCase()] = m.file; });
+  MAP_IMG['sandshtorm'] = 'assets/maps/sandshtorm.png';
+
   var H = function (u) { return 'hr' + 'ef="' + u + '"'; };
   var S = function (u) { return 'sr' + 'c="' + u + '"'; };
   var flagUrl = function (code) { return 'https://' + 'flagcdn.com/16x12/' + code + '.png'; };
@@ -277,10 +730,29 @@ active:
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   };
   var todayStr = function () {
-    var d = new Date();
-    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
     return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear();
   };
+  var nowTimeStr = function () {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getHours()) + ':' + p(d.getMinutes());
+  };
+  function parseRuDate(str) {
+    var m = String(str || '').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    if (!m) return 0;
+    return new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10)).getTime();
+  }
+  function ruWeekday(str) {
+    var ts = parseRuDate(str);
+    if (!ts) return '';
+    return ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'][new Date(ts).getDay()];
+  }
+  function ruDayLabel(str) {
+    var m = String(str || '').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    if (!m) return str || 'Без даты';
+    var months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+    return parseInt(m[1], 10) + ' ' + (months[parseInt(m[2], 10) - 1] || m[2]);
+  }
 
   function cleanRepo(v) {
     return String(v || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
@@ -321,26 +793,48 @@ active:
     return m ? m[1].toLowerCase() : 'ru';
   }
 
-  // --- Переключение вкладок ---
-  document.querySelectorAll('.tabs-nav .tab-btn').forEach(function (btn) {
+  // --- Навигация по вкладкам ---
+  document.querySelectorAll('#mainNav .tab-btn').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      document.querySelectorAll('.tabs-nav .tab-btn').forEach(function (b) { b.classList.remove('active'); });
+      document.querySelectorAll('#mainNav .tab-btn').forEach(function (b) { b.classList.remove('active'); });
       document.querySelectorAll('.adm-pane').forEach(function (p) { p.classList.remove('active'); });
       btn.classList.add('active');
       document.getElementById('pane-' + btn.getAttribute('data-tab')).classList.add('active');
     });
   });
+  document.querySelectorAll('[data-sub]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('[data-sub]').forEach(function (b) { b.classList.remove('active'); });
+      document.querySelectorAll('.adm-subpane').forEach(function (p) { p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('sub-' + btn.getAttribute('data-sub')).classList.add('active');
+    });
+  });
+  document.querySelectorAll('[data-evtab]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('[data-evtab]').forEach(function (b) { b.classList.remove('active'); });
+      document.querySelectorAll('.adm-evpane').forEach(function (p) { p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('evpane-' + btn.getAttribute('data-evtab')).classList.add('active');
+    });
+  });
 
-  // --- Настройки GitHub ---
+  // --- Подключение GitHub ---
   var repoEl = document.getElementById('ghRepo');
   var branchEl = document.getElementById('ghBranch');
   var tokenEl = document.getElementById('ghToken');
   var badgeEl = document.getElementById('ghBadge');
+  var ghSummaryEl = document.getElementById('ghSummary');
+  var ghBoxEl = document.getElementById('ghSettingsBox');
   var testEl = document.getElementById('testStatus');
   var stEl = document.getElementById('pubStatus');
   var editLoadEl = document.getElementById('editLoadStatus');
   var editSaveEl = document.getElementById('editSaveStatus');
   var rankStEl = document.getElementById('rankStatus');
+
+  document.getElementById('toggleGhBtn').addEventListener('click', function () {
+    ghBoxEl.style.display = ghBoxEl.style.display === 'none' ? 'block' : 'none';
+  });
 
   function setMsg(el, cls, html) { el.className = 'adm-status ' + cls; el.innerHTML = html; }
 
@@ -360,9 +854,17 @@ active:
     return { repo: repo, branch: branch, token: token };
   }
   function updateBadge() {
-    var ok = cleanRepo(repoEl.value) && cleanToken(tokenEl.value);
+    var r = cleanRepo(repoEl.value), t = cleanToken(tokenEl.value), b = branchEl.value.trim() || 'main';
+    var ok = Boolean(r && t);
     badgeEl.textContent = ok ? 'Готово' : 'Не настроено';
-    badgeEl.style.color = ok ? '#4ade80' : 'var(--dim)';
+    badgeEl.className = 'adm-badge' + (ok ? ' ok' : '');
+    if (ok) {
+      ghSummaryEl.innerHTML = 'Репозиторий: <b style="color:#fff">' + esc(r) + '</b> (' + esc(b) + ')';
+      ghBoxEl.style.display = 'none';
+    } else {
+      ghSummaryEl.textContent = 'Укажите репозиторий и токен GitHub для работы с сайтом.';
+      ghBoxEl.style.display = 'block';
+    }
   }
   function loadGh() {
     var savedRepo = cleanRepo(localStorage.getItem('bp_gh_repo'));
@@ -381,7 +883,7 @@ active:
     setMsg(testEl, 'ok', 'Настройки сохранены в браузере.');
   });
 
-  // --- Helpers: Base64, Image Compression & GitHub API ---
+  // --- Base64, Image compression, GitHub API ---
   function b64ToUtf8(b64) {
     var bin = atob(b64.replace(/\s/g, ''));
     var bytes = Uint8Array.from(bin, function (c) { return c.charCodeAt(0); });
@@ -442,15 +944,24 @@ active:
     var headSha = ref.object.sha;
     var commit = await gh(c.repo, c.token, '/git/commits/' + headSha);
     var treeData = await gh(c.repo, c.token, '/git/trees/' + commit.tree.sha + '?recursive=1');
-    var blobMap = {}, maxTid = 0, maxPid = 0;
+    var blobMap = {}, maxTid = 0, maxPid = 0, maxNid = 0, maxEid = 0, maxMid = 0;
     treeData.tree.forEach(function (item) {
       blobMap[item.path] = item.sha;
       var tm = item.path.match(/^src\/pages\/teams\/team-(\d+)\.html$/);
       if (tm) maxTid = Math.max(maxTid, parseInt(tm[1], 10));
       var pm = item.path.match(/^src\/pages\/players\/player-(\d+)\.html$/);
       if (pm) maxPid = Math.max(maxPid, parseInt(pm[1], 10));
+      var nm = item.path.match(/^src\/pages\/news\/news_item-(\d+)\.html$/);
+      if (nm) maxNid = Math.max(maxNid, parseInt(nm[1], 10));
+      var em = item.path.match(/^src\/pages\/events\/event-(\d+)\.html$/);
+      if (em) maxEid = Math.max(maxEid, parseInt(em[1], 10));
+      var mm = item.path.match(/^src\/pages\/matches\/match-(\d+)\.html$/);
+      if (mm) maxMid = Math.max(maxMid, parseInt(mm[1], 10));
     });
-    return { headSha: headSha, baseTreeSha: commit.tree.sha, blobMap: blobMap, maxTid: maxTid, maxPid: maxPid };
+    return {
+      headSha: headSha, baseTreeSha: commit.tree.sha, blobMap: blobMap,
+      maxTid: maxTid, maxPid: maxPid, maxNid: maxNid, maxEid: maxEid, maxMid: maxMid
+    };
   }
   async function readBlobText(c, snap, path) {
     var sha = snap.blobMap[path];
@@ -459,8 +970,11 @@ active:
     return b64ToUtf8(b.content);
   }
   async function commitTree(c, snap, treeItems, message) {
+    var filtered = treeItems.filter(function (it) {
+      return it.sha !== null || Boolean(snap.blobMap[it.path]);
+    });
     var newTree = await gh(c.repo, c.token, '/git/trees', {
-      method: 'POST', body: { base_tree: snap.baseTreeSha, tree: treeItems }
+      method: 'POST', body: { base_tree: snap.baseTreeSha, tree: filtered }
     });
     var newCommit = await gh(c.repo, c.token, '/git/commits', {
       method: 'POST', body: { message: message, tree: newTree.sha, parents: [snap.headSha] }
@@ -470,17 +984,12 @@ active:
     });
   }
 
-  // --- Кнопка проверки связи ---
   document.getElementById('testGhBtn').addEventListener('click', async function () {
     var c = getGhCreds();
     if (!c.repo || !c.token) return setMsg(testEl, 'err', 'Сначала впиши репозиторий и токен.');
     try {
-      setMsg(testEl, 'wait', '1/3 Проверяю доступ к api.github.com…');
-      var zen = await fetch('https://' + 'api.github.com/zen');
-      if (!zen.ok) throw new Error('zen HTTP ' + zen.status);
-      setMsg(testEl, 'wait', '2/3 Проверяю репозиторий…');
+      setMsg(testEl, 'wait', 'Проверяю доступ к репозиторию и ветке…');
       var rInfo = await gh(c.repo, c.token, '');
-      setMsg(testEl, 'wait', '3/3 Проверяю ветку ' + esc(c.branch) + '…');
       await gh(c.repo, c.token, '/git/ref/heads/' + encodeURIComponent(c.branch));
       setMsg(testEl, 'ok', 'Связь отличная! Основная ветка: <b>' + esc(rInfo.default_branch || 'main') + '</b>.');
     } catch (e) {
@@ -488,91 +997,13 @@ active:
     }
   });
 
-  // --- Конструктор карточки игрока (универсальный для Create и Edit) ---
-  function createPlayerCard(container, d, isEditMode) {
-    d = d || {};
-    var div = document.createElement('div');
-    div.className = 'adm-player' + (d.status === 'reserve' ? ' is-res' : '');
-    if (d.id) div.setAttribute('data-pid', d.id);
-    if (d.origStatus) div.setAttribute('data-orig-status', d.origStatus);
-    if (d.fromTeamId) div.setAttribute('data-from-tid', d.fromTeamId);
-    if (d.fromTeamName) div.setAttribute('data-from-tname', d.fromTeamName);
-    if (d.fromTeamLogo) div.setAttribute('data-from-tlogo', d.fromTeamLogo);
-
-    var avaHtml = d.avatarPath ? '<img class="adm-ava-mini" alt="" ' + S(d.avatarPath) + '/>' : '';
-    var removeLabel = (isEditMode && d.id) ? 'В свободные агенты' : 'Удалить';
-
-    div.innerHTML =
-      '<div class="adm-player-top">' +
-        '<div class="adm-row"><span class="adm-player-title">Игрок</span>' +
-        (d.id ? '<span style="font-size:10px;color:var(--dim)">ID: ' + d.id + '</span>' : '<span style="font-size:10px;color:#4ade80">Новый</span>') +
-        '</div>' +
-        '<button type="button" class="btn-danger p-rem" style="padding:4px 10px;font-size:11px">' + removeLabel + '</button>' +
-      '</div>' +
-      '<div class="adm-grid">' +
-        '<div class="adm-field"><label>Ник *</label><input type="text" class="input p-nick" placeholder="Ник игрока"/></div>' +
-        '<div class="adm-field"><label>Флаг</label><div class="adm-flag-wrap"><img class="p-fimg" alt="" ' + S(flagUrl('ru')) + '/><select class="input p-flag"></select></div></div>' +
-        '<div class="adm-field"><label>Роль</label><select class="input p-role">' + ROLES.map(function (r) { return '<option value="' + r + '">' + r + '</option>'; }).join('') + '</select></div>' +
-        '<div class="adm-field"><label>Состав</label><select class="input p-status"><option value="main">Основа (Main)</option><option value="reserve">Запас (Bench)</option></select></div>' +
-        '<div class="adm-field"><label>Возраст</label><input type="number" class="input p-age" placeholder="Например: 18"/></div>' +
-        '<div class="adm-field"><label>Настоящее имя</label><input type="text" class="input p-real" placeholder="Например: Максим"/></div>' +
-        '<div class="adm-field"><label>Telegram (ссылка или @ник)</label><input type="text" class="input p-tg" placeholder="@username"/></div>' +
-        '<div class="adm-field"><label>FACEIT</label><input type="text" class="input p-faceit" placeholder="Ссылка FACEIT"/></div>' +
-      '</div>' +
-      '<div class="adm-row" style="margin-top:10px;justify-content:space-between">' +
-        '<label class="adm-check"><input type="checkbox" class="p-cap"/> Капитан (корона IGL)</label>' +
-        '<div class="adm-row">' + avaHtml + '<span style="font-size:11px;color:var(--dim)">Аватарка:</span><input type="file" accept="image/*" class="p-ava" style="margin:0;border:0;padding:0;background:transparent;width:auto"/></div>' +
-      '</div>';
-
-    var fSel = div.querySelector('.p-flag');
-    var fImg = div.querySelector('.p-fimg');
-    fillFlags(fSel, 'ru');
-    setSelectFlag(fSel, fImg, d.flag || 'ru');
-    fSel.addEventListener('change', function () { fImg.src = flagUrl(fSel.value); });
-
-    var roleSel = div.querySelector('.p-role');
-    var capChk = div.querySelector('.p-cap');
-    var role = d.role ? normRole(d.role) : 'Rifler';
-    roleSel.value = role;
-    capChk.checked = Boolean(d.captain || d.igl || role === 'IGL' || String(d.role || '').toLowerCase().includes('igl'));
-    roleSel.addEventListener('change', function () { if (roleSel.value === 'IGL') capChk.checked = true; });
-
-    var stSel = div.querySelector('.p-status');
-    stSel.value = (String(d.status || '').toLowerCase().match(/res|bench|запас/) ? 'reserve' : 'main');
-    stSel.addEventListener('change', function () {
-      div.classList.toggle('is-res', stSel.value === 'reserve');
-    });
-
-    div.querySelector('.p-nick').value = d.nick || '';
-    div.querySelector('.p-age').value = d.age || '';
-    div.querySelector('.p-real').value = d.real_name || d.real || '';
-    div.querySelector('.p-tg').value = d.tg || d.telegram || '';
-    div.querySelector('.p-faceit').value = d.faceit || '';
-    div._meta = d;
-
-    div.querySelector('.p-rem').addEventListener('click', function () {
-      if (isEditMode && d.id && d.origStatus) {
-        if (!confirm('Убрать ' + (div.querySelector('.p-nick').value || 'игрока') + ' из команды в свободные агенты?')) return;
-        removedPlayers.push({ id: d.id, nick: div.querySelector('.p-nick').value.trim() || d.nick, meta: d });
-      }
-      div.remove();
-      renumberBox(container);
-    });
-    container.appendChild(div);
-    renumberBox(container);
-  }
-  function renumberBox(container) {
-    container.querySelectorAll('.adm-player-title').forEach(function (el, i) {
-      el.textContent = 'Игрок #' + (i + 1);
-    });
-  }
-
-  // --- HTML-генераторы и парсеры ---
+  // --- SVG и шаблоны игроков/команд ---
   var SVG_CROWN = '<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 18h16l-1.4-8.2-4.1 2.8L12 6l-2.5 6.6-4.1-2.8L4 18Zm0 2h16v1.5H4V20Z" fill="currentColor"></path></svg>';
   var SVG_AWP = '<svg aria-hidden="true" viewbox="0 0 24 24"><circle cx="12" cy="12" fill="none" r="7.2" stroke="currentColor" stroke-width="1.8"></circle><path d="M12 1.6v4.2M12 18.2v4.2M1.6 12h4.2M18.2 12h4.2" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"></path><circle cx="12" cy="12" fill="currentColor" r="1.9"></circle></svg>';
   var SVG_SUP = '<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M12 3 4.5 6v5.8c0 4.6 3.2 8.4 7.5 9.6 4.3-1.2 7.5-5 7.5-9.6V6L12 3Z" fill="none" stroke="currentColor" stroke-width="1.8"></path></svg>';
   var SVG_USER = '<svg fill="none" height="32" stroke="rgba(255,255,255,0.1)" stroke-width="2" viewbox="0 0 24 24" width="32"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>';
   var SVG_EYE = '<svg fill="none" height="13" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24" width="13"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+  var SVG_TROPHY = '<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"></path></svg>';
 
   function roleBadge(p, small) {
     var sm = small ? ' role-badge--sm' : '';
@@ -784,6 +1215,20 @@ active:
       resHtml + (team.tailHtml ? team.tailHtml + '\n' : '');
   }
 
+  function parseTeamPointsMap(teamsHtml) {
+    var map = {};
+    var doc = new DOMParser().parseFromString(teamsHtml || '', 'text/html');
+    doc.querySelectorAll('.team-list > .team-block').forEach(function (bl) {
+      var hd = bl.querySelector('.team-header');
+      var m = hd && (hd.getAttribute('onclick') || '').match(/toggleRoster\((\d+)\)/);
+      if (!m) return;
+      var ptsDiv = hd.children[2];
+      var pm = ptsDiv && ptsDiv.textContent.trim().match(/^(\d+)/);
+      map[m[1]] = pm ? pm[1] : '0';
+    });
+    return map;
+  }
+
   function buildTeamsListBlock(team, rank, mainPlayers, pts) {
     var col = rank === 1 ? 'var(--gold)' : rank === 2 ? 'var(--silver)' : rank === 3 ? 'var(--bronze)' : 'var(--dim)';
     var cards = mainPlayers.map(function (p) {
@@ -803,7 +1248,7 @@ active:
       '<div class="team-roster" id="roster-' + team.id + '">\n' + cards + '</div>\n</div>\n';
   }
 
-  function rebuildTeamsHtml(oldTeamsHtml, ranking, overrideMap) {
+  function rebuildTeamsHtml(oldTeamsHtml, ranking, overrideMap, ptsOverrideMap) {
     var doc = new DOMParser().parseFromString(oldTeamsHtml, 'text/html');
     var blocksById = {};
     doc.querySelectorAll('.team-list > .team-block').forEach(function (bl) {
@@ -811,18 +1256,20 @@ active:
       var m = hd && (hd.getAttribute('onclick') || '').match(/toggleRoster\((\d+)\)/);
       if (m) blocksById[m[1]] = bl;
     });
+    var curPts = parseTeamPointsMap(oldTeamsHtml);
     var listHtml = ranking.map(function (t, i) {
       var rank = i + 1;
+      var pts = (ptsOverrideMap && ptsOverrideMap[t.id] !== undefined) ? ptsOverrideMap[t.id] : (curPts[t.id] || '0');
       if (overrideMap && overrideMap[t.id]) {
-        return buildTeamsListBlock(t, rank, overrideMap[t.id].main, overrideMap[t.id].pts);
+        return buildTeamsListBlock(t, rank, overrideMap[t.id].main, overrideMap[t.id].pts !== undefined ? overrideMap[t.id].pts : pts);
       }
       var bl = blocksById[t.id];
-      if (!bl) return buildTeamsListBlock(t, rank, [], '0');
+      if (!bl) return buildTeamsListBlock(t, rank, [], pts);
       var col = rank === 1 ? 'var(--gold)' : rank === 2 ? 'var(--silver)' : rank === 3 ? 'var(--bronze)' : 'var(--dim)';
       var rankDiv = bl.querySelector('.team-header > div');
-      if (rankDiv) {
-        rankDiv.textContent = '#' + rank;
-        rankDiv.style.color = col;
+      if (rankDiv) { rankDiv.textContent = '#' + rank; rankDiv.style.color = col; }
+      if (ptsOverrideMap && ptsOverrideMap[t.id] !== undefined && bl.querySelector('.team-header').children[2]) {
+        bl.querySelector('.team-header').children[2].innerHTML = esc(ptsOverrideMap[t.id]) + ' <span style="font-size: 11px; color: var(--dim); font-weight: normal;">pts</span>';
       }
       return bl.outerHTML + '\n';
     }).join('');
@@ -846,11 +1293,240 @@ active:
     return oldCmpHtml.replace(/(<select class="cmp-select" name="[ab]">)[\s\S]*?(<\/select>)/g, '$1\n' + opts + '$2');
   }
 
-  // ==================== СИНХРОНИЗАЦИЯ И ВКЛАДКИ 1, 3 ====================
-  var state = { snap: null, ranking: [], transfers: [], teamsHtml: '', cmpHtml: '', allPlayers: {}, currentTeam: null };
+  function guessTagByTeamId(tid, teamName, allPlayers) {
+    var prefix = '';
+    for (var pid in allPlayers) {
+      var m = (allPlayers[pid] || '').match(/\(([^)]+)\)$/);
+      if (m) prefix = m[1];
+    }
+    return teamName.replace(/[^A-Za-zА-Яа-я0-9]/g, '').slice(0, 4).toUpperCase() || ('T' + tid);
+  }
+
+  // ==================== ГЛОБАЛЬНОЕ СОСТОЯНИЕ ====================
+  var state = {
+    snap: null, ranking: [], transfers: [], news: [], events: [],
+    teamsHtml: '', cmpHtml: '', allPlayers: {}, teamPts: {}, currentTeam: null
+  };
   var removedPlayers = [];
+  var deletedPlayers = [];
+
+  function refreshQueueBar() {
+    var bar = document.getElementById('eQueueBar');
+    var txt = document.getElementById('eQueueText');
+    var parts = [];
+    if (removedPlayers.length) parts.push('В свободные агенты: <b>' + removedPlayers.length + '</b>');
+    if (deletedPlayers.length) parts.push('На полное удаление: <b>' + deletedPlayers.length + '</b>');
+    if (parts.length) {
+      txt.innerHTML = 'Подготовлено к сохранению — ' + parts.join(' · ') + '. Нажмите «Сохранить изменения команды».';
+      bar.style.display = 'flex';
+    } else {
+      bar.style.display = 'none';
+    }
+  }
+
+  function createPlayerCard(container, d, isEditMode) {
+    d = d || {};
+    var div = document.createElement('div');
+    div.className = 'adm-player' + (d.status === 'reserve' ? ' is-res' : '');
+    if (d.id) div.setAttribute('data-pid', d.id);
+
+    var avaHtml = d.avatarPath ? '<img class="adm-ava-mini" alt="" ' + S(d.avatarPath) + '/>' : '';
+    var btnsHtml = (isEditMode && d.id)
+      ? '<button type="button" class="btn-default p-rem-fa" style="padding:4px 10px;font-size:11px">В FA</button>' +
+        '<button type="button" class="btn-danger p-rem-del" style="padding:4px 10px;font-size:11px">Удалить с сайта</button>'
+      : '<button type="button" class="btn-danger p-rem-fa" style="padding:4px 10px;font-size:11px">Убрать</button>';
+
+    div.innerHTML =
+      '<div class="adm-player-top">' +
+        '<div class="adm-row"><span class="adm-player-title">Игрок</span>' +
+        (d.id ? '<span style="font-size:10px;color:var(--dim)">ID: ' + d.id + '</span>' : '<span style="font-size:10px;color:#4ade80">Новый</span>') +
+        '</div>' +
+        '<div class="adm-row">' + btnsHtml + '</div>' +
+      '</div>' +
+      '<div class="adm-grid">' +
+        '<div class="adm-field"><label>Ник *</label><input type="text" class="input p-nick" placeholder="Ник игрока"/></div>' +
+        '<div class="adm-field"><label>Флаг</label><div class="adm-flag-wrap"><img class="p-fimg" alt="" ' + S(flagUrl('ru')) + '/><select class="input p-flag"></select></div></div>' +
+        '<div class="adm-field"><label>Роль</label><select class="input p-role">' + ROLES.map(function (r) { return '<option value="' + r + '">' + r + '</option>'; }).join('') + '</select></div>' +
+        '<div class="adm-field"><label>Состав</label><select class="input p-status"><option value="main">Основа (Main)</option><option value="reserve">Запас (Bench)</option></select></div>' +
+        '<div class="adm-field"><label>Возраст</label><input type="number" class="input p-age" placeholder="18"/></div>' +
+        '<div class="adm-field"><label>Настоящее имя</label><input type="text" class="input p-real" placeholder="Максим"/></div>' +
+        '<div class="adm-field"><label>Telegram</label><input type="text" class="input p-tg" placeholder="@username"/></div>' +
+        '<div class="adm-field"><label>FACEIT</label><input type="text" class="input p-faceit" placeholder="Ссылка FACEIT"/></div>' +
+      '</div>' +
+      '<div class="adm-row" style="margin-top:10px;justify-content:space-between">' +
+        '<label class="adm-check"><input type="checkbox" class="p-cap"/> Капитан (корона IGL)</label>' +
+        '<div class="adm-row">' + avaHtml + '<span style="font-size:11px;color:var(--dim)">Аватарка:</span><input type="file" accept="image/*" class="p-ava" style="margin:0;border:0;padding:0;background:transparent;width:auto"/></div>' +
+      '</div>';
+
+    var fSel = div.querySelector('.p-flag'), fImg = div.querySelector('.p-fimg');
+    fillFlags(fSel, 'ru'); setSelectFlag(fSel, fImg, d.flag || 'ru');
+    fSel.addEventListener('change', function () { fImg.src = flagUrl(fSel.value); });
+
+    var roleSel = div.querySelector('.p-role'), capChk = div.querySelector('.p-cap');
+    var role = d.role ? normRole(d.role) : 'Rifler';
+    roleSel.value = role;
+    capChk.checked = Boolean(d.captain || d.igl || role === 'IGL' || String(d.role || '').toLowerCase().includes('igl'));
+    roleSel.addEventListener('change', function () { if (roleSel.value === 'IGL') capChk.checked = true; });
+
+    var stSel = div.querySelector('.p-status');
+    stSel.value = (String(d.status || '').toLowerCase().match(/res|bench|запас/) ? 'reserve' : 'main');
+    stSel.addEventListener('change', function () { div.classList.toggle('is-res', stSel.value === 'reserve'); });
+
+    div.querySelector('.p-nick').value = d.nick || '';
+    div.querySelector('.p-age').value = d.age || '';
+    div.querySelector('.p-real').value = d.real_name || d.real || '';
+    div.querySelector('.p-tg').value = d.tg || d.telegram || '';
+    div.querySelector('.p-faceit').value = d.faceit || '';
+    div._meta = d;
+
+    div.querySelector('.p-rem-fa').addEventListener('click', function () {
+      if (isEditMode && d.id && d.origStatus) {
+        removedPlayers.push({ id: d.id, nick: div.querySelector('.p-nick').value.trim() || d.nick, meta: d });
+        refreshQueueBar();
+      }
+      div.remove(); renumberBox(container);
+    });
+    var delBtn = div.querySelector('.p-rem-del');
+    if (delBtn) {
+      delBtn.addEventListener('click', function () {
+        if (!confirm('Полностью удалить игрока «' + (div.querySelector('.p-nick').value || d.nick) + '» с сайта?')) return;
+        deletedPlayers.push({ id: d.id, nick: div.querySelector('.p-nick').value.trim() || d.nick, meta: d });
+        refreshQueueBar();
+        div.remove(); renumberBox(container);
+      });
+    }
+    container.appendChild(div);
+    renumberBox(container);
+  }
+  function renumberBox(container) {
+    container.querySelectorAll('.adm-player-title').forEach(function (el, i) { el.textContent = 'Игрок #' + (i + 1); });
+  }
+
+  // --- Парсер текстового списка игроков ---
+  function parseSimpleTxt(txt) {
+    var out = { players: [] };
+    txt.split(/\r?\n/).forEach(function (line) {
+      line = line.trim(); if (!line) return;
+      var m;
+      if ((m = line.match(/^(?:команда|название|team)\s*:\s*(.+)$/i))) out.name = m[1].trim();
+      else if ((m = line.match(/^(?:тег|tag)\s*:\s*(.+)$/i))) out.tag = m[1].trim();
+      else if ((m = line.match(/^(?:флаг|страна|flag)\s*:\s*(.+)$/i))) out.flag = m[1].trim();
+      else if ((m = line.match(/^(?:tg|telegram|тг)\s*:\s*(.+)$/i))) out.tg = m[1].trim();
+      else if (/^[-*•]/.test(line) || line.includes('|') || line.length < 40) {
+        var cleanLine = line.replace(/^[-*•\d.)]+\s*/, '');
+        if (!cleanLine || /:/.test(cleanLine) && !cleanLine.includes('t.me/') && !cleanLine.includes('http') && !cleanLine.includes('|')) return;
+        var parts = cleanLine.split('|').map(function (x) { return x.trim(); });
+        if (!parts[0]) return;
+        var p = { nick: parts[0], flag: '', role: 'Rifler', status: 'main', captain: false };
+        parts.slice(1).forEach(function (tok) {
+          var low = tok.toLowerCase(); if (!tok) return;
+          if (/^\d{2}$/.test(tok)) p.age = tok;
+          else if (tok.startsWith('@') || low.includes('t.me/')) p.tg = tok;
+          else if (low.includes('faceit')) p.faceit = tok;
+          else if (/запас|bench|reserve/.test(low)) p.status = 'reserve';
+          else if (/основа|main/.test(low)) p.status = 'main';
+          else if (/igl|капитан|cap/.test(low)) { p.captain = true; if (p.role === 'Rifler') p.role = 'IGL'; }
+          else if (/awp|снайп|sup|сап|hyb|гиб|rifl|рифл/.test(low)) p.role = normRole(tok);
+          else if (FLAG_ALIAS[low] || /^[a-z]{2}$/i.test(tok)) p.flag = normFlag(tok);
+          else p.real_name = tok;
+        });
+        out.players.push(p);
+      }
+    });
+    return out;
+  }
+  function parseRosterInput(raw) {
+    var clean = raw.trim().replace(/^```(?:json|txt)?\s*/i, '').replace(/\s*```$/, '').trim();
+    var data;
+    try { data = JSON.parse(clean); } catch (e) { data = parseSimpleTxt(clean); }
+    if (Array.isArray(data)) data = { players: data };
+    return data;
+  }
+
+  // ==================== СИНХРОНИЗАЦИЯ ДАННЫХ САЙТА ====================
   var editSel = document.getElementById('editTeamSelect');
   var inviteSel = document.getElementById('eInviteSelect');
+
+  function populateGlobalSelects() {
+    var teamOpts = '<option value="">— выберите команду —</option>' + state.ranking.map(function (t, i) {
+      return '<option value="' + t.id + '">#' + (i + 1) + ' ' + esc(t.name) + '</option>';
+    }).join('');
+    var curEdit = editSel.value;
+    editSel.innerHTML = teamOpts;
+    if (curEdit) editSel.value = curEdit;
+
+    var playerOpts = '<option value="">— выберите игрока —</option>' + Object.keys(state.allPlayers).sort(function (a, b) {
+      return state.allPlayers[a].toLowerCase().localeCompare(state.allPlayers[b].toLowerCase());
+    }).map(function (id) {
+      return '<option value="' + id + '">' + esc(state.allPlayers[id]) + ' (#' + id + ')</option>';
+    }).join('');
+    inviteSel.innerHTML = playerOpts;
+    document.getElementById('trPlayerSelect').innerHTML = playerOpts;
+    document.getElementById('evMvp').innerHTML = '<option value="">— нет —</option>' + playerOpts.replace('<option value="">— выберите игрока —</option>', '');
+
+    var trFrom = document.getElementById('trFrom');
+    var trTo = document.getElementById('trTo');
+    var teamsListOpts = state.ranking.map(function (t) {
+      return '<option value="team:' + t.id + '">' + esc(t.name) + '</option>';
+    }).join('');
+    trFrom.innerHTML = '<option value="icon:free_agent">Свободный агент (Free Agent)</option><option value="icon:bench">Запас (Bench)</option>' + teamsListOpts;
+    trTo.innerHTML = teamsListOpts + '<option value="icon:bench">В запас (текущая команда)</option><option value="icon:free_agent">Свободный агент (Free Agent)</option>';
+    updateTrDestVis();
+
+    var winOpts = '<option value="">— не выбрано —</option>' + state.ranking.map(function (t) {
+      return '<option value="' + t.id + '">' + esc(t.name) + '</option>';
+    }).join('');
+    document.getElementById('evWin1').innerHTML = winOpts;
+    document.getElementById('evWin2').innerHTML = winOpts;
+    document.getElementById('evWin3').innerHTML = winOpts;
+    document.getElementById('mTeamA').innerHTML = winOpts.replace('— не выбрано —', '— выберите —');
+    document.getElementById('mTeamB').innerHTML = winOpts.replace('— не выбрано —', '— выберите —');
+  }
+
+  async function syncSiteData() {
+    var c = getGhCreds();
+    if (!c.repo || !c.token) return setMsg(testEl, 'err', 'Сначала впиши репозиторий и токен.');
+    try {
+      setMsg(testEl, 'wait', 'Загружаю команды, трансферы, новости и турниры…');
+      var snap = await loadSnapshot(c);
+      var rTxt = await readBlobText(c, snap, 'data/ranking.json');
+      var trTxt = await readBlobText(c, snap, 'data/transfers.json');
+      var nTxt = await readBlobText(c, snap, 'data/news.json');
+      var eTxt = await readBlobText(c, snap, 'data/events.json');
+      var tTxt = await readBlobText(c, snap, 'src/pages/main/teams.html');
+      var cTxt = await readBlobText(c, snap, 'src/pages/main/compare.html');
+
+      state.snap = snap;
+      state.ranking = JSON.parse(rTxt || '[]');
+      state.transfers = JSON.parse(trTxt || '[]');
+      state.news = JSON.parse(nTxt || '[]');
+      state.events = JSON.parse(eTxt || '[]');
+      state.teamsHtml = tTxt;
+      state.cmpHtml = cTxt;
+      state.teamPts = parseTeamPointsMap(tTxt);
+
+      var doc = new DOMParser().parseFromString(cTxt, 'text/html');
+      state.allPlayers = {};
+      doc.querySelectorAll('select[name="a"] option').forEach(function (o) {
+        if (o.value) state.allPlayers[o.value] = o.textContent.trim();
+      });
+
+      populateGlobalSelects();
+      renderRankEditor();
+      renderTransEditor();
+      renderNewsList();
+      renderEventsList();
+
+      setMsg(testEl, 'ok',
+        'Загружено: команд — <b>' + state.ranking.length + '</b>, игроков — <b>' + Object.keys(state.allPlayers).length +
+        '</b>, новостей — <b>' + state.news.length + '</b>, турниров — <b>' + state.events.length + '</b>.');
+    } catch (e) {
+      setMsg(testEl, 'err', 'Ошибка загрузки: ' + esc(e.message));
+    }
+  }
+  document.getElementById('syncBtn').addEventListener('click', syncSiteData);
+
+  // ==================== ВКЛАДКА 1: РЕДАКТИРОВАНИЕ И СОЗДАНИЕ КОМАНД ====================
   var eFlag = document.getElementById('eFlag'), eFlagImg = document.getElementById('eFlagImg');
   fillFlags(eFlag, 'ru');
   eFlag.addEventListener('change', function () { eFlagImg.src = flagUrl(eFlag.value); });
@@ -861,48 +1537,6 @@ active:
     var r = new FileReader(); r.onload = function () { eLogoPrev.innerHTML = '<img alt="" ' + S(r.result) + '/>'; };
     r.readAsDataURL(f);
   });
-
-  async function syncSiteData() {
-    var c = getGhCreds();
-    if (!c.repo || !c.token) return setMsg(testEl, 'err', 'Сначала впиши репозиторий и токен.');
-    try {
-      setMsg(testEl, 'wait', 'Загружаю список команд, рейтинг и трансферы…');
-      var snap = await loadSnapshot(c);
-      var rTxt = await readBlobText(c, snap, 'data/ranking.json');
-      var trTxt = await readBlobText(c, snap, 'data/transfers.json');
-      var tTxt = await readBlobText(c, snap, 'src/pages/main/teams.html');
-      var cTxt = await readBlobText(c, snap, 'src/pages/main/compare.html');
-
-      state.snap = snap;
-      state.ranking = JSON.parse(rTxt || '[]');
-      state.transfers = JSON.parse(trTxt || '[]');
-      state.teamsHtml = tTxt;
-      state.cmpHtml = cTxt;
-
-      var doc = new DOMParser().parseFromString(cTxt, 'text/html');
-      state.allPlayers = {};
-      doc.querySelectorAll('select[name="a"] option').forEach(function (o) {
-        if (o.value) state.allPlayers[o.value] = o.textContent.trim();
-      });
-
-      editSel.innerHTML = '<option value="">— выберите команду —</option>' + state.ranking.map(function (t, i) {
-        return '<option value="' + t.id + '">#' + (i + 1) + ' ' + esc(t.name) + '</option>';
-      }).join('');
-
-      inviteSel.innerHTML = '<option value="">— выберите игрока —</option>' + Object.keys(state.allPlayers).sort(function (a, b) {
-        return state.allPlayers[a].toLowerCase().localeCompare(state.allPlayers[b].toLowerCase());
-      }).map(function (id) {
-        return '<option value="' + id + '">' + esc(state.allPlayers[id]) + ' (#' + id + ')</option>';
-      }).join('');
-
-      renderRankEditor();
-      renderTransEditor();
-      setMsg(testEl, 'ok', 'Загружено команд: <b>' + state.ranking.length + '</b>, игроков в базе: <b>' + Object.keys(state.allPlayers).length + '</b>.');
-    } catch (e) {
-      setMsg(testEl, 'err', 'Ошибка загрузки: ' + esc(e.message));
-    }
-  }
-  document.getElementById('syncBtn').addEventListener('click', syncSiteData);
 
   async function loadTeamForEdit(tid) {
     if (!tid || !state.snap) { document.getElementById('editArea').style.display = 'none'; return; }
@@ -916,12 +1550,10 @@ active:
         var rawP = await readBlobText(c, state.snap, 'src/pages/players/player-' + pid + '.html');
         var p = parsePlayerHtml(rawP, pid);
         var st = team.resIds.indexOf(pid) >= 0 ? 'reserve' : 'main';
-        p.status = st;
-        p.origStatus = st;
+        p.status = st; p.origStatus = st;
         return p;
       }));
 
-      // Определить короткий тег из compare.html по игрокам команды
       var guessedTag = '';
       for (var i = 0; i < loadedPlayers.length; i++) {
         var lbl = state.allPlayers[loadedPlayers[i].id] || '';
@@ -931,7 +1563,9 @@ active:
       if (!guessedTag) guessedTag = team.name.replace(/[^A-Za-zА-Яа-я0-9]/g, '').slice(0, 4).toUpperCase();
 
       state.currentTeam = team;
-      removedPlayers = [];
+      removedPlayers = []; deletedPlayers = [];
+      refreshQueueBar();
+
       document.getElementById('editTeamIdLbl').textContent = 'team-' + team.id + '.html';
       document.getElementById('eName').value = team.name;
       document.getElementById('eTag').value = guessedTag;
@@ -953,23 +1587,93 @@ active:
   editSel.addEventListener('change', function () { loadTeamForEdit(editSel.value); });
   document.getElementById('reloadTeamBtn').addEventListener('click', async function () {
     await syncSiteData();
-    if (state.currentTeam) {
-      editSel.value = String(state.currentTeam.id);
-      await loadTeamForEdit(state.currentTeam.id);
-    }
+    if (state.currentTeam) { editSel.value = String(state.currentTeam.id); await loadTeamForEdit(state.currentTeam.id); }
   });
 
   document.getElementById('eAddNewBtn').addEventListener('click', function () {
     createPlayerCard(document.getElementById('ePlayersList'), { flag: eFlag.value }, true);
   });
 
+  // Массовые кнопки состава
+  function queueAllCurrent(mode) {
+    var eList = document.getElementById('ePlayersList');
+    var cards = Array.from(eList.querySelectorAll('.adm-player'));
+    if (!cards.length) return;
+    cards.forEach(function (el) {
+      var d = el._meta || {};
+      if (d.id && d.origStatus) {
+        var entry = { id: d.id, nick: el.querySelector('.p-nick').value.trim() || d.nick, meta: d };
+        if (mode === 'del') deletedPlayers.push(entry);
+        else removedPlayers.push(entry);
+      }
+      el.remove();
+    });
+    refreshQueueBar();
+  }
+  document.getElementById('eClearFaBtn').addEventListener('click', function () {
+    if (!document.getElementById('ePlayersList').children.length) return;
+    if (!confirm('Убрать весь текущий состав в свободные агенты? (Вы ещё сможете построить новый состав до нажатия «Сохранить»)')) return;
+    queueAllCurrent('fa');
+  });
+  document.getElementById('eClearDelBtn').addEventListener('click', function () {
+    if (!document.getElementById('ePlayersList').children.length) return;
+    if (!confirm('ВНИМАНИЕ: удалить всех текущих игроков команды с сайта навсегда?')) return;
+    if (!confirm('Точно удалить их профили (player-*.html) и убрать из Compare?')) return;
+    queueAllCurrent('del');
+  });
+  document.getElementById('eUndoQueueBtn').addEventListener('click', function () {
+    var eList = document.getElementById('ePlayersList');
+    removedPlayers.concat(deletedPlayers).forEach(function (item) {
+      if (!eList.querySelector('[data-pid="' + item.id + '"]')) createPlayerCard(eList, item.meta, true);
+    });
+    removedPlayers = []; deletedPlayers = [];
+    refreshQueueBar();
+  });
+
+  // Построение состава с нуля из текста/файла
+  var eImportBox = document.getElementById('eImportBox');
+  document.getElementById('eToggleImportBtn').addEventListener('click', function () {
+    eImportBox.style.display = eImportBox.style.display === 'none' ? 'block' : 'none';
+  });
+  document.getElementById('eImportFile').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function () { document.getElementById('eImportText').value = r.result; };
+    r.readAsText(f, 'utf-8');
+  });
+  document.getElementById('eCopyPromptBtn').addEventListener('click', function () {
+    var p = 'Сформируй состав в формате (каждый игрок с новой строки):\n- Ник | Роль (IGL/AWPer/Rifler/Hybrid/Support) | флаг (ru/kz/ua/by/tr) | возраст | имя | @tg\nВот данные:\n';
+    navigator.clipboard.writeText(p).then(function () {
+      var msg = document.getElementById('eImportMsg');
+      msg.textContent = 'Промпт скопирован!'; msg.style.color = '#4ade80';
+    });
+  });
+  function applyRosterFromImport(mode) {
+    var raw = document.getElementById('eImportText').value;
+    var msg = document.getElementById('eImportMsg');
+    var data = parseRosterInput(raw);
+    if (!data || !Array.isArray(data.players) || !data.players.length) {
+      msg.textContent = 'Не найдено ни одного игрока в тексте.'; msg.style.color = '#f87171'; return;
+    }
+    if (mode === 'fa') queueAllCurrent('fa');
+    else if (mode === 'del') {
+      if (!confirm('Прежние игроки будут полностью удалены с сайта при сохранении. Продолжить?')) return;
+      queueAllCurrent('del');
+    }
+    var eList = document.getElementById('ePlayersList');
+    var defFlag = eFlag.value || 'ru';
+    data.players.forEach(function (p) { if (!p.flag) p.flag = defFlag; createPlayerCard(eList, p, true); });
+    msg.textContent = 'Загружено игроков: ' + data.players.length + '. Не забудьте нажать «Сохранить изменения команды».';
+    msg.style.color = '#4ade80';
+  }
+  document.getElementById('eImportReplaceFaBtn').addEventListener('click', function () { applyRosterFromImport('fa'); });
+  document.getElementById('eImportReplaceDelBtn').addEventListener('click', function () { applyRosterFromImport('del'); });
+  document.getElementById('eImportAppendBtn').addEventListener('click', function () { applyRosterFromImport('append'); });
+
   document.getElementById('eInviteBtn').addEventListener('click', async function () {
     var pid = inviteSel.value;
     if (!pid || !state.currentTeam) return;
     var eList = document.getElementById('ePlayersList');
-    if (eList.querySelector('[data-pid="' + pid + '"]')) {
-      return setMsg(editSaveEl, 'err', 'Этот игрок уже есть в составе.');
-    }
+    if (eList.querySelector('[data-pid="' + pid + '"]')) return setMsg(editSaveEl, 'err', 'Этот игрок уже есть в составе.');
     var c = getGhCreds();
     try {
       setMsg(editSaveEl, 'wait', 'Загружаю профиль игрока #' + pid + '…');
@@ -978,18 +1682,13 @@ active:
       p.status = document.getElementById('eInviteStatus').value;
       if (p.teamId && p.teamId !== state.currentTeam.id) {
         var oldT = state.ranking.find(function (x) { return x.id === p.teamId; });
-        p.fromTeamId = p.teamId;
-        p.fromTeamName = oldT ? oldT.name : ('team-' + p.teamId);
-        p.fromTeamLogo = oldT ? oldT.logo : '';
+        p.fromTeamId = p.teamId; p.fromTeamName = oldT ? oldT.name : ('team-' + p.teamId); p.fromTeamLogo = oldT ? oldT.logo : '';
       }
       createPlayerCard(eList, p, true);
       editSaveEl.className = 'adm-status';
-    } catch (e) {
-      setMsg(editSaveEl, 'err', 'Ошибка загрузки игрока: ' + esc(e.message));
-    }
+    } catch (e) { setMsg(editSaveEl, 'err', 'Ошибка загрузки игрока: ' + esc(e.message)); }
   });
 
-  // --- Сохранение изменений существующей команды ---
   document.getElementById('saveTeamBtn').addEventListener('click', async function () {
     if (!state.currentTeam) return;
     var c = getGhCreds();
@@ -999,7 +1698,7 @@ active:
 
     var logTr = document.getElementById('eLogTransfers').checked;
     var cards = Array.from(document.getElementById('ePlayersList').querySelectorAll('.adm-player'));
-    if (!cards.length) return setMsg(editSaveEl, 'err', 'В команде должен остаться хотя бы один игрок.');
+    if (!cards.length && !confirm('В списке 0 игроков. Сохранить команду с пустым составом?')) return;
 
     try {
       setMsg(editSaveEl, 'wait', 'Синхронизирую с GitHub…');
@@ -1008,39 +1707,25 @@ active:
       var transfers = JSON.parse((await readBlobText(c, snap, 'data/transfers.json')) || '[]');
       var teamsHtml = await readBlobText(c, snap, 'src/pages/main/teams.html');
       var cmpHtml = await readBlobText(c, snap, 'src/pages/main/compare.html');
+      var ptsMap = parseTeamPointsMap(teamsHtml);
 
-      var tid = state.currentTeam.id;
-      var ts = Date.now();
-      var treeItems = [];
-      var logoPath = state.currentTeam.logo;
-      var newLogo = eLogoInput.files[0];
-
+      var tid = state.currentTeam.id, ts = Date.now(), treeItems = [];
+      var logoPath = state.currentTeam.logo, newLogo = eLogoInput.files[0];
       if (newLogo) {
-        setMsg(editSaveEl, 'wait', 'Сжимаю и загружаю новый логотип…');
         var compLogo = await compressImage(newLogo, 512);
         logoPath = 'uploads/teams/team-' + tid + '-' + ts + '.' + compLogo.ext;
         var lb = await gh(c.repo, c.token, '/git/blobs', { method: 'POST', body: { content: compLogo.b64, encoding: 'base64' } });
         treeItems.push({ path: logoPath, mode: '100644', type: 'blob', sha: lb.sha });
       }
+      var team = Object.assign({}, state.currentTeam, { name: name, tag: tag, flag: eFlag.value, logo: logoPath, tg: document.getElementById('eTg').value.trim() });
 
-      var team = Object.assign({}, state.currentTeam, {
-        name: name, tag: tag, flag: eFlag.value, logo: logoPath, tg: document.getElementById('eTg').value.trim()
-      });
+      var nextPid = snap.maxPid, finalPlayers = [], cmpUpdates = {}, cmpRemoved = [], touchedOtherTeams = {}, today = todayStr();
 
-      var nextPid = snap.maxPid;
-      var finalPlayers = [];
-      var cmpUpdates = {};
-      var touchedOtherTeams = {};
-      var today = todayStr();
-
-      setMsg(editSaveEl, 'wait', 'Обрабатываю игроков и аватарки…');
+      setMsg(editSaveEl, 'wait', 'Обрабатываю игроков…');
       for (var i = 0; i < cards.length; i++) {
-        var el = cards[i];
-        var meta = el._meta || {};
-        var nick = el.querySelector('.p-nick').value.trim();
+        var el = cards[i], meta = el._meta || {}, nick = el.querySelector('.p-nick').value.trim();
         if (!nick) continue;
-        var pid = meta.id ? meta.id : ++nextPid;
-        var avaPath = meta.avatarPath || '';
+        var pid = meta.id ? meta.id : ++nextPid, avaPath = meta.avatarPath || '';
         var avaFile = el.querySelector('.p-ava').files[0];
         if (avaFile) {
           var ca = await compressImage(avaFile, 512);
@@ -1049,69 +1734,46 @@ active:
           treeItems.push({ path: avaPath, mode: '100644', type: 'blob', sha: ab.sha });
         }
         var p = {
-          id: pid,
-          nick: nick,
-          flag: el.querySelector('.p-flag').value,
-          role: el.querySelector('.p-role').value,
-          status: el.querySelector('.p-status').value,
-          age: el.querySelector('.p-age').value.trim(),
-          real: el.querySelector('.p-real').value.trim(),
-          tg: el.querySelector('.p-tg').value.trim(),
-          faceit: el.querySelector('.p-faceit').value.trim(),
-          cap: el.querySelector('.p-cap').checked,
-          avatarPath: avaPath,
-          ytHtml: meta.ytHtml || '',
-          views: meta.views || '0',
-          statsHtml: meta.statsHtml || '',
-          banHtml: meta.banHtml || '',
-          tailHtml: meta.tailHtml || ''
+          id: pid, nick: nick, flag: el.querySelector('.p-flag').value, role: el.querySelector('.p-role').value,
+          status: el.querySelector('.p-status').value, age: el.querySelector('.p-age').value.trim(),
+          real: el.querySelector('.p-real').value.trim(), tg: el.querySelector('.p-tg').value.trim(),
+          faceit: el.querySelector('.p-faceit').value.trim(), cap: el.querySelector('.p-cap').checked,
+          avatarPath: avaPath, ytHtml: meta.ytHtml || '', views: meta.views || '0',
+          statsHtml: meta.statsHtml || '', banHtml: meta.banHtml || '', tailHtml: meta.tailHtml || ''
         };
         finalPlayers.push(p);
         cmpUpdates[String(pid)] = nick + ' (' + tag + ')';
         treeItems.push({ path: 'src/pages/players/player-' + pid + '.html', mode: '100644', type: 'blob', content: buildPlayerPage(p, team) });
 
-        // Запись трансферов при изменении статуса или приглашении
-        if (logTr) {
-          if (!meta.id) {
-            transfers.unshift({ player_id: pid, nick: nick, date: today, from: { icon: 'free_agent' }, to: { team: team.name, logo: team.logo } });
-          } else if (meta.fromTeamId) {
-            touchedOtherTeams[meta.fromTeamId] = touchedOtherTeams[meta.fromTeamId] || [];
-            touchedOtherTeams[meta.fromTeamId].push(String(pid));
-            transfers.unshift({ player_id: pid, nick: nick, date: today, from: { team: meta.fromTeamName, logo: meta.fromTeamLogo }, to: { team: team.name, logo: team.logo } });
-          } else if (!meta.origStatus) {
-            transfers.unshift({ player_id: pid, nick: nick, date: today, from: { icon: 'free_agent' }, to: { team: team.name, logo: team.logo } });
-          } else if (meta.origStatus === 'main' && p.status === 'reserve') {
-            transfers.unshift({ player_id: pid, nick: nick, date: today, from: { team: team.name, logo: team.logo }, to: { icon: 'bench' } });
-          } else if (meta.origStatus === 'reserve' && p.status === 'main') {
-            transfers.unshift({ player_id: pid, nick: nick, date: today, from: { icon: 'bench' }, to: { team: team.name, logo: team.logo } });
-          }
-        } else if (meta.fromTeamId) {
+        if (meta.fromTeamId) {
           touchedOtherTeams[meta.fromTeamId] = touchedOtherTeams[meta.fromTeamId] || [];
           touchedOtherTeams[meta.fromTeamId].push(String(pid));
         }
+        if (logTr) {
+          if (!meta.id) transfers.unshift({ player_id: pid, nick: nick, date: today, from: { icon: 'free_agent' }, to: { team: team.name, logo: team.logo } });
+          else if (meta.fromTeamId) transfers.unshift({ player_id: pid, nick: nick, date: today, from: { team: meta.fromTeamName, logo: meta.fromTeamLogo }, to: { team: team.name, logo: team.logo } });
+          else if (!meta.origStatus) transfers.unshift({ player_id: pid, nick: nick, date: today, from: { icon: 'free_agent' }, to: { team: team.name, logo: team.logo } });
+          else if (meta.origStatus === 'main' && p.status === 'reserve') transfers.unshift({ player_id: pid, nick: nick, date: today, from: { team: team.name, logo: team.logo }, to: { icon: 'bench' } });
+          else if (meta.origStatus === 'reserve' && p.status === 'main') transfers.unshift({ player_id: pid, nick: nick, date: today, from: { icon: 'bench' }, to: { team: team.name, logo: team.logo } });
+        }
       }
 
-      // Игроки, отправленные в свободные агенты
       for (var r = 0; r < removedPlayers.length; r++) {
         var rp = removedPlayers[r];
         var pm = Object.assign({}, rp.meta, { id: rp.id, nick: rp.nick, real: rp.meta.real_name || rp.meta.real || '' });
         treeItems.push({ path: 'src/pages/players/player-' + rp.id + '.html', mode: '100644', type: 'blob', content: buildPlayerPage(pm, null) });
         cmpUpdates[String(rp.id)] = rp.nick;
-        if (logTr) {
-          transfers.unshift({ player_id: parseInt(rp.id, 10), nick: rp.nick, date: today, from: { team: team.name, logo: team.logo }, to: { icon: 'free_agent' } });
-        }
+        if (logTr) transfers.unshift({ player_id: parseInt(rp.id, 10), nick: rp.nick, date: today, from: { team: team.name, logo: team.logo }, to: { icon: 'free_agent' } });
+      }
+      for (var d = 0; d < deletedPlayers.length; d++) {
+        var dp = deletedPlayers[d];
+        treeItems.push({ path: 'src/pages/players/player-' + dp.id + '.html', mode: '100644', type: 'blob', sha: null });
+        cmpRemoved.push(String(dp.id));
       }
 
       var overrideMap = {};
-      overrideMap[tid] = {
-        main: finalPlayers.filter(function (p) { return p.status === 'main'; }),
-        pts: (function () {
-          var m = (team.subHtml || '').match(/Points\s*<b[^>]*>(\d+)<\/b>/);
-          return m ? m[1] : '0';
-        })()
-      };
+      overrideMap[tid] = { main: finalPlayers.filter(function (p) { return p.status === 'main'; }), pts: ptsMap[tid] || '0' };
 
-      // Если забрали игрока из другой команды — убрать его и оттуда
       for (var otherTid in touchedOtherTeams) {
         var remSet = touchedOtherTeams[otherTid];
         var rawOT = await readBlobText(c, snap, 'src/pages/teams/team-' + otherTid + '.html');
@@ -1124,41 +1786,34 @@ active:
           return pp;
         }));
         treeItems.push({ path: 'src/pages/teams/team-' + otherTid + '.html', mode: '100644', type: 'blob', content: buildTeamPage(ot, otPlayers) });
-        overrideMap[otherTid] = { main: otPlayers.filter(function (p) { return p.status === 'main'; }), pts: '0' };
+        overrideMap[otherTid] = { main: otPlayers.filter(function (p) { return p.status === 'main'; }), pts: ptsMap[otherTid] || '0' };
       }
 
-      ranking = ranking.map(function (rt) {
-        return rt.id === tid ? { id: tid, name: team.name, flag: team.flag, logo: team.logo } : rt;
-      });
-      var newRanking = '[\n' + ranking.map(function (x) { return ' ' + JSON.stringify(x); }).join(',\n') + '\n]\n';
-      var newTransfers = JSON.stringify(transfers, null, 1) + '\n';
-      var newTeamsHtml = rebuildTeamsHtml(teamsHtml, ranking, overrideMap);
-      var newCmpHtml = updateCompareHtml(cmpHtml, cmpUpdates, []);
-
+      ranking = ranking.map(function (rt) { return rt.id === tid ? { id: tid, name: team.name, flag: team.flag, logo: team.logo } : rt; });
       treeItems.push(
         { path: 'src/pages/teams/team-' + tid + '.html', mode: '100644', type: 'blob', content: buildTeamPage(team, finalPlayers) },
-        { path: 'data/ranking.json', mode: '100644', type: 'blob', content: newRanking },
-        { path: 'data/transfers.json', mode: '100644', type: 'blob', content: newTransfers },
-        { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: newTeamsHtml },
-        { path: 'src/pages/main/compare.html', mode: '100644', type: 'blob', content: newCmpHtml }
+        { path: 'data/ranking.json', mode: '100644', type: 'blob', content: '[\n' + ranking.map(function (x) { return ' ' + JSON.stringify(x); }).join(',\n') + '\n]\n' },
+        { path: 'data/transfers.json', mode: '100644', type: 'blob', content: JSON.stringify(transfers, null, 1) + '\n' },
+        { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, overrideMap, null) },
+        { path: 'src/pages/main/compare.html', mode: '100644', type: 'blob', content: updateCompareHtml(cmpHtml, cmpUpdates, cmpRemoved) }
       );
 
       setMsg(editSaveEl, 'wait', 'Сохраняю коммит в GitHub…');
       await commitTree(c, snap, treeItems, 'Update team: ' + team.name);
-      setMsg(editSaveEl, 'ok', 'Изменения команды <b>' + esc(team.name) + '</b> сохранены! Через 1–2 минуты сайт обновится.');
+      removedPlayers = []; deletedPlayers = []; refreshQueueBar();
+      setMsg(editSaveEl, 'ok', 'Команда <b>' + esc(team.name) + '</b> сохранена! Сайт обновится через 1–2 минуты.');
       await syncSiteData();
       editSel.value = String(tid);
+      await loadTeamForEdit(tid);
     } catch (e) {
       setMsg(editSaveEl, 'err', 'Ошибка сохранения: ' + esc(e.message));
     }
   });
 
-  // --- Удаление команды ---
   document.getElementById('deleteTeamBtn').addEventListener('click', async function () {
     if (!state.currentTeam) return;
-    if (!confirm('Точно удалить команду "' + state.currentTeam.name + '"? Все её игроки станут свободными агентами.')) return;
-    var c = getGhCreds();
-    var tid = state.currentTeam.id;
+    if (!confirm('Удалить команду "' + state.currentTeam.name + '"? Все её игроки станут свободными агентами.')) return;
+    var c = getGhCreds(), tid = state.currentTeam.id;
     try {
       setMsg(editSaveEl, 'wait', 'Удаляю команду…');
       var snap = await loadSnapshot(c);
@@ -1166,21 +1821,18 @@ active:
       var teamsHtml = await readBlobText(c, snap, 'src/pages/main/teams.html');
       var cmpHtml = await readBlobText(c, snap, 'src/pages/main/compare.html');
       var allIds = state.currentTeam.mainIds.concat(state.currentTeam.resIds);
-      var cmpUpdates = {};
-      var treeItems = [
-        { path: 'src/pages/teams/team-' + tid + '.html', mode: '100644', type: 'blob', sha: null }
-      ];
+      var cmpUpdates = {}, treeItems = [{ path: 'src/pages/teams/team-' + tid + '.html', mode: '100644', type: 'blob', sha: null }];
       for (var i = 0; i < allIds.length; i++) {
         var pid = allIds[i];
         var rawP = await readBlobText(c, snap, 'src/pages/players/player-' + pid + '.html');
-        var p = parsePlayerHtml(rawP, pid);
-        p.real = p.real_name;
+        if (!rawP) continue;
+        var p = parsePlayerHtml(rawP, pid); p.real = p.real_name;
         cmpUpdates[String(pid)] = p.nick;
         treeItems.push({ path: 'src/pages/players/player-' + pid + '.html', mode: '100644', type: 'blob', content: buildPlayerPage(p, null) });
       }
       treeItems.push(
         { path: 'data/ranking.json', mode: '100644', type: 'blob', content: '[\n' + ranking.map(function (x) { return ' ' + JSON.stringify(x); }).join(',\n') + '\n]\n' },
-        { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, null) },
+        { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, null, null) },
         { path: 'src/pages/main/compare.html', mode: '100644', type: 'blob', content: updateCompareHtml(cmpHtml, cmpUpdates, []) }
       );
       await commitTree(c, snap, treeItems, 'Delete team: ' + state.currentTeam.name);
@@ -1188,88 +1840,10 @@ active:
       state.currentTeam = null;
       setMsg(editSaveEl, 'ok', 'Команда удалена, игроки переведены в свободные агенты.');
       await syncSiteData();
-    } catch (e) {
-      setMsg(editSaveEl, 'err', 'Ошибка удаления: ' + esc(e.message));
-    }
+    } catch (e) { setMsg(editSaveEl, 'err', 'Ошибка удаления: ' + esc(e.message)); }
   });
 
-  // ==================== ВКЛАДКА 3: РЕЙТИНГ И ТРАНСФЕРЫ ====================
-  function renderRankEditor() {
-    var box = document.getElementById('rankEditorList');
-    if (!state.ranking.length) { box.innerHTML = '<div style="color:var(--dim)">Команд нет</div>'; return; }
-    box.innerHTML = '';
-    state.ranking.forEach(function (t, i) {
-      var row = document.createElement('div');
-      row.className = 'adm-rank-item';
-      row.innerHTML =
-        '<span class="adm-rank-num">#' + (i + 1) + '</span>' +
-        flagImg(t.flag) +
-        '<img ' + S(t.logo) + ' style="width:24px;height:24px;object-fit:contain;border-radius:3px"/>' +
-        '<span class="adm-rank-name">' + esc(t.name) + '</span>' +
-        '<button type="button" class="btn-default r-up" style="padding:4px 10px"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
-        '<button type="button" class="btn-default r-dn" style="padding:4px 10px"' + (i === state.ranking.length - 1 ? ' disabled' : '') + '>↓</button>';
-      row.querySelector('.r-up').addEventListener('click', function () {
-        var tmp = state.ranking[i - 1]; state.ranking[i - 1] = state.ranking[i]; state.ranking[i] = tmp;
-        renderRankEditor();
-      });
-      row.querySelector('.r-dn').addEventListener('click', function () {
-        var tmp = state.ranking[i + 1]; state.ranking[i + 1] = state.ranking[i]; state.ranking[i] = tmp;
-        renderRankEditor();
-      });
-      box.appendChild(row);
-    });
-  }
-
-  function renderTransEditor() {
-    var box = document.getElementById('transEditorList');
-    if (!state.transfers.length) { box.innerHTML = '<div style="color:var(--dim)">Трансферов пока нет</div>'; return; }
-    box.innerHTML = '';
-    state.transfers.forEach(function (tr, i) {
-      var fromLbl = tr.from.team || tr.from.icon || '?';
-      var toLbl = tr.to.team || tr.to.icon || '?';
-      var row = document.createElement('div');
-      row.className = 'adm-rank-item';
-      row.innerHTML =
-        '<span class="adm-rank-name">' + esc(tr.nick) + ' <span style="color:var(--dim);font-weight:400">(' + esc(fromLbl) + ' → ' + esc(toLbl) + ')</span></span>' +
-        '<span style="font-size:11px;color:var(--dim)">' + esc(tr.date) + '</span>' +
-        '<button type="button" class="btn-danger" style="padding:4px 10px;font-size:11px">Удалить</button>';
-      row.querySelector('.btn-danger').addEventListener('click', function () {
-        state.transfers.splice(i, 1);
-        renderTransEditor();
-      });
-      box.appendChild(row);
-    });
-  }
-
-  document.getElementById('saveRankBtn').addEventListener('click', async function () {
-    var c = getGhCreds();
-    if (!state.ranking.length) return;
-    try {
-      setMsg(rankStEl, 'wait', 'Сохраняю новый порядок рейтинга…');
-      var snap = await loadSnapshot(c);
-      var teamsHtml = await readBlobText(c, snap, 'src/pages/main/teams.html');
-      await commitTree(c, snap, [
-        { path: 'data/ranking.json', mode: '100644', type: 'blob', content: '[\n' + state.ranking.map(function (x) { return ' ' + JSON.stringify(x); }).join(',\n') + '\n]\n' },
-        { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, state.ranking, null) }
-      ], 'Update team ranking');
-      setMsg(rankStEl, 'ok', 'Рейтинг обновлён! Сайт пересоберётся через 1–2 минуты.');
-      await syncSiteData();
-    } catch (e) { setMsg(rankStEl, 'err', 'Ошибка: ' + esc(e.message)); }
-  });
-
-  document.getElementById('saveTransBtn').addEventListener('click', async function () {
-    var c = getGhCreds();
-    try {
-      setMsg(rankStEl, 'wait', 'Сохраняю ленту Transfers…');
-      var snap = await loadSnapshot(c);
-      await commitTree(c, snap, [
-        { path: 'data/transfers.json', mode: '100644', type: 'blob', content: JSON.stringify(state.transfers, null, 1) + '\n' }
-      ], 'Update transfers');
-      setMsg(rankStEl, 'ok', 'Трансферы сохранены!');
-    } catch (e) { setMsg(rankStEl, 'err', 'Ошибка: ' + esc(e.message)); }
-  });
-
-  // ==================== ВКЛАДКА 2: СОЗДАНИЕ КОМАНДЫ ====================
+  // --- Создание команды ---
   var tFlag = document.getElementById('tFlag'), tFlagImg = document.getElementById('tFlagImg');
   fillFlags(tFlag, 'ru');
   tFlag.addEventListener('change', function () { tFlagImg.src = flagUrl(tFlag.value); });
@@ -1282,47 +1856,11 @@ active:
 
   var playersBox = document.getElementById('playersList');
   document.getElementById('addPlayerBtn').addEventListener('click', function () { createPlayerCard(playersBox, {}, false); });
-  createPlayerCard(playersBox, { role: 'IGL' }, false);
-  createPlayerCard(playersBox, { role: 'AWPer' }, false);
-  createPlayerCard(playersBox, { role: 'Rifler' }, false);
-  createPlayerCard(playersBox, { role: 'Rifler' }, false);
-  createPlayerCard(playersBox, { role: 'Rifler' }, false);
+  ['IGL', 'AWPer', 'Rifler', 'Rifler', 'Rifler'].forEach(function (rl) { createPlayerCard(playersBox, { role: rl }, false); });
 
   var importMsg = document.getElementById('importMsg'), importTa = document.getElementById('importText');
-  function parseSimpleTxt(txt) {
-    var out = { players: [] };
-    txt.split(/\r?\n/).forEach(function (line) {
-      line = line.trim(); if (!line) return;
-      var m;
-      if ((m = line.match(/^(?:команда|название|team)\s*:\s*(.+)$/i))) out.name = m[1].trim();
-      else if ((m = line.match(/^(?:тег|tag)\s*:\s*(.+)$/i))) out.tag = m[1].trim();
-      else if ((m = line.match(/^(?:флаг|страна|flag)\s*:\s*(.+)$/i))) out.flag = m[1].trim();
-      else if ((m = line.match(/^(?:tg|telegram|тг)\s*:\s*(.+)$/i))) out.tg = m[1].trim();
-      else if (/^[-*•]/.test(line) || line.includes('|')) {
-        var parts = line.replace(/^[-*•]\s*/, '').split('|').map(function (x) { return x.trim(); });
-        if (!parts[0]) return;
-        var p = { nick: parts[0], flag: '', role: 'Rifler', status: 'main', captain: false };
-        parts.slice(1).forEach(function (tok) {
-          var low = tok.toLowerCase(); if (!tok) return;
-          if (/^\d{2}$/.test(tok)) p.age = tok;
-          else if (tok.startsWith('@') || low.includes('t.me/')) p.tg = tok;
-          else if (low.includes('faceit')) p.faceit = tok;
-          else if (/запас|bench|reserve/.test(low)) p.status = 'reserve';
-          else if (/основа|main/.test(low)) p.status = 'main';
-          else if (/igl|капитан|cap/.test(low)) { p.captain = true; if (p.role === 'Rifler') p.role = 'IGL'; }
-          else if (/awp|снайп|sup|сап|hyb|гиб|rifl|рифл/.test(low)) p.role = normRole(tok);
-          else if (FLAG_ALIAS[low] || /^[a-z]{2}$/i.test(tok)) p.flag = normFlag(tok);
-          else p.real_name = tok;
-        });
-        out.players.push(p);
-      }
-    });
-    return out;
-  }
   function applyImported(raw) {
-    var clean = raw.trim().replace(/^```(?:json|txt)?\s*/i, '').replace(/\s*```$/, '').trim();
-    var data;
-    try { data = JSON.parse(clean); } catch (e) { data = parseSimpleTxt(clean); }
+    var data = parseRosterInput(raw);
     if (!data || (!data.name && !(data.players && data.players.length))) {
       importMsg.textContent = 'Не удалось распознать данные.'; importMsg.style.color = '#f87171'; return;
     }
@@ -1357,16 +1895,12 @@ active:
   });
   document.getElementById('copyPromptBtn').addEventListener('click', function () {
     var prompt = 'Преобразуй информацию о команде в чистый JSON без лишнего текста:\n' + JSON.stringify(SAMPLE_JSON, null, 2) + '\nВот данные:\n';
-    navigator.clipboard.writeText(prompt).then(function () {
-      importMsg.textContent = 'Промпт скопирован!'; importMsg.style.color = '#4ade80';
-    });
+    navigator.clipboard.writeText(prompt).then(function () { importMsg.textContent = 'Промпт скопирован!'; importMsg.style.color = '#4ade80'; });
   });
 
   document.getElementById('publishBtn').addEventListener('click', async function () {
     var c = getGhCreds();
-    var tName = document.getElementById('tName').value.trim();
-    var tTag = document.getElementById('tTag').value.trim();
-    var logoFile = logoInput.files[0];
+    var tName = document.getElementById('tName').value.trim(), tTag = document.getElementById('tTag').value.trim(), logoFile = logoInput.files[0];
     if (!c.repo || !c.token) return setMsg(stEl, 'err', 'Заполните репозиторий и токен.');
     if (!tName || !tTag) return setMsg(stEl, 'err', 'Укажите название и тег команды.');
     if (!logoFile) return setMsg(stEl, 'err', 'Выберите логотип команды.');
@@ -1391,7 +1925,6 @@ active:
       var compLogo = await compressImage(logoFile, 512);
       var logoPath = 'uploads/teams/team-' + tid + '-' + ts + '.' + compLogo.ext;
       var team = { id: tid, name: tName, tag: tTag, flag: tFlag.value, logo: logoPath, tg: document.getElementById('tTg').value.trim() };
-
       var treeItems = [];
       var lb = await gh(c.repo, c.token, '/git/blobs', { method: 'POST', body: { content: compLogo.b64, encoding: 'base64' } });
       treeItems.push({ path: logoPath, mode: '100644', type: 'blob', sha: lb.sha });
@@ -1420,20 +1953,280 @@ active:
       treeItems.push(
         { path: 'src/pages/teams/team-' + tid + '.html', mode: '100644', type: 'blob', content: buildTeamPage(team, players) },
         { path: 'data/ranking.json', mode: '100644', type: 'blob', content: '[\n' + ranking.map(function (r) { return ' ' + JSON.stringify(r); }).join(',\n') + '\n]\n' },
-        { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, ov) },
+        { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, ov, null) },
         { path: 'src/pages/main/compare.html', mode: '100644', type: 'blob', content: updateCompareHtml(cmpHtml, cmpUpdates, []) }
       );
-
-      setMsg(stEl, 'wait', 'Создаю коммит…');
       await commitTree(c, snap, treeItems, 'Add team: ' + team.name);
-      setMsg(stEl, 'ok', 'Готово! Команда <b>' + esc(team.name) + '</b> добавлена. Сайт обновится через 1–2 минуты.');
+      setMsg(stEl, 'ok', 'Готово! Команда <b>' + esc(team.name) + '</b> добавлена.');
       await syncSiteData();
-    } catch (e) {
-      setMsg(stEl, 'err', 'Ошибка: ' + esc(e.message));
-    }
+    } catch (e) { setMsg(stEl, 'err', 'Ошибка: ' + esc(e.message)); }
   });
 
-  loadGh();
-  if (cleanRepo(repoEl.value) && cleanToken(tokenEl.value)) syncSiteData();
-})();
-</script>
+  // ==================== ВКЛАДКА 2: ТРАНСФЕРЫ ====================
+  var trMode = 'existing';
+  var trNewFlag = document.getElementById('trNewFlag'), trNewFlagImg = document.getElementById('trNewFlagImg');
+  fillFlags(trNewFlag, 'ru');
+  trNewFlag.addEventListener('change', function () { trNewFlagImg.src = flagUrl(trNewFlag.value); });
+  document.getElementById('trDate').value = todayStr();
+
+  document.querySelectorAll('[data-trmode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      trMode = btn.getAttribute('data-trmode');
+      document.querySelectorAll('[data-trmode]').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('trExistingBox').style.display = trMode === 'existing' ? 'block' : 'none';
+      document.getElementById('trNewBox').style.display = trMode === 'new' ? 'block' : 'none';
+    });
+  });
+
+  function updateTrDestVis() {
+    var v = document.getElementById('trTo').value;
+    document.getElementById('trDestStatusWrap').style.display = v.indexOf('team:') === 0 ? 'flex' : 'none';
+  }
+  document.getElementById('trTo').addEventListener('change', updateTrDestVis);
+
+  document.getElementById('trPlayerSelect').addEventListener('change', async function () {
+    var pid = this.value, info = document.getElementById('trPlayerCurInfo');
+    if (!pid || !state.snap) { info.textContent = ''; return; }
+    try {
+      var rawP = await readBlobText(getGhCreds(), state.snap, 'src/pages/players/player-' + pid + '.html');
+      if (!rawP) return;
+      var p = parsePlayerHtml(rawP, pid);
+      if (p.teamId) {
+        var t = state.ranking.find(function (x) { return x.id === p.teamId; });
+        info.innerHTML = 'Текущая команда: <b style="color:#fff">' + esc(t ? t.name : ('team-' + p.teamId)) + '</b>';
+        document.getElementById('trFrom').value = 'team:' + p.teamId;
+      } else {
+        info.textContent = 'Сейчас: Свободный агент';
+        document.getElementById('trFrom').value = 'icon:free_agent';
+      }
+    } catch (e) { info.textContent = ''; }
+  });
+
+  function renderTransEditor() {
+    var box = document.getElementById('transEditorList');
+    if (!state.transfers.length) { box.innerHTML = '<div style="color:var(--dim);font-size:13px">Трансферов пока нет.</div>'; return; }
+    box.innerHTML = '';
+    state.transfers.forEach(function (tr, i) {
+      var fromLbl = tr.from.team || (tr.from.icon === 'bench' ? 'Запас' : 'Свободный агент');
+      var toLbl = tr.to.team || (tr.to.icon === 'bench' ? 'Запас' : 'Свободный агент');
+      var row = document.createElement('div');
+      row.className = 'adm-rank-item';
+      row.innerHTML =
+        '<span class="adm-rank-name">' + esc(tr.nick) + ' <span style="color:var(--dim);font-weight:400">(' + esc(fromLbl) + ' → ' + esc(toLbl) + ')</span></span>' +
+        '<span style="font-size:11px;color:var(--dim)">' + esc(tr.date) + '</span>' +
+        '<button type="button" class="btn-danger" style="padding:4px 10px;font-size:11px">Удалить</button>';
+      row.querySelector('.btn-danger').addEventListener('click', function () { state.transfers.splice(i, 1); renderTransEditor(); });
+      box.appendChild(row);
+    });
+  }
+
+  document.getElementById('trPublishBtn').addEventListener('click', async function () {
+    var c = getGhCreds(), trSt = document.getElementById('trStatus');
+    if (!c.repo || !c.token) return setMsg(trSt, 'err', 'Сначала настройте GitHub.');
+    var fromVal = document.getElementById('trFrom').value;
+    var toVal = document.getElementById('trTo').value;
+    var date = document.getElementById('trDate').value.trim() || todayStr();
+    var syncRosters = document.getElementById('trSyncRosters').checked;
+    var destStatus = document.getElementById('trDestStatus').value;
+
+    try {
+      setMsg(trSt, 'wait', 'Загружаю актуальные данные…');
+      var snap = await loadSnapshot(c);
+      var ranking = JSON.parse((await readBlobText(c, snap, 'data/ranking.json')) || '[]');
+      var transfers = JSON.parse((await readBlobText(c, snap, 'data/transfers.json')) || '[]');
+      var teamsHtml = await readBlobText(c, snap, 'src/pages/main/teams.html');
+      var cmpHtml = await readBlobText(c, snap, 'src/pages/main/compare.html');
+      var ptsMap = parseTeamPointsMap(teamsHtml);
+      var treeItems = [], ts = Date.now();
+
+      function slotObj(val) {
+        if (val.indexOf('icon:') === 0) return { icon: val.slice(5) };
+        var id = parseInt(val.slice(5), 10);
+        var tm = ranking.find(function (x) { return x.id === id; });
+        return { team: tm ? tm.name : ('Team ' + id), logo: tm ? tm.logo : '' };
+      }
+
+      var pid, pObj, oldTeamId = 0;
+      if (trMode === 'new') {
+        var nNick = document.getElementById('trNewNick').value.trim();
+        if (!nNick) return setMsg(trSt, 'err', 'Укажите ник нового игрока.');
+        pid = snap.maxPid + 1;
+        var avaPath = '', avaFile = document.getElementById('trNewAva').files[0];
+        if (avaFile) {
+          var ca = await compressImage(avaFile, 512);
+          avaPath = 'uploads/players/p-' + pid + '-' + ts + '.' + ca.ext;
+          var ab = await gh(c.repo, c.token, '/git/blobs', { method: 'POST', body: { content: ca.b64, encoding: 'base64' } });
+          treeItems.push({ path: avaPath, mode: '100644', type: 'blob', sha: ab.sha });
+        }
+        pObj = {
+          id: pid, nick: nNick, flag: trNewFlag.value, role: document.getElementById('trNewRole').value,
+          age: document.getElementById('trNewAge').value.trim(), real: document.getElementById('trNewReal').value.trim(),
+          tg: document.getElementById('trNewTg').value.trim(), faceit: '', cap: document.getElementById('trNewCap').checked,
+          avatarPath: avaPath, status: destStatus
+        };
+      } else {
+        pid = parseInt(document.getElementById('trPlayerSelect').value, 10);
+        if (!pid) return setMsg(trSt, 'err', 'Выберите существующего игрока.');
+        var rawP = await readBlobText(c, snap, 'src/pages/players/player-' + pid + '.html');
+        pObj = parsePlayerHtml(rawP, pid);
+        pObj.real = pObj.real_name;
+        pObj.cap = pObj.captain;
+        oldTeamId = pObj.teamId;
+      }
+
+      transfers.unshift({ player_id: pid, nick: pObj.nick, date: date, from: slotObj(fromVal), to: slotObj(toVal) });
+      treeItems.push({ path: 'data/transfers.json', mode: '100644', type: 'blob', content: JSON.stringify(transfers, null, 1) + '\n' });
+
+      if (syncRosters) {
+        var targetTeamId = toVal.indexOf('team:') === 0 ? parseInt(toVal.slice(5), 10) : (toVal === 'icon:bench' ? (oldTeamId || (fromVal.indexOf('team:') === 0 ? parseInt(fromVal.slice(5), 10) : 0)) : 0);
+        var targetTeam = targetTeamId ? ranking.find(function (x) { return x.id === targetTeamId; }) : null;
+        var overrideMap = {}, cmpUpdates = {};
+
+        // Обновить страницу игрока
+        if (targetTeam) {
+          var tagMatch = (state.allPlayers[String(pid)] || '').match(/\(([^)]+)\)$/);
+          var guessT = tagMatch ? tagMatch[1] : targetTeam.name.replace(/[^A-Za-zА-Яа-я0-9]/g, '').slice(0, 4).toUpperCase();
+          cmpUpdates[String(pid)] = pObj.nick + ' (' + guessT + ')';
+        } else {
+          cmpUpdates[String(pid)] = pObj.nick;
+        }
+        treeItems.push({ path: 'src/pages/players/player-' + pid + '.html', mode: '100644', type: 'blob', content: buildPlayerPage(pObj, targetTeam) });
+
+        // Убрать из старой команды (если она не совпадает с новой)
+        if (oldTeamId && oldTeamId !== targetTeamId) {
+          var rawOT = await readBlobText(c, snap, 'src/pages/teams/team-' + oldTeamId + '.html');
+          if (rawOT) {
+            var ot = parseTeamHtml(rawOT, oldTeamId);
+            var otIds = ot.mainIds.concat(ot.resIds).filter(function (id) { return String(id) !== String(pid); });
+            var otPlayers = await Promise.all(otIds.map(async function (xid) {
+              var rp = await readBlobText(c, snap, 'src/pages/players/player-' + xid + '.html');
+              var pp = parsePlayerHtml(rp, xid); pp.real = pp.real_name; pp.cap = pp.captain;
+              pp.status = ot.resIds.indexOf(xid) >= 0 ? 'reserve' : 'main';
+              return pp;
+            }));
+            treeItems.push({ path: 'src/pages/teams/team-' + oldTeamId + '.html', mode: '100644', type: 'blob', content: buildTeamPage(ot, otPlayers) });
+            overrideMap[oldTeamId] = { main: otPlayers.filter(function (x) { return x.status === 'main'; }), pts: ptsMap[oldTeamId] || '0' };
+          }
+        }
+
+        // Добавить/обновить в целевой команде
+        if (targetTeamId) {
+          var rawNT = await readBlobText(c, snap, 'src/pages/teams/team-' + targetTeamId + '.html');
+          if (rawNT) {
+            var nt = parseTeamHtml(rawNT, targetTeamId);
+            var ntIds = nt.mainIds.concat(nt.resIds).filter(function (id) { return String(id) !== String(pid); });
+            var ntPlayers = await Promise.all(ntIds.map(async function (xid) {
+              var rp = await readBlobText(c, snap, 'src/pages/players/player-' + xid + '.html');
+              var pp = parsePlayerHtml(rp, xid); pp.real = pp.real_name; pp.cap = pp.captain;
+              pp.status = nt.resIds.indexOf(xid) >= 0 ? 'reserve' : 'main';
+              return pp;
+            }));
+            pObj.status = (toVal === 'icon:bench') ? 'reserve' : destStatus;
+            ntPlayers.push(pObj);
+            treeItems.push({ path: 'src/pages/teams/team-' + targetTeamId + '.html', mode: '100644', type: 'blob', content: buildTeamPage(nt, ntPlayers) });
+            overrideMap[targetTeamId] = { main: ntPlayers.filter(function (x) { return x.status === 'main'; }), pts: ptsMap[targetTeamId] || '0' };
+          }
+        }
+        treeItems.push(
+          { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, overrideMap, null) },
+          { path: 'src/pages/main/compare.html', mode: '100644', type: 'blob', content: updateCompareHtml(cmpHtml, cmpUpdates, []) }
+        );
+      } else if (trMode === 'new') {
+        treeItems.push(
+          { path: 'src/pages/players/player-' + pid + '.html', mode: '100644', type: 'blob', content: buildPlayerPage(pObj, null) },
+          { path: 'src/pages/main/compare.html', mode: '100644', type: 'blob', content: updateCompareHtml(cmpHtml, (function(){ var o={}; o[String(pid)]=pObj.nick; return o; })(), []) }
+        );
+      }
+
+      await commitTree(c, snap, treeItems, 'Transfer: ' + pObj.nick);
+      setMsg(trSt, 'ok', 'Трансфер <b>' + esc(pObj.nick) + '</b> опубликован!');
+      await syncSiteData();
+    } catch (e) { setMsg(trSt, 'err', 'Ошибка трансфера: ' + esc(e.message)); }
+  });
+
+  document.getElementById('saveTransBtn').addEventListener('click', async function () {
+    var c = getGhCreds(), tlSt = document.getElementById('transListStatus');
+    try {
+      setMsg(tlSt, 'wait', 'Сохраняю ленту Transfers…');
+      var snap = await loadSnapshot(c);
+      await commitTree(c, snap, [
+        { path: 'data/transfers.json', mode: '100644', type: 'blob', content: JSON.stringify(state.transfers, null, 1) + '\n' }
+      ], 'Update transfers');
+      setMsg(tlSt, 'ok', 'Список трансферов сохранён!');
+      await syncSiteData();
+    } catch (e) { setMsg(tlSt, 'err', 'Ошибка: ' + esc(e.message)); }
+  });
+
+  // ==================== ВКЛАДКА 3: НОВОСТИ ====================
+  var editingNewsId = null, editingNewsImg = '', removeNewsImg = false;
+  var nImgFile = document.getElementById('nImgFile'), nImgPrev = document.getElementById('nImgPrev'), nImgClearBtn = document.getElementById('nImgClearBtn');
+
+  function resetNewsForm() {
+    editingNewsId = null; editingNewsImg = ''; removeNewsImg = false;
+    document.getElementById('newsFormTitle').textContent = 'Создать новость';
+    document.getElementById('newsResetBtn').style.display = 'none';
+    document.getElementById('nSaveBtn').textContent = 'Опубликовать новость';
+    document.getElementById('nTitle').value = '';
+    document.getElementById('nDate').value = todayStr();
+    document.getElementById('nTime').value = nowTimeStr();
+    document.getElementById('nAuthor').value = 'admin';
+    document.getElementById('nBody').value = '';
+    nImgFile.value = ''; nImgPrev.innerHTML = 'Нет фото'; nImgClearBtn.style.display = 'none';
+  }
+  resetNewsForm();
+
+  nImgFile.addEventListener('change', function () {
+    var f = nImgFile.files[0]; if (!f) return;
+    removeNewsImg = false;
+    var r = new FileReader(); r.onload = function () { nImgPrev.innerHTML = '<img alt="" ' + S(r.result) + '/>'; nImgClearBtn.style.display = 'inline-block'; };
+    r.readAsDataURL(f);
+  });
+  nImgClearBtn.addEventListener('click', function () {
+    nImgFile.value = ''; editingNewsImg = ''; removeNewsImg = true;
+    nImgPrev.innerHTML = 'Нет фото'; nImgClearBtn.style.display = 'none';
+  });
+  document.getElementById('newsResetBtn').addEventListener('click', resetNewsForm);
+
+  function buildNewsListPage(newsArr, ogUrl) {
+    var itemsHtml = '';
+    if (!newsArr.length) {
+      itemsHtml = '<div class="ev-empty">Новостей пока нет</div>\n';
+    } else {
+      itemsHtml = newsArr.map(function (n) {
+        var preview = String(n.text || '').replace(/\s+/g, ' ').trim();
+        if (preview.length > 240) preview = preview.slice(0, 240) + '…';
+        var thumb = n.image ? '<div class="news-thumb"><img alt="" ' + S(n.image) + '/></div>\n' : '';
+        return '<a class="news-item" ' + H('news_item-' + n.id + '.html') + '>\n' + thumb +
+          '<div class="news-item-body">\n' +
+          '<div class="news-item-title">' + esc(n.title) + '</div>\n' +
+          '<div class="news-item-date">' + esc(n.date) + (n.time ? ', ' + esc(n.time) : '') + '</div>\n' +
+          '<div class="news-item-text">' + esc(preview) + '</div>\n' +
+          '<span class="news-item-more">Читать полностью →</span>\n' +
+          '<span class="news-share" data-url="news_item-' + n.id + '.html" onclick="event.preventDefault();event.stopPropagation();olCopyUrl(this)" title="Скопировать ссылку на новость">🔗</span>\n' +
+          '</div>\n</a>\n';
+      }).join('');
+    }
+    return '---\nog_url: ' + ogUrl + '\nactive: news.html\n---\n' +
+      '<div class="panel">\n<div class="panel-head">Latest News</div>\n' + itemsHtml + '</div>\n' +
+      '<style>\n.news-item { position: relative; }\n' +
+      '.news-share { position: absolute; right: 12px; bottom: 12px; z-index: 3; font-size: 15px; line-height: 1; padding: 6px 8px; border-radius: 4px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); color: #cfd6e4; cursor: pointer; transition: all .15s ease; }\n' +
+      '.news-share:hover { background: rgba(226,12,24,.18); border-color: rgba(226,12,24,.5); color: #fff; }\n' +
+      '.news-share.copied { background: rgba(34,197,94,.2); border-color: rgba(34,197,94,.5); color: #4ade80; }\n</style>\n' +
+      '<script>\nfunction olCopyUrl(el){\n  var url = el.getAttribute("data-url");\n' +
+      '  var done = function(ok){ el.textContent = ok ? "✓" : "✗"; el.classList.add("copied"); setTimeout(function(){ el.textContent = "🔗"; el.classList.remove("copied"); }, 1500); };\n' +
+      '  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function(){done(true);}).catch(function(){done(false);});\n' +
+      '  else { var t=document.createElement("textarea"); t.value=url; document.body.appendChild(t); t.select(); try{document.execCommand("copy");done(true);}catch(e){done(false);} document.body.removeChild(t); }\n}\n</' + 'script>\n';
+  }
+
+  function buildNewsItemPage(n, allNews) {
+    var hero = n.image ? '<div class="news-hero"><img alt="" ' + S(n.image) + '/></div>\n' : '';
+    var bodyHtml = esc(n.text || '').replace(/\r?\n/g, '<br/>\n');
+    var others = allNews.filter(function (x) { return x.id !== n.id; }).slice(0, 4).map(function (x) {
+      return '<a class="news-nav-row" ' + H('news_item-' + x.id + '.html') + '>\n<span class="news-nav-date">' + esc(x.date) + '</span>\n<span class="news-nav-title">' + esc(x.title) + '</span>\n</a>\n';
+    }).join('');
+    var othersPanel = others ? '<div class="panel">\n<div class="panel-head">Другие новости</div>\n' + others + '</div>\n' : '';
+    var copyBtn = '<button class="share-btn is-copy" data-url="news_item-' + n.id + '.html" onclick="olCopyShare(this)" type="button"><span>Копировать ссылку</span></button>';
+
+    return '---\nog_url: https://' + 'open-league.online/?page=news_item&amp;id=' + n.id + '\nactive: \n---\n' +
+      '<div style="margin-bottom:
