@@ -671,7 +671,7 @@ active:
           </div>
         </div>
 
-        <div class="adm-status" id="evStatus"></div>
+        <div class="adm-status" id="evSaveStatus"></div>
       </div>
     </div>
   </div>
@@ -2228,5 +2228,1280 @@ active:
     var othersPanel = others ? '<div class="panel">\n<div class="panel-head">Другие новости</div>\n' + others + '</div>\n' : '';
     var copyBtn = '<button class="share-btn is-copy" data-url="news_item-' + n.id + '.html" onclick="olCopyShare(this)" type="button"><span>Копировать ссылку</span></button>';
 
-    return '---\nog_url: https://' + 'open-league.online/?page=news_item&amp;id=' + n.id + '\nactive: \n---\n' +
-      '<div style="margin-bottom:
+    return '---\nog_url: https://' + 'open-league.online/?page=news_item&amp;id=' + n.id + '\nactive: news.html\n---\n' +
+      '<div class="panel">\n<div class="panel-head">' + esc(n.title) + '</div>\n' + hero +
+      '<div class="panel-body">\n<div class="news-item-date">' + esc(n.date) + (n.time ? ', ' + esc(n.time) : '') +
+      (n.author ? ' · ' + esc(n.author) : '') + '</div>\n' +
+      '<div class="news-body">' + bodyHtml + '</div>\n' + copyBtn + '\n</div>\n</div>\n' + othersPanel;
+  }
+
+  function renderNewsList() {
+    var box = document.getElementById('newsListBox');
+    if (!state.news.length) { box.innerHTML = '<div style="color:var(--dim);font-size:13px">Новостей пока нет.</div>'; return; }
+    box.innerHTML = '';
+    state.news.forEach(function (n) {
+      var row = document.createElement('div');
+      row.className = 'adm-rank-item';
+      row.innerHTML =
+        '<span class="adm-rank-name">' + esc(n.title) + '</span>' +
+        '<span style="font-size:11px;color:var(--dim)">' + esc(n.date) + (n.time ? ' ' + esc(n.time) : '') + '</span>' +
+        '<button type="button" class="btn-default n-edit" style="padding:4px 10px;font-size:11px">Изменить</button>' +
+        '<button type="button" class="btn-danger n-del" style="padding:4px 10px;font-size:11px">Удалить</button>';
+      row.querySelector('.n-edit').addEventListener('click', function () {
+        editingNewsId = n.id; editingNewsImg = n.image || ''; removeNewsImg = false;
+        document.getElementById('newsFormTitle').textContent = 'Редактировать новость #' + n.id;
+        document.getElementById('newsResetBtn').style.display = 'inline-block';
+        document.getElementById('nSaveBtn').textContent = 'Сохранить изменения';
+        document.getElementById('nTitle').value = n.title || '';
+        document.getElementById('nDate').value = n.date || '';
+        document.getElementById('nTime').value = n.time || '';
+        document.getElementById('nAuthor').value = n.author || 'admin';
+        document.getElementById('nBody').value = n.text || '';
+        nImgFile.value = '';
+        if (n.image) { nImgPrev.innerHTML = '<img alt="" ' + S(n.image) + '/>'; nImgClearBtn.style.display = 'inline-block'; }
+        else { nImgPrev.innerHTML = 'Нет фото'; nImgClearBtn.style.display = 'none'; }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      row.querySelector('.n-del').addEventListener('click', function () { deleteNews(n.id); });
+      box.appendChild(row);
+    });
+  }
+
+  function newsPagesItems(newsArr) {
+    var items = [
+      { path: 'data/news.json', mode: '100644', type: 'blob', content: JSON.stringify(newsArr, null, 1) + '\n' },
+      { path: 'src/pages/main/news.html', mode: '100644', type: 'blob', content: buildNewsListPage(newsArr, 'https://' + 'open-league.online/index.php?page=news') },
+      { path: 'src/pages/main/index.html', mode: '100644', type: 'blob', content: buildNewsListPage(newsArr, 'https://' + 'open-league.online/') }
+    ];
+    newsArr.forEach(function (n) {
+      items.push({ path: 'src/pages/news/news_item-' + n.id + '.html', mode: '100644', type: 'blob', content: buildNewsItemPage(n, newsArr) });
+    });
+    return items;
+  }
+
+  document.getElementById('nSaveBtn').addEventListener('click', async function () {
+    var c = getGhCreds(), st = document.getElementById('newsStatus');
+    var title = document.getElementById('nTitle').value.trim();
+    var text = document.getElementById('nBody').value.trim();
+    if (!c.repo || !c.token) return setMsg(st, 'err', 'Сначала настройте GitHub.');
+    if (!title || !text) return setMsg(st, 'err', 'Заполните заголовок и текст новости.');
+    try {
+      setMsg(st, 'wait', 'Публикую новость…');
+      var snap = await loadSnapshot(c);
+      var news = JSON.parse((await readBlobText(c, snap, 'data/news.json')) || '[]');
+      var maxId = news.reduce(function (m, x) { return Math.max(m, x.id || 0); }, snap.maxNid);
+      var id = editingNewsId || (maxId + 1), treeItems = [], ts = Date.now();
+      var image = removeNewsImg ? '' : editingNewsImg;
+      var f = nImgFile.files[0];
+      if (f) {
+        var ci = await compressImage(f, 1280);
+        image = 'uploads/news/n-' + id + '-' + ts + '.' + ci.ext;
+        var ib = await gh(c.repo, c.token, '/git/blobs', { method: 'POST', body: { content: ci.b64, encoding: 'base64' } });
+        treeItems.push({ path: image, mode: '100644', type: 'blob', sha: ib.sha });
+      }
+      var item = {
+        id: id, title: title, text: text, image: image,
+        date: document.getElementById('nDate').value.trim() || todayStr(),
+        time: document.getElementById('nTime').value.trim() || nowTimeStr(),
+        author: document.getElementById('nAuthor').value.trim() || 'admin'
+      };
+      var idx = news.findIndex(function (x) { return x.id === id; });
+      if (idx >= 0) news[idx] = item; else news.unshift(item);
+      treeItems = treeItems.concat(newsPagesItems(news));
+      await commitTree(c, snap, treeItems, (editingNewsId ? 'Edit news: ' : 'Add news: ') + title);
+      setMsg(st, 'ok', 'Новость опубликована! Сайт обновится через 1–2 минуты.');
+      resetNewsForm();
+      await syncSiteData();
+    } catch (e) { setMsg(st, 'err', 'Ошибка: ' + esc(e.message)); }
+  });
+
+  async function deleteNews(id) {
+    if (!confirm('Удалить новость #' + id + '?')) return;
+    var c = getGhCreds(), st = document.getElementById('newsStatus');
+    try {
+      setMsg(st, 'wait', 'Удаляю новость…');
+      var snap = await loadSnapshot(c);
+      var news = JSON.parse((await readBlobText(c, snap, 'data/news.json')) || '[]').filter(function (x) { return x.id !== id; });
+      var treeItems = newsPagesItems(news);
+      treeItems.push({ path: 'src/pages/news/news_item-' + id + '.html', mode: '100644', type: 'blob', sha: null });
+      await commitTree(c, snap, treeItems, 'Delete news #' + id);
+      if (editingNewsId === id) resetNewsForm();
+      setMsg(st, 'ok', 'Новость удалена.');
+      await syncSiteData();
+    } catch (e) { setMsg(st, 'err', 'Ошибка: ' + esc(e.message)); }
+  }
+
+  // ==================== ВКЛАДКА 5: РЕЙТИНГ ====================
+  var rankWork = [];
+  function renderRankEditor() {
+    var box = document.getElementById('rankEditorList');
+    rankWork = state.ranking.map(function (t) {
+      return { id: t.id, name: t.name, flag: t.flag, logo: t.logo, pts: state.teamPts[t.id] || '0' };
+    });
+    drawRank();
+  }
+  function drawRank() {
+    var box = document.getElementById('rankEditorList');
+    if (!rankWork.length) { box.innerHTML = '<div style="color:var(--dim);font-size:13px">Нажмите «Обновить данные с сайта» вверху.</div>'; return; }
+    box.innerHTML = '';
+    rankWork.forEach(function (t, i) {
+      var row = document.createElement('div');
+      row.className = 'adm-rank-item';
+      row.innerHTML =
+        '<span class="adm-rank-num">#' + (i + 1) + '</span>' +
+        '<span class="adm-rank-name">' + esc(t.name) + '</span>' +
+        '<input type="number" class="input r-pts" style="width:90px;margin:0;height:34px" value="' + esc(t.pts) + '"/>' +
+        '<span style="font-size:11px;color:var(--dim)">pts</span>' +
+        '<button type="button" class="btn-default r-up" style="padding:4px 10px">↑</button>' +
+        '<button type="button" class="btn-default r-dn" style="padding:4px 10px">↓</button>';
+      row.querySelector('.r-pts').addEventListener('input', function (e) { t.pts = e.target.value; });
+      row.querySelector('.r-up').addEventListener('click', function () { if (i > 0) { var x = rankWork[i - 1]; rankWork[i - 1] = rankWork[i]; rankWork[i] = x; drawRank(); } });
+      row.querySelector('.r-dn').addEventListener('click', function () { if (i < rankWork.length - 1) { var x = rankWork[i + 1]; rankWork[i + 1] = rankWork[i]; rankWork[i] = x; drawRank(); } });
+      box.appendChild(row);
+    });
+  }
+  document.getElementById('saveRankBtn').addEventListener('click', async function () {
+    var c = getGhCreds();
+    if (!rankWork.length) return setMsg(rankStEl, 'err', 'Сначала нажмите «Обновить данные с сайта».');
+    try {
+      setMsg(rankStEl, 'wait', 'Сохраняю рейтинг…');
+      var snap = await loadSnapshot(c);
+      var teamsHtml = await readBlobText(c, snap, 'src/pages/main/teams.html');
+      var ranking = rankWork.map(function (t) { return { id: t.id, name: t.name, flag: t.flag, logo: t.logo }; });
+      var ptsMap = {}; rankWork.forEach(function (t) { ptsMap[t.id] = String(parseInt(t.pts, 10) || 0); });
+      var treeItems = [
+        { path: 'data/ranking.json', mode: '100644', type: 'blob', content: '[\n' + ranking.map(function (x) { return ' ' + JSON.stringify(x); }).join(',\n') + '\n]\n' },
+        { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, null, ptsMap) }
+      ];
+      for (var i = 0; i < rankWork.length; i++) {
+        var tid = rankWork[i].id;
+        var raw = await readBlobText(c, snap, 'src/pages/teams/team-' + tid + '.html');
+        if (!raw) continue;
+        var upd = raw.replace(/(<span>Points <b[^>]*>)[^<]*(<\/b>)/, '$1' + ptsMap[tid] + '$2');
+        if (upd !== raw) treeItems.push({ path: 'src/pages/teams/team-' + tid + '.html', mode: '100644', type: 'blob', content: upd });
+      }
+      await commitTree(c, snap, treeItems, 'Update ranking');
+      setMsg(rankStEl, 'ok', 'Рейтинг сохранён!');
+      await syncSiteData();
+    } catch (e) { setMsg(rankStEl, 'err', 'Ошибка: ' + esc(e.message)); }
+  });
+
+  // ==================== ВКЛАДКА 4: ТУРНИРЫ И МАТЧИ ====================
+  var evStAll = document.querySelectorAll('#evStatus');
+  var evStatusSel = evStAll[0];
+  var evMsgEl = document.getElementById('evSaveStatus') || evStAll[evStAll.length - 1];
+  var evBannerFile = document.getElementById('evBannerFile');
+  var evBannerPrev = document.getElementById('evBannerPrev');
+
+  var curEv = null;
+  var editingMatchIdx = -1;
+  var deletedMatchIds = [];
+  var mDraftMaps = [];
+  var mDraftBans = [];
+  var mDraftPicks = [];
+  var mDraftStatsA = [];
+  var mDraftStatsB = [];
+
+  function teamById(id) {
+    return state.ranking.find(function (t) { return String(t.id) === String(id); }) || null;
+  }
+  function teamTag(t) {
+    if (!t) return 'TBD';
+    for (var pid in state.allPlayers) {
+      var lbl = state.allPlayers[pid] || '';
+      var mm = lbl.match(/\(([^)]+)\)$/);
+      if (mm) {
+        var words = t.name.toUpperCase().split(/\s+/);
+        var initials = words.map(function (w) { return w[0] || ''; }).join('');
+        if (mm[1].toUpperCase() === initials) return mm[1];
+      }
+    }
+    var known = { 1: 'HN', 2: 'AFK', 3: 'OPLT', 4: 'AVCN', 5: 'L96', 6: 'LS', 15: 'RFLS', 16: 'EG', 17: 'ENQ', 18: 'HCLN', 19: '9DK' };
+    if (known[t.id]) return known[t.id];
+    var clean = t.name.replace(/[^A-Za-zА-Яа-я0-9]/g, '').toUpperCase();
+    return clean.slice(0, 4) || ('T' + t.id);
+  }
+  function playerNick(pid) {
+    return String(state.allPlayers[String(pid)] || ('Player #' + pid)).replace(/\s*\([^)]*\)$/, '').trim();
+  }
+  function playerTeamTag(pid) {
+    var m = String(state.allPlayers[String(pid)] || '').match(/\(([^)]+)\)$/);
+    return m ? m[1] : '';
+  }
+  function evStatusLabel(st) {
+    if (st === 'ongoing') return 'Идёт';
+    if (st === 'finished') return 'Завершён';
+    return 'Скоро';
+  }
+  function mapImgOf(name) {
+    return MAP_IMG[String(name || '').trim().toLowerCase()] || 'assets/maps/Bloxbomb.png';
+  }
+  function teamOptionsHtml(selectedId, allowTbd) {
+    var opts = '<option value="">' + (allowTbd ? 'TBD' : '— выберите —') + '</option>';
+    state.ranking.forEach(function (t) {
+      opts += '<option value="' + t.id + '"' + (String(t.id) === String(selectedId) ? ' selected' : '') + '>' + esc(t.name) + ' (' + esc(teamTag(t)) + ')</option>';
+    });
+    return opts;
+  }
+  function playerOptionsHtml(selectedPid) {
+    var opts = '<option value="">— игрок —</option>';
+    Object.keys(state.allPlayers).sort(function (a, b) {
+      return state.allPlayers[a].toLowerCase().localeCompare(state.allPlayers[b].toLowerCase());
+    }).forEach(function (pid) {
+      opts += '<option value="' + pid + '"' + (String(pid) === String(selectedPid) ? ' selected' : '') + '>' + esc(state.allPlayers[pid]) + '</option>';
+    });
+    return opts;
+  }
+
+  evBannerFile.addEventListener('change', function () {
+    var f = evBannerFile.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function () { evBannerPrev.innerHTML = '<img alt="" ' + S(r.result) + '/>'; };
+    r.readAsDataURL(f);
+  });
+
+  function renderEventsList() {
+    var box = document.getElementById('evListBox');
+    if (!state.events.length) {
+      box.innerHTML = '<div style="color:var(--dim);font-size:13px">Турниров пока нет. Нажмите «+ Создать новый турнир».</div>';
+      return;
+    }
+    box.innerHTML = '';
+    state.events.forEach(function (ev) {
+      var row = document.createElement('div');
+      row.className = 'adm-rank-item';
+      var imgHtml = ev.banner ? '<img ' + S(ev.banner) + ' style="width:52px;height:30px;object-fit:cover;border-radius:3px;border:1px solid var(--border)"/>' : '';
+      var dates = [ev.dateStart, ev.dateEnd].filter(Boolean).join(' — ');
+      row.innerHTML =
+        imgHtml +
+        '<span class="adm-rank-name">' + esc(ev.name) +
+        ' <span style="font-size:11px;color:var(--dim);font-weight:400">(' + esc(evStatusLabel(ev.status)) +
+        (ev.prize ? ' · ' + esc(ev.prize) : '') +
+        (dates ? ' · ' + esc(dates) : '') + ' · матчей: ' + ((ev.matches || []).length) + ')</span></span>' +
+        '<button type="button" class="btn-default ev-open" style="padding:4px 10px;font-size:11px">Вести / Изменить</button>' +
+        '<button type="button" class="btn-danger ev-del" style="padding:4px 10px;font-size:11px">Удалить</button>';
+      row.querySelector('.ev-open').addEventListener('click', function () { openEventEditor(ev); });
+      row.querySelector('.ev-del').addEventListener('click', function () { deleteEvent(ev.id); });
+      box.appendChild(row);
+    });
+  }
+
+  function renderTeamsChecklist() {
+    var box = document.getElementById('evTeamsChecklist');
+    if (!state.ranking.length) { box.innerHTML = '<div style="color:var(--dim);font-size:12px">Сначала обновите данные с сайта.</div>'; return; }
+    box.innerHTML = '';
+    state.ranking.forEach(function (t) {
+      var lbl = document.createElement('label');
+      lbl.className = 'adm-team-chk';
+      var chk = curEv.teams.indexOf(t.id) >= 0 || curEv.teams.indexOf(String(t.id)) >= 0;
+      lbl.innerHTML = '<input type="checkbox"' + (chk ? ' checked' : '') + '/><img alt="" ' + S(t.logo) + '/><span>' + esc(t.name) + '</span>';
+      lbl.querySelector('input').addEventListener('change', function (e) {
+        var idx = curEv.teams.findIndex(function (x) { return String(x) === String(t.id); });
+        if (e.target.checked && idx < 0) curEv.teams.push(t.id);
+        if (!e.target.checked && idx >= 0) curEv.teams.splice(idx, 1);
+      });
+      box.appendChild(lbl);
+    });
+  }
+
+  // --- Группы ---
+  function renderGroupsEditor() {
+    var box = document.getElementById('evGroupsBox');
+    if (!curEv.groups.length) {
+      box.innerHTML = '<div style="color:var(--dim);font-size:12px">Группы не добавлены — на странице турнира отобразится общая таблица участников (если есть матчи или команды).</div>';
+      return;
+    }
+    box.innerHTML = '';
+    curEv.groups.forEach(function (grp, gi) {
+      var gDiv = document.createElement('div');
+      gDiv.className = 'adm-box';
+      gDiv.innerHTML =
+        '<div class="adm-row" style="justify-content:space-between;margin-bottom:10px">' +
+          '<input type="text" class="input g-name" style="max-width:220px;margin:0;height:34px" value="' + esc(grp.name) + '" placeholder="Group A"/>' +
+          '<div class="adm-row">' +
+            '<button type="button" class="btn-default g-add-row" style="padding:4px 10px;font-size:10px">+ Команда</button>' +
+            '<button type="button" class="btn-danger g-del" style="padding:4px 10px;font-size:10px">Удалить группу</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="g-rows"></div>';
+      gDiv.querySelector('.g-name').addEventListener('input', function (e) { grp.name = e.target.value; });
+      gDiv.querySelector('.g-del').addEventListener('click', function () { curEv.groups.splice(gi, 1); renderGroupsEditor(); });
+      gDiv.querySelector('.g-add-row').addEventListener('click', function () {
+        grp.rows.push({ teamId: state.ranking[0] ? state.ranking[0].id : '', rec: '0-0', state: 'norm' });
+        renderGroupsEditor();
+      });
+      var rowsBox = gDiv.querySelector('.g-rows');
+      grp.rows.forEach(function (rw, ri) {
+        var rDiv = document.createElement('div');
+        rDiv.className = 'adm-row';
+        rDiv.style.marginBottom = '6px';
+        rDiv.innerHTML =
+          '<select class="input gr-team" style="flex:1;min-width:160px;margin:0;height:34px">' + teamOptionsHtml(rw.teamId, false) + '</select>' +
+          '<input type="text" class="input gr-rec" style="width:90px;margin:0;height:34px" value="' + esc(rw.rec) + '" placeholder="3-0"/>' +
+          '<select class="input gr-st" style="width:140px;margin:0;height:34px">' +
+            '<option value="win"' + (rw.state === 'win' ? ' selected' : '') + '>Плей-офф (зел.)</option>' +
+            '<option value="norm"' + (rw.state === 'norm' ? ' selected' : '') + '>Обычный</option>' +
+            '<option value="loss"' + (rw.state === 'loss' ? ' selected' : '') + '>Вылет (красн.)</option>' +
+          '</select>' +
+          '<button type="button" class="btn-danger gr-del" style="padding:4px 10px;font-size:11px">×</button>';
+        rDiv.querySelector('.gr-team').addEventListener('change', function (e) { rw.teamId = e.target.value ? parseInt(e.target.value, 10) : ''; });
+        rDiv.querySelector('.gr-rec').addEventListener('input', function (e) { rw.rec = e.target.value; });
+        rDiv.querySelector('.gr-st').addEventListener('change', function (e) { rw.state = e.target.value; });
+        rDiv.querySelector('.gr-del').addEventListener('click', function () { grp.rows.splice(ri, 1); renderGroupsEditor(); });
+        rowsBox.appendChild(rDiv);
+      });
+      box.appendChild(gDiv);
+    });
+  }
+  document.getElementById('evAddGroupBtn').addEventListener('click', function () {
+    var letter = String.fromCharCode(65 + curEv.groups.length);
+    curEv.groups.push({ name: 'Group ' + letter, rows: [] });
+    renderGroupsEditor();
+  });
+
+  // --- Сетка плей-офф ---
+  function emptyBrMatch() { return { a: '', sa: '', b: '', sb: '' }; }
+  function renderBracketSide(container, rounds, label, arrKey) {
+    var wrap = document.createElement('div');
+    wrap.style.marginBottom = '14px';
+    wrap.innerHTML =
+      '<div class="adm-row" style="justify-content:space-between;margin-bottom:8px">' +
+        '<strong style="color:#fff;font-size:12px;text-transform:uppercase">' + label + '</strong>' +
+        '<button type="button" class="btn-default br-add-round" style="padding:4px 10px;font-size:10px">+ Раунд</button>' +
+      '</div><div class="br-rounds"></div>';
+    wrap.querySelector('.br-add-round').addEventListener('click', function () {
+      rounds.push({ title: 'Round ' + (rounds.length + 1), matches: [emptyBrMatch()] });
+      renderBracketEditor();
+    });
+    var rBox = wrap.querySelector('.br-rounds');
+    rounds.forEach(function (rnd, ri) {
+      var rEl = document.createElement('div');
+      rEl.className = 'adm-box';
+      rEl.innerHTML =
+        '<div class="adm-row" style="justify-content:space-between;margin-bottom:8px">' +
+          '<input type="text" class="input br-rtitle" style="max-width:220px;margin:0;height:34px" value="' + esc(rnd.title) + '"/>' +
+          '<div class="adm-row">' +
+            '<button type="button" class="btn-default br-add-m" style="padding:4px 10px;font-size:10px">+ Матч</button>' +
+            '<button type="button" class="btn-danger br-del-r" style="padding:4px 10px;font-size:10px">Удалить раунд</button>' +
+          '</div>' +
+        '</div><div class="br-mlist"></div>';
+      rEl.querySelector('.br-rtitle').addEventListener('input', function (e) { rnd.title = e.target.value; });
+      rEl.querySelector('.br-add-m').addEventListener('click', function () { rnd.matches.push(emptyBrMatch()); renderBracketEditor(); });
+      rEl.querySelector('.br-del-r').addEventListener('click', function () { rounds.splice(ri, 1); renderBracketEditor(); });
+      var mList = rEl.querySelector('.br-mlist');
+      rnd.matches.forEach(function (bm, mi) {
+        var row = document.createElement('div');
+        row.className = 'adm-bmatch';
+        row.innerHTML =
+          '<select class="input bm-a" style="margin:0;height:34px">' + teamOptionsHtml(bm.a, true) + '</select>' +
+          '<input type="text" class="input bm-sa" style="margin:0;height:34px;text-align:center" value="' + esc(bm.sa) + '" placeholder="-"/>' +
+          '<div class="adm-row" style="justify-content:center"><span style="color:var(--dim)">:</span><button type="button" class="btn-danger bm-del" style="padding:2px 7px;font-size:10px">×</button></div>' +
+          '<input type="text" class="input bm-sb" style="margin:0;height:34px;text-align:center" value="' + esc(bm.sb) + '" placeholder="-"/>' +
+          '<select class="input bm-b" style="margin:0;height:34px">' + teamOptionsHtml(bm.b, true) + '</select>';
+        row.querySelector('.bm-a').addEventListener('change', function (e) { bm.a = e.target.value ? parseInt(e.target.value, 10) : ''; });
+        row.querySelector('.bm-b').addEventListener('change', function (e) { bm.b = e.target.value ? parseInt(e.target.value, 10) : ''; });
+        row.querySelector('.bm-sa').addEventListener('input', function (e) { bm.sa = e.target.value; });
+        row.querySelector('.bm-sb').addEventListener('input', function (e) { bm.sb = e.target.value; });
+        row.querySelector('.bm-del').addEventListener('click', function () { rnd.matches.splice(mi, 1); renderBracketEditor(); });
+        mList.appendChild(row);
+      });
+      rBox.appendChild(rEl);
+    });
+    container.appendChild(wrap);
+  }
+
+  function renderBracketEditor() {
+    var box = document.getElementById('evBracketEditor');
+    box.innerHTML = '';
+    if (!curEv.bracket) curEv.bracket = { upper: [], lower: [], final: null };
+    renderBracketSide(box, curEv.bracket.upper, 'Верхняя сетка (Upper Bracket)', 'upper');
+    renderBracketSide(box, curEv.bracket.lower, 'Нижняя сетка (Lower Bracket)', 'lower');
+
+    var gfDiv = document.createElement('div');
+    gfDiv.className = 'adm-box';
+    var gf = curEv.bracket.final;
+    if (!gf) {
+      gfDiv.innerHTML = '<div class="adm-row" style="justify-content:space-between"><strong style="color:#fff;font-size:12px">GRAND FINAL</strong><button type="button" class="btn-default gf-add" style="padding:4px 10px;font-size:10px">+ Добавить Grand Final</button></div>';
+      gfDiv.querySelector('.gf-add').addEventListener('click', function () {
+        curEv.bracket.final = { title: 'Grand Final', a: '', sa: '', b: '', sb: '' };
+        renderBracketEditor();
+      });
+    } else {
+      gfDiv.innerHTML =
+        '<div class="adm-row" style="justify-content:space-between;margin-bottom:8px"><strong style="color:var(--gold);font-size:12px">GRAND FINAL</strong><button type="button" class="btn-danger gf-del" style="padding:4px 10px;font-size:10px">Убрать финал</button></div>' +
+        '<div class="adm-bmatch">' +
+          '<select class="input gf-a" style="margin:0;height:34px">' + teamOptionsHtml(gf.a, true) + '</select>' +
+          '<input type="text" class="input gf-sa" style="margin:0;height:34px;text-align:center" value="' + esc(gf.sa) + '" placeholder="-"/>' +
+          '<span style="color:var(--dim);text-align:center">:</span>' +
+          '<input type="text" class="input gf-sb" style="margin:0;height:34px;text-align:center" value="' + esc(gf.sb) + '" placeholder="-"/>' +
+          '<select class="input gf-b" style="margin:0;height:34px">' + teamOptionsHtml(gf.b, true) + '</select>' +
+        '</div>';
+      gfDiv.querySelector('.gf-del').addEventListener('click', function () { curEv.bracket.final = null; renderBracketEditor(); });
+      gfDiv.querySelector('.gf-a').addEventListener('change', function (e) { gf.a = e.target.value ? parseInt(e.target.value, 10) : ''; });
+      gfDiv.querySelector('.gf-b').addEventListener('change', function (e) { gf.b = e.target.value ? parseInt(e.target.value, 10) : ''; });
+      gfDiv.querySelector('.gf-sa').addEventListener('input', function (e) { gf.sa = e.target.value; });
+      gfDiv.querySelector('.gf-sb').addEventListener('input', function (e) { gf.sb = e.target.value; });
+    }
+    box.appendChild(gfDiv);
+  }
+
+  document.getElementById('brPresetDE4').addEventListener('click', function () {
+    curEv.bracket = {
+      upper: [
+        { title: 'Semi-finals', matches: [emptyBrMatch(), emptyBrMatch()] },
+        { title: 'Upper Final', matches: [emptyBrMatch()] }
+      ],
+      lower: [
+        { title: 'Round 1', matches: [emptyBrMatch()] },
+        { title: 'Lower Final', matches: [emptyBrMatch()] }
+      ],
+      final: { title: 'Grand Final', a: '', sa: '', b: '', sb: '' }
+    };
+    renderBracketEditor();
+  });
+  document.getElementById('brPresetDE6').addEventListener('click', function () {
+    curEv.bracket = {
+      upper: [
+        { title: 'Quarter-finals', matches: [emptyBrMatch(), emptyBrMatch()] },
+        { title: 'Semi-finals', matches: [emptyBrMatch(), emptyBrMatch()] },
+        { title: 'Upper Final', matches: [emptyBrMatch()] }
+      ],
+      lower: [
+        { title: 'Round 1', matches: [emptyBrMatch(), emptyBrMatch()] },
+        { title: 'Round 2', matches: [emptyBrMatch()] },
+        { title: 'Lower Final', matches: [emptyBrMatch()] }
+      ],
+      final: { title: 'Grand Final', a: '', sa: '', b: '', sb: '' }
+    };
+    renderBracketEditor();
+  });
+  document.getElementById('brPresetSE4').addEventListener('click', function () {
+    curEv.bracket = {
+      upper: [{ title: 'Semi-finals', matches: [emptyBrMatch(), emptyBrMatch()] }],
+      lower: [],
+      final: { title: 'Grand Final', a: '', sa: '', b: '', sb: '' }
+    };
+    renderBracketEditor();
+  });
+  document.getElementById('brClearBtn').addEventListener('click', function () {
+    curEv.bracket = { upper: [], lower: [], final: null };
+    renderBracketEditor();
+  });
+
+  // --- Редактор матчей турнира ---
+  function renderDraftMaps() {
+    var box = document.getElementById('mMapsBox');
+    if (!mDraftMaps.length) { box.innerHTML = '<div style="color:var(--dim);font-size:12px">Карты не добавлены.</div>'; return; }
+    box.innerHTML = '';
+    mDraftMaps.forEach(function (mp, i) {
+      var row = document.createElement('div');
+      row.className = 'adm-row';
+      row.style.marginBottom = '6px';
+      var mOpts = MAPS.map(function (m) { return '<option value="' + m.key + '"' + (m.key === mp.map ? ' selected' : '') + '>' + m.key + '</option>'; }).join('');
+      row.innerHTML =
+        '<select class="input mp-name" style="flex:1;min-width:140px;margin:0;height:34px">' + mOpts + '</select>' +
+        '<input type="number" class="input mp-sa" style="width:70px;margin:0;height:34px" value="' + esc(mp.scoreA) + '" placeholder="16"/>' +
+        '<span style="color:var(--dim)">:</span>' +
+        '<input type="number" class="input mp-sb" style="width:70px;margin:0;height:34px" value="' + esc(mp.scoreB) + '" placeholder="9"/>' +
+        '<button type="button" class="btn-danger mp-del" style="padding:4px 10px;font-size:11px">×</button>';
+      row.querySelector('.mp-name').addEventListener('change', function (e) { mp.map = e.target.value; });
+      row.querySelector('.mp-sa').addEventListener('input', function (e) { mp.scoreA = parseInt(e.target.value, 10) || 0; });
+      row.querySelector('.mp-sb').addEventListener('input', function (e) { mp.scoreB = parseInt(e.target.value, 10) || 0; });
+      row.querySelector('.mp-del').addEventListener('click', function () { mDraftMaps.splice(i, 1); renderDraftMaps(); });
+      box.appendChild(row);
+    });
+  }
+  function vetoTeamOpts(selVal) {
+    var aId = document.getElementById('mTeamA').value, bId = document.getElementById('mTeamB').value;
+    var tA = teamById(aId), tB = teamById(bId);
+    return '<option value="A"' + (selVal === 'A' ? ' selected' : '') + '>' + esc(tA ? teamTag(tA) : 'Команда 1') + '</option>' +
+           '<option value="B"' + (selVal === 'B' ? ' selected' : '') + '>' + esc(tB ? teamTag(tB) : 'Команда 2') + '</option>' +
+           '<option value="AUTO"' + (selVal === 'AUTO' ? ' selected' : '') + '>Авто (Десайдер)</option>';
+  }
+  function renderDraftVeto() {
+    var bBox = document.getElementById('mVetoBans'), pBox = document.getElementById('mVetoPicks');
+    bBox.innerHTML = ''; pBox.innerHTML = '';
+    mDraftBans.forEach(function (v, i) {
+      var row = document.createElement('div'); row.className = 'adm-row'; row.style.marginBottom = '6px';
+      var mOpts = MAPS.map(function (m) { return '<option value="' + m.key + '"' + (m.key === v.map ? ' selected' : '') + '>' + m.key + '</option>'; }).join('');
+      row.innerHTML = '<select class="input vt-t" style="width:140px;margin:0;height:34px">' + vetoTeamOpts(v.side) + '</select>' +
+        '<select class="input vt-m" style="flex:1;min-width:140px;margin:0;height:34px">' + mOpts + '</select>' +
+        '<button type="button" class="btn-danger vt-d" style="padding:4px 10px;font-size:11px">×</button>';
+      row.querySelector('.vt-t').addEventListener('change', function (e) { v.side = e.target.value; });
+      row.querySelector('.vt-m').addEventListener('change', function (e) { v.map = e.target.value; });
+      row.querySelector('.vt-d').addEventListener('click', function () { mDraftBans.splice(i, 1); renderDraftVeto(); });
+      bBox.appendChild(row);
+    });
+    mDraftPicks.forEach(function (v, i) {
+      var row = document.createElement('div'); row.className = 'adm-row'; row.style.marginBottom = '6px';
+      var mOpts = MAPS.map(function (m) { return '<option value="' + m.key + '"' + (m.key === v.map ? ' selected' : '') + '>' + m.key + '</option>'; }).join('');
+      row.innerHTML = '<select class="input vt-t" style="width:140px;margin:0;height:34px">' + vetoTeamOpts(v.side) + '</select>' +
+        '<select class="input vt-m" style="flex:1;min-width:140px;margin:0;height:34px">' + mOpts + '</select>' +
+        '<select class="input vt-tp" style="width:120px;margin:0;height:34px"><option value="pick"' + (v.type === 'pick' ? ' selected' : '') + '>Пик</option><option value="decider"' + (v.type === 'decider' ? ' selected' : '') + '>Десайдер</option></select>' +
+        '<button type="button" class="btn-danger vt-d" style="padding:4px 10px;font-size:11px">×</button>';
+      row.querySelector('.vt-t').addEventListener('change', function (e) { v.side = e.target.value; });
+      row.querySelector('.vt-m').addEventListener('change', function (e) { v.map = e.target.value; });
+      row.querySelector('.vt-tp').addEventListener('change', function (e) { v.type = e.target.value; });
+      row.querySelector('.vt-d').addEventListener('click', function () { mDraftPicks.splice(i, 1); renderDraftVeto(); });
+      pBox.appendChild(row);
+    });
+  }
+  function renderDraftStatsSide(box, arr) {
+    box.innerHTML = '';
+    arr.forEach(function (st, i) {
+      var row = document.createElement('div');
+      row.className = 'adm-box'; row.style.padding = '8px'; row.style.marginBottom = '6px';
+      row.innerHTML =
+        '<div class="adm-row" style="margin-bottom:6px">' +
+          '<select class="input st-pid" style="flex:1;margin:0;height:32px">' + playerOptionsHtml(st.pid) + '</select>' +
+          '<button type="button" class="btn-danger st-del" style="padding:3px 8px;font-size:10px">×</button>' +
+        '</div>' +
+        '<div class="adm-row">' +
+          '<input type="number" class="input st-k" style="width:62px;margin:0;height:32px" placeholder="K" value="' + esc(st.k) + '"/>' +
+          '<input type="number" class="input st-d" style="width:62px;margin:0;height:32px" placeholder="D" value="' + esc(st.d) + '"/>' +
+          '<input type="number" class="input st-a" style="width:62px;margin:0;height:32px" placeholder="A" value="' + esc(st.a) + '"/>' +
+          '<input type="text" class="input st-kast" style="width:74px;margin:0;height:32px" placeholder="KAST%" value="' + esc(st.kast) + '"/>' +
+          '<input type="text" class="input st-rat" style="width:74px;margin:0;height:32px" placeholder="Rating" value="' + esc(st.rating) + '"/>' +
+        '</div>';
+      row.querySelector('.st-pid').addEventListener('change', function (e) { st.pid = e.target.value; });
+      row.querySelector('.st-k').addEventListener('input', function (e) { st.k = e.target.value; });
+      row.querySelector('.st-d').addEventListener('input', function (e) { st.d = e.target.value; });
+      row.querySelector('.st-a').addEventListener('input', function (e) { st.a = e.target.value; });
+      row.querySelector('.st-kast').addEventListener('input', function (e) { st.kast = e.target.value; });
+      row.querySelector('.st-rat').addEventListener('input', function (e) { st.rating = e.target.value; });
+      row.querySelector('.st-del').addEventListener('click', function () { arr.splice(i, 1); renderDraftStatsSide(box, arr); });
+      box.appendChild(row);
+    });
+  }
+
+  document.getElementById('mAddMapBtn').addEventListener('click', function () {
+    mDraftMaps.push({ map: MAPS[0].key, scoreA: 16, scoreB: 0 }); renderDraftMaps();
+  });
+  document.getElementById('mToggleVetoBtn').addEventListener('click', function () {
+    var b = document.getElementById('mVetoBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none';
+  });
+  document.getElementById('mAddBanBtn').addEventListener('click', function () {
+    mDraftBans.push({ side: mDraftBans.length % 2 === 0 ? 'A' : 'B', map: MAPS[0].key }); renderDraftVeto();
+  });
+  document.getElementById('mAddPickBtn').addEventListener('click', function () {
+    mDraftPicks.push({ side: mDraftPicks.length === 0 ? 'A' : (mDraftPicks.length === 1 ? 'B' : 'AUTO'), map: MAPS[0].key, type: mDraftPicks.length >= 2 ? 'decider' : 'pick' }); renderDraftVeto();
+  });
+  document.getElementById('mToggleStatsBtn').addEventListener('click', function () {
+    var b = document.getElementById('mStatsBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none';
+  });
+  document.getElementById('mAddStatABtn').addEventListener('click', function () {
+    mDraftStatsA.push({ pid: '', k: '', d: '', a: '', kast: '70.0', rating: '1.15' });
+    renderDraftStatsSide(document.getElementById('mStatsABox'), mDraftStatsA);
+  });
+  document.getElementById('mAddStatBBtn').addEventListener('click', function () {
+    mDraftStatsB.push({ pid: '', k: '', d: '', a: '', kast: '70.0', rating: '1.15' });
+    renderDraftStatsSide(document.getElementById('mStatsBBox'), mDraftStatsB);
+  });
+  document.getElementById('mTeamA').addEventListener('change', renderDraftVeto);
+  document.getElementById('mTeamB').addEventListener('change', renderDraftVeto);
+
+  function openMatchForm(idx) {
+    editingMatchIdx = idx;
+    var box = document.getElementById('evMatchFormBox');
+    var m = idx >= 0 ? curEv.matches[idx] : null;
+    document.getElementById('evMatchFormTitle').textContent = m ? ('Редактировать матч' + (m.id ? ' #' + m.id : '')) : 'Новый матч';
+    document.getElementById('mTeamA').value = m ? String(m.teamA || '') : '';
+    document.getElementById('mTeamB').value = m ? String(m.teamB || '') : '';
+    document.getElementById('mScoreA').value = m ? (m.scoreA || 0) : 0;
+    document.getElementById('mScoreB').value = m ? (m.scoreB || 0) : 0;
+    document.getElementById('mStatus').value = m ? (m.status || 'finished') : 'finished';
+    document.getElementById('mFormat').value = m ? (m.format || 'BO3') : 'BO3';
+    document.getElementById('mStage').value = m ? (m.stage || 'Group') : 'Group';
+    document.getElementById('mDate').value = m ? (m.date || todayStr()) : todayStr();
+    document.getElementById('mTime').value = m ? (m.time || '19:00') : '19:00';
+    document.getElementById('mAutoloss').value = m ? (m.autoloss || '') : '';
+    mDraftMaps = m && m.maps ? JSON.parse(JSON.stringify(m.maps)) : [];
+    mDraftBans = m && m.veto && m.veto.bans ? JSON.parse(JSON.stringify(m.veto.bans)) : [];
+    mDraftPicks = m && m.veto && m.veto.picks ? JSON.parse(JSON.stringify(m.veto.picks)) : [];
+    mDraftStatsA = m && m.stats && m.stats.teamA ? JSON.parse(JSON.stringify(m.stats.teamA)) : [];
+    mDraftStatsB = m && m.stats && m.stats.teamB ? JSON.parse(JSON.stringify(m.stats.teamB)) : [];
+    renderDraftMaps(); renderDraftVeto();
+    renderDraftStatsSide(document.getElementById('mStatsABox'), mDraftStatsA);
+    renderDraftStatsSide(document.getElementById('mStatsBBox'), mDraftStatsB);
+    box.style.display = 'block';
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  document.getElementById('evAddMatchBtn').addEventListener('click', function () { openMatchForm(-1); });
+  document.getElementById('evMatchCancelBtn').addEventListener('click', function () {
+    document.getElementById('evMatchFormBox').style.display = 'none';
+  });
+
+  document.getElementById('evMatchSaveBtn').addEventListener('click', function () {
+    var tA = parseInt(document.getElementById('mTeamA').value, 10);
+    var tB = parseInt(document.getElementById('mTeamB').value, 10);
+    if (!tA || !tB) return setMsg(evMsgEl, 'err', 'Выберите обе команды для матча.');
+    if (tA === tB) return setMsg(evMsgEl, 'err', 'Выберите две разные команды.');
+
+    var oldM = editingMatchIdx >= 0 ? curEv.matches[editingMatchIdx] : null;
+    var mObj = {
+      id: oldM && oldM.id ? oldM.id : 0,
+      teamA: tA, teamB: tB,
+      scoreA: parseInt(document.getElementById('mScoreA').value, 10) || 0,
+      scoreB: parseInt(document.getElementById('mScoreB').value, 10) || 0,
+      status: document.getElementById('mStatus').value,
+      format: document.getElementById('mFormat').value,
+      stage: document.getElementById('mStage').value.trim() || 'Group',
+      date: document.getElementById('mDate').value.trim() || todayStr(),
+      time: document.getElementById('mTime').value.trim() || '19:00',
+      autoloss: document.getElementById('mAutoloss').value.trim(),
+      maps: JSON.parse(JSON.stringify(mDraftMaps)),
+      veto: { bans: JSON.parse(JSON.stringify(mDraftBans)), picks: JSON.parse(JSON.stringify(mDraftPicks)) },
+      stats: {
+        teamA: mDraftStatsA.filter(function (s) { return Boolean(s.pid); }),
+        teamB: mDraftStatsB.filter(function (s) { return Boolean(s.pid); })
+      }
+    };
+    if (editingMatchIdx >= 0) curEv.matches[editingMatchIdx] = mObj;
+    else curEv.matches.unshift(mObj);
+
+    if (!curEv.teams.some(function (x) { return String(x) === String(tA); })) curEv.teams.push(tA);
+    if (!curEv.teams.some(function (x) { return String(x) === String(tB); })) curEv.teams.push(tB);
+    renderTeamsChecklist();
+    renderMatchesList();
+    document.getElementById('evMatchFormBox').style.display = 'none';
+    evMsgEl.className = 'adm-status';
+  });
+
+  function renderMatchesList() {
+    var box = document.getElementById('evMatchesList');
+    if (!curEv.matches.length) { box.innerHTML = '<div style="color:var(--dim);font-size:12px">Матчей пока нет.</div>'; return; }
+    box.innerHTML = '';
+    curEv.matches.forEach(function (m, idx) {
+      var tA = teamById(m.teamA), tB = teamById(m.teamB);
+      var tagA = tA ? teamTag(tA) : ('T' + m.teamA), tagB = tB ? teamTag(tB) : ('T' + m.teamB);
+      var sc = m.status === 'upcoming' ? 'vs' : (m.scoreA + ' : ' + m.scoreB);
+      var row = document.createElement('div');
+      row.className = 'adm-rank-item';
+      row.innerHTML =
+        '<span class="adm-rank-name">' + esc(tagA + ' ' + sc + ' ' + tagB) +
+        ' <span style="font-size:11px;color:var(--dim);font-weight:400">(' + esc(m.stage) + ' · ' + esc(m.format) + ' · ' + esc(m.date) + ' ' + esc(m.time) +
+        (m.status === 'upcoming' ? ' · Предстоит' : '') + ')</span></span>' +
+        '<button type="button" class="btn-default m-edit" style="padding:4px 10px;font-size:11px">Изменить</button>' +
+        '<button type="button" class="btn-danger m-del" style="padding:4px 10px;font-size:11px">Удалить</button>';
+      row.querySelector('.m-edit').addEventListener('click', function () { openMatchForm(idx); });
+      row.querySelector('.m-del').addEventListener('click', function () {
+        if (m.id) deletedMatchIds.push(m.id);
+        curEv.matches.splice(idx, 1);
+        renderMatchesList();
+      });
+      box.appendChild(row);
+    });
+  }
+
+  function openEventEditor(ev) {
+    curEv = ev ? JSON.parse(JSON.stringify(ev)) : {
+      id: 0, name: '', status: 'upcoming', prize: '', dateStart: '', dateEnd: '', banner: '',
+      prizes: { p1: '', p2: '', p3: '', mvp: '' },
+      teams: [], groups: [], bracket: { upper: [], lower: [], final: null }, matches: [],
+      awards: { win1: '', win2: '', win3: '', mvp: '' }
+    };
+    if (!curEv.prizes) curEv.prizes = { p1: '', p2: '', p3: '', mvp: '' };
+    if (!curEv.awards) curEv.awards = { win1: '', win2: '', win3: '', mvp: '' };
+    if (!curEv.teams) curEv.teams = [];
+    if (!curEv.groups) curEv.groups = [];
+    if (!curEv.matches) curEv.matches = [];
+    deletedMatchIds = [];
+
+    document.getElementById('evEditorTitle').textContent = curEv.id ? ('Турнир #' + curEv.id + ': ' + curEv.name) : 'Новый турнир';
+    document.getElementById('evName').value = curEv.name || '';
+    evStatusSel.value = curEv.status || 'upcoming';
+    document.getElementById('evPrize').value = curEv.prize || '';
+    document.getElementById('evDateStart').value = curEv.dateStart || '';
+    document.getElementById('evDateEnd').value = curEv.dateEnd || '';
+    evBannerFile.value = '';
+    evBannerPrev.innerHTML = curEv.banner ? '<img alt="" ' + S(curEv.banner) + '/>' : 'Нет фото';
+    document.getElementById('evP1').value = curEv.prizes.p1 || '';
+    document.getElementById('evP2').value = curEv.prizes.p2 || '';
+    document.getElementById('evP3').value = curEv.prizes.p3 || '';
+    document.getElementById('evPMvp').value = curEv.prizes.mvp || '';
+    document.getElementById('evWin1').value = curEv.awards.win1 ? String(curEv.awards.win1) : '';
+    document.getElementById('evWin2').value = curEv.awards.win2 ? String(curEv.awards.win2) : '';
+    document.getElementById('evWin3').value = curEv.awards.win3 ? String(curEv.awards.win3) : '';
+    document.getElementById('evMvp').value = curEv.awards.mvp ? String(curEv.awards.mvp) : '';
+
+    document.getElementById('evMatchFormBox').style.display = 'none';
+    renderTeamsChecklist(); renderGroupsEditor(); renderBracketEditor(); renderMatchesList();
+    document.getElementById('evEditorWrap').style.display = 'block';
+    evMsgEl.className = 'adm-status';
+    document.querySelector('[data-evtab="info"]').click();
+    document.getElementById('evEditorWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  document.getElementById('evNewBtn').addEventListener('click', function () { openEventEditor(null); });
+
+  // ==================== ГЕНЕРАТОРЫ СТРАНИЦ ТУРНИРОВ, МАТЧЕЙ, КАЛЕНДАРЯ, КАРТ ====================
+  var SHARE_STYLE_EV = '<style>\n.ev-awards .panel-body { display: flex; flex-direction: column; gap: 16px; }\n' +
+    '.podium--teams { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 12px; align-items: end; }\n' +
+    '.podium-card { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 16px 12px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); text-decoration: none; transition: transform .15s ease, border-color .15s ease; }\n' +
+    '.podium-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.3); }\n' +
+    '.podium-card.gold { border-color: rgba(251,191,36,.55); background: linear-gradient(180deg, rgba(251,191,36,.13), transparent 70%); padding-top: 26px; box-shadow: 0 10px 26px rgba(251,191,36,.10); }\n' +
+    '.podium-card.silver { border-color: rgba(203,213,225,.45); }\n' +
+    '.podium-card.bronze { border-color: rgba(217,119,6,.45); }\n' +
+    '.podium-medal { display: inline-flex; }\n.podium-medal svg { width: 38px; height: 38px; }\n' +
+    '.podium-place { font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--dim); }\n' +
+    '.podium-nick { font-size: 15px; font-weight: 800; color: #fff; text-align: center; }\n' +
+    '.podium-team { font-size: 10px; letter-spacing: .8px; color: var(--dim); }\n.podium-card img { border-radius: 4px; }\n' +
+    '.mvp-strip { display: flex; align-items: center; gap: 13px; padding: 14px 16px; border-radius: 6px; text-decoration: none; background: linear-gradient(100deg, rgba(120,12,20,.35), rgba(20,14,16,.9)); border: 1px solid rgba(190,30,40,.4); transition: border-color .15s ease, transform .15s ease; }\n' +
+    '.mvp-strip:hover { border-color: rgba(251,191,36,.55); transform: translateY(-1px); }\n' +
+    '.mvp-strip-badge svg { width: 30px; height: 30px; display: block; }\n' +
+    '.mvp-strip-ava { width: 44px; height: 44px; border-radius: 4px; object-fit: cover; background: #1a1f29; }\n' +
+    '.mvp-strip-ava--txt { display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; }\n' +
+    '.mvp-strip-info { display: flex; flex-direction: column; gap: 2px; }\n' +
+    '.mvp-strip-cap { font-size: 10px; letter-spacing: 2.2px; text-transform: uppercase; color: #fbbf24; }\n' +
+    '.mvp-strip-nick { font-size: 18px; font-weight: 800; color: #fff; }\n.mvp-strip-nick b { color: var(--dim); font-size: 12px; font-weight: 600; }\n' +
+    '.mvp-strip-prize { margin-left: auto; font-size: 14px; font-weight: 800; color: #4ade80; }\n.mvp-strip-arrow { color: rgba(255,255,255,.35); font-size: 18px; }\n' +
+    '@media (max-width: 760px) { .podium--teams { grid-template-columns: 1fr; } .mvp-strip-prize { display: none; } }\n</style>\n';
+
+  function shareBlockHtml(relUrl, ogUrl, title) {
+    var eu = encodeURIComponent(ogUrl), et = encodeURIComponent(title);
+    return '<div class="ol-share-block"><div class="share-bar"><span class="share-cap">Поделиться</span>' +
+      '<a class="share-btn is-tg" ' + H('https://' + 't.me/share/url?url=' + eu + '&amp;text=' + et) + ' rel="noopener" target="_blank" title="В Telegram">Telegram</a>' +
+      '<a class="share-btn is-vk" ' + H('https://' + 'vk.com/share.php?url=' + eu + '&amp;title=' + et) + ' rel="noopener" target="_blank" title="ВКонтакте">ВКонтакте</a>' +
+      '<button class="share-btn is-copy" data-url="' + esc(relUrl) + '" onclick="olCopyShare(this)" type="button"><span>Копировать ссылку</span></button>' +
+      '</div></div>\n';
+  }
+
+  function shieldSvg(place, c1, c2, c3, strokeCol) {
+    var gid = 'mz' + place + '999';
+    return '<svg aria-hidden="true" height="40" viewbox="0 0 48 48" width="40"><defs><lineargradient id="' + gid + '" x1="0" x2=".7" y1="0" y2="1">' +
+      '<stop offset="0" stop-color="' + c1 + '"></stop><stop offset=".55" stop-color="' + c2 + '"></stop><stop offset="1" stop-color="' + c3 + '"></stop>' +
+      '</lineargradient></defs><path d="M24 5 38 10v12c0 8-6.2 13.6-14 16.5C16.2 35.6 10 30 10 22V10L24 5Z" fill="url(#' + gid + ')" stroke="rgba(0,0,0,.35)" stroke-width="1.2"></path>' +
+      '<text fill="rgba(0,0,0,.55)" font-family="Oswald, sans-serif" font-size="15" font-weight="700" text-anchor="middle" x="24" y="27">' + place + '</text>' +
+      '<path d="M14 40h20" stroke="' + strokeCol + '" stroke-linecap="round" stroke-width="2.4"></path></svg>';
+  }
+
+  function buildEventsListPage(eventsArr) {
+    var cntAll = eventsArr.length;
+    var cntOn = eventsArr.filter(function (e) { return e.status === 'ongoing'; }).length;
+    var cntUp = eventsArr.filter(function (e) { return e.status === 'upcoming'; }).length;
+    var cntFin = eventsArr.filter(function (e) { return e.status === 'finished'; }).length;
+
+    if (!cntAll) {
+      return '---\nog_url: https://' + 'open-league.online/index.php?page=events\nactive: events.html\n---\n' +
+        '<div class="panel">\n<div class="panel-head">Events</div>\n<div class="ev-empty">Турниров пока нет</div>\n</div>\n';
+    }
+
+    var cards = eventsArr.map(function (ev) {
+      var dates = [ev.dateStart, ev.dateEnd].filter(Boolean).join(' — ');
+      var mCount = (ev.matches || []).length;
+      var tCount = (ev.teams || []).length;
+      var facts = [];
+      if (mCount) facts.push('<span>' + mCount + ' матчей</span>');
+      if (tCount) facts.push('<span>' + tCount + ' команд</span>');
+      if (dates) facts.push('<span>' + esc(dates) + '</span>');
+      if (!mCount && !tCount) facts.push('<span>Матчи ещё не начались</span>');
+
+      var thumb = ev.banner
+        ? '<img alt="' + esc(ev.name) + '" loading="lazy" ' + S(ev.banner) + '/>\n'
+        : SVG_TROPHY + '\n';
+
+      var winTeam = ev.awards && ev.awards.win1 ? teamById(ev.awards.win1) : null;
+      var rightHtml = (ev.status === 'finished' && winTeam)
+        ? '<div class="ev-winner">\n' + SVG_TROPHY + '\n<img alt="" ' + S(winTeam.logo) + ' style="width:16px;height:16px;object-fit:contain;border-radius:2px"/>\n<b style="color:#fff">' + esc(teamTag(winTeam)) + '</b>\n</div>'
+        : '<div class="ev-cta">Смотреть →</div>';
+
+      return '<a class="ev-card" data-status="' + esc(ev.status) + '" ' + H('event-' + ev.id + '.html') + '>\n' +
+        '<div class="ev-thumb">\n' + thumb + '<span class="ev-chip ev-chip--' + esc(ev.status) + '">' + esc(evStatusLabel(ev.status)) + '</span>\n</div>\n' +
+        '<div class="ev-body">\n<div class="ev-name">' + esc(ev.name) + '</div>\n' +
+        '<div class="ev-facts">\n' + facts.join(' ') + ' </div>\n' +
+        '<div class="ev-bottom">\n<div>\n<div class="ev-label">Призовой фонд</div>\n<div class="ev-prize">' + esc(ev.prize || '—') + '</div>\n</div>\n' +
+        rightHtml + '\n</div>\n</div>\n</a>\n';
+    }).join('');
+
+    return '---\nog_url: https://' + 'open-league.online/index.php?page=events\nactive: events.html\n---\n' +
+      '<div class="panel">\n<div class="panel-head">\nEvents\n<span style="font-size:11px;font-weight:600;text-transform:none;color:var(--dim)">' + cntAll + ' турниров</span>\n</div>\n' +
+      '<div class="panel-body">\n<div class="ev-tabs">\n' +
+      '<button class="ev-tab active" data-filter="all">Все <span>' + cntAll + '</span></button>\n' +
+      (cntOn ? '<button class="ev-tab" data-filter="ongoing">Идут <span>' + cntOn + '</span></button>\n' : '') +
+      '<button class="ev-tab" data-filter="upcoming">Скоро <span>' + cntUp + '</span></button>\n' +
+      '<button class="ev-tab" data-filter="finished">Завершены <span>' + cntFin + '</span></button>\n' +
+      '</div>\n<div class="ev-grid" id="evGrid">\n' + cards + '</div>\n' +
+      '<div class="ev-empty" id="evEmpty" style="display:none">В этой категории турниров нет</div>\n</div>\n</div>\n' +
+      '<script>\n(function () {\n  var tabs = document.querySelectorAll(".ev-tab");\n  var cards = document.querySelectorAll("#evGrid .ev-card");\n  var empty = document.getElementById("evEmpty");\n' +
+      '  tabs.forEach(function (tab) {\n    tab.addEventListener("click", function () {\n      var filter = tab.getAttribute("data-filter");\n' +
+      '      tabs.forEach(function (t) { t.classList.remove("active"); });\n      tab.classList.add("active");\n      var visible = 0;\n' +
+      '      cards.forEach(function (card) {\n        var show = filter === "all" || card.getAttribute("data-status") === filter;\n        card.style.display = show ? "" : "none";\n        if (show) visible++;\n      });\n      if (empty) empty.style.display = visible ? "none" : "block";\n    });\n  });\n})();\n<' + '/script>\n';
+  }
+
+  function renderBracketMatchHtml(aId, sa, bId, sb) {
+    var tA = aId ? teamById(aId) : null, tB = bId ? teamById(bId) : null;
+    var nA = parseInt(sa, 10), nB = parseInt(sb, 10);
+    var hasScore = !isNaN(nA) && !isNaN(nB);
+    var loseA = hasScore && nA < nB ? ' po-slot--lose' : '';
+    var loseB = hasScore && nB < nA ? ' po-slot--lose' : '';
+    function slot(t, s, loseCls) {
+      if (!t) return '<span class="po-slot po-slot--tbd"><span class="po-team"><span class="po-tag">TBD</span></span><span class="po-score">' + esc(s !== '' && s !== undefined ? s : '-') + '</span></span>';
+      return '<a class="po-slot' + loseCls + '" ' + H('team-' + t.id + '.html') + ' title="' + esc(t.name) + '"><span class="po-team"><img ' + S(t.logo) + ' style="width:18px;height:18px;object-fit:contain;vertical-align:middle;border-radius:3px"/><span class="po-tag">' + esc(teamTag(t)) + '</span></span><span class="po-score">' + esc(s !== '' && s !== undefined ? s : '-') + '</span></a>';
+    }
+    return '<div class="po-item"><div class="po-match">' + slot(tA, sa, loseA) + slot(tB, sb, loseB) + '</div></div>';
+  }
+
+  function buildEventPage(ev) {
+    var dates = [ev.dateStart, ev.dateEnd].filter(Boolean).join(' — ');
+    var mCount = (ev.matches || []).length;
+    var tCount = (ev.teams || []).length;
+    var heroImg = ev.banner ? '<div class="ev-hero"><img alt="' + esc(ev.name) + '" ' + S(ev.banner) + '/></div>\n' : '';
+    var win1 = ev.awards && ev.awards.win1 ? teamById(ev.awards.win1) : null;
+    var win2 = ev.awards && ev.awards.win2 ? teamById(ev.awards.win2) : null;
+    var win3 = ev.awards && ev.awards.win3 ? teamById(ev.awards.win3) : null;
+    var mvpPid = ev.awards && ev.awards.mvp ? ev.awards.mvp : '';
+
+    var winnerBox = (ev.status === 'finished' && win1)
+      ? '<div class="event-winner-box" style="margin-top:20px;max-width:380px">\n' + SVG_TROPHY + '\n<div class="event-winner-text">Победитель: <b>' + esc(win1.name) + '</b></div>\n</div>\n'
+      : '';
+
+    var awardsHtml = '';
+    if (win1 || win2 || win3 || mvpPid) {
+      var pCards = '';
+      if (win2) pCards += '<a class="podium-card silver" ' + H('team-' + win2.id + '.html') + '><span class="podium-medal">' + shieldSvg(2, '#f1f5f9', '#cbd5e1', '#7c8794', '#cbd5e1') + '</span><span class="podium-place">2 место</span><img ' + S(win2.logo) + ' style="width:46px;height:46px;object-fit:contain;vertical-align:middle;border-radius:3px"/><span class="podium-nick">' + esc(win2.name) + '</span><span class="podium-team">' + esc(teamTag(win2)) + (ev.prizes && ev.prizes.p2 ? ' · ' + esc(ev.prizes.p2) : '') + '</span></a>\n';
+      if (win1) pCards += '<a class="podium-card gold" ' + H('team-' + win1.id + '.html') + '><span class="podium-medal">' + shieldSvg(1, '#ffe89a', '#f5b301', '#a87400', '#f5b301') + '</span><span class="podium-place">1 место</span><img ' + S(win1.logo) + ' style="width:46px;height:46px;object-fit:contain;vertical-align:middle;border-radius:3px"/><span class="podium-nick">' + esc(win1.name) + '</span><span class="podium-team">' + esc(teamTag(win1)) + (ev.prizes && ev.prizes.p1 ? ' · ' + esc(ev.prizes.p1) : '') + '</span></a>\n';
+      if (win3) pCards += '<a class="podium-card bronze" ' + H('team-' + win3.id + '.html') + '><span class="podium-medal">' + shieldSvg(3, '#f6c99a', '#c97a3a', '#7a4418', '#c97a3a') + '</span><span class="podium-place">3 место</span><img ' + S(win3.logo) + ' style="width:46px;height:46px;object-fit:contain;vertical-align:middle;border-radius:3px"/><span class="podium-nick">' + esc(win3.name) + '</span><span class="podium-team">' + esc(teamTag(win3)) + (ev.prizes && ev.prizes.p3 ? ' · ' + esc(ev.prizes.p3) : '') + '</span></a>\n';
+      var podiumBlock = pCards ? '<div class="podium podium--teams">\n' + pCards + '</div>\n' : '';
+      var mvpBlock = '';
+      if (mvpPid) {
+        var mn = playerNick(mvpPid), mt = playerTeamTag(mvpPid);
+        mvpBlock = '<a class="mvp-strip" ' + H('player-' + mvpPid + '.html') + '>\n' +
+          '<span class="mvp-strip-badge"><svg aria-hidden="true" viewbox="0 0 32 32"><path d="M16 3 27 7v9.5c0 6-4.7 10.2-11 12.5C9.7 26.7 5 22.5 5 16.5V7l11-4Z" fill="#f5b301"></path><path d="m16 9.2 2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7Z" fill="#3a2600"></path></svg></span>\n' +
+          '<span class="mvp-strip-ava mvp-strip-ava--txt">' + esc(mn.slice(0, 1).toUpperCase()) + '</span>\n' +
+          '<span class="mvp-strip-info"><span class="mvp-strip-cap">MVP турнира</span><span class="mvp-strip-nick">' + esc(mn) + (mt ? ' <b>· ' + esc(mt) + '</b>' : '') + '</span></span>\n' +
+          (ev.prizes && ev.prizes.mvp ? '<span class="mvp-strip-prize">' + esc(ev.prizes.mvp) + '</span>\n' : '') +
+          '<span class="mvp-strip-arrow">→</span>\n</a>\n';
+      }
+      awardsHtml = '<div class="panel ev-awards">\n<div class="panel-head">Победители турнира</div>\n<div class="panel-body">\n' + podiumBlock + mvpBlock + '</div>\n</div>\n';
+    }
+
+    var groupsHtml = '';
+    if (ev.groups && ev.groups.length) {
+      var gCards = ev.groups.map(function (grp) {
+        var rows = (grp.rows || []).map(function (rw, idx) {
+          var t = teamById(rw.teamId); if (!t) return '';
+          var cls = rw.state === 'win' ? ' is-win' : (rw.state === 'loss' ? ' is-loss' : '');
+          return '<a class="gs-row" ' + H('team-' + t.id + '.html') + '>\n<span class="gs-pos">' + (idx + 1) + '</span>\n' +
+            flagImg(t.flag) + ' <img ' + S(t.logo) + ' style="width:20px;height:20px;object-fit:contain;vertical-align:middle;border-radius:3px"/> <span class="gs-name">' + esc(t.name) + '</span>\n' +
+            '<span class="gs-rec' + cls + '">' + esc(rw.rec) + '</span>\n</a>\n';
+        }).join('');
+        return '<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:4px;overflow:hidden">\n' +
+          '<div style="padding:9px 14px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#fff;background:var(--surface-3);border-bottom:1px solid var(--border)">' + esc(grp.name) + '</div>\n' + rows + '</div>\n';
+      }).join('');
+      groupsHtml = '<div class="panel">\n<div class="panel-head">Групповой этап</div>\n<div class="panel-body">\n<div class="gs-grid">\n' + gCards + '</div>\n</div>\n</div>\n';
+    }
+
+    var bracketHtml = '';
+    var br = ev.bracket || { upper: [], lower: [], final: null };
+    if ((br.upper && br.upper.length) || (br.lower && br.lower.length) || br.final) {
+      function rndsHtml(rnds) {
+        if (!rnds || !rnds.length) return '';
+        return '<div class="po-bracket">\n' + rnds.map(function (r) {
+          return '<div class="po-round">\n<div class="po-head">' + esc(r.title) + '</div>\n<div class="po-body">\n' +
+            (r.matches || []).map(function (bm) { return renderBracketMatchHtml(bm.a, bm.sa, bm.b, bm.sb); }).join('') +
+            '\n</div>\n</div>\n';
+        }).join('') + '</div>\n';
+      }
+      var finHtml = br.final
+        ? '<div class="po-final">\n<div class="po-head">' + esc(br.final.title || 'Grand Final') + '</div>\n<div class="po-body">\n' + renderBracketMatchHtml(br.final.a, br.final.sa, br.final.b, br.final.sb) + '\n</div>\n</div>\n'
+        : '';
+      bracketHtml = '<div class="panel">\n<div class="panel-head">Плей-офф</div>\n<div class="panel-body">\n<div class="po-scroll">\n<div class="po-layout po-layout--flat">\n' +
+        '<div class="po-rows">\n' + rndsHtml(br.upper) + rndsHtml(br.lower) + '</div>\n' + finHtml +
+        '</div>\n</div>\n<div class="po-legend">TBD — участник определится по ходу плей-офф. Нажмите на команду, чтобы открыть её профиль.</div>\n</div>\n</div>\n';
+    }
+
+    var prizesHtml = '';
+    if (ev.prizes && (ev.prizes.p1 || ev.prizes.p2 || ev.prizes.p3)) {
+      var pBoxes = '';
+      if (ev.prizes.p1) pBoxes += '<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:16px;text-align:center"><div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">1-е место</div><div style="font-size:20px;font-weight:800;color:var(--gold)">' + esc(ev.prizes.p1) + '</div></div>\n';
+      if (ev.prizes.p2) pBoxes += '<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:16px;text-align:center"><div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">2-е место</div><div style="font-size:20px;font-weight:800;color:#cbd5e1">' + esc(ev.prizes.p2) + '</div></div>\n';
+      if (ev.prizes.p3) pBoxes += '<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:16px;text-align:center"><div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">3-е место</div><div style="font-size:20px;font-weight:800;color:#d97706">' + esc(ev.prizes.p3) + '</div></div>\n';
+      prizesHtml = '<div class="panel">\n<div class="panel-head">Распределение призовых</div>\n<div class="panel-body">\n<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">\n' + pBoxes + '</div>\n</div>\n</div>\n';
+    }
+
+    var standingsHtml = '';
+    if ((!ev.groups || !ev.groups.length) && tCount) {
+      var stMap = {};
+      ev.teams.forEach(function (tid) { stMap[tid] = { tid: tid, p: 0, w: 0, l: 0, mw: 0, ml: 0 }; });
+      (ev.matches || []).forEach(function (m) {
+        if (m.status !== 'finished') return;
+        if (!stMap[m.teamA]) stMap[m.teamA] = { tid: m.teamA, p: 0, w: 0, l: 0, mw: 0, ml: 0 };
+        if (!stMap[m.teamB]) stMap[m.teamB] = { tid: m.teamB, p: 0, w: 0, l: 0, mw: 0, ml: 0 };
+        stMap[m.teamA].p++; stMap[m.teamB].p++;
+        stMap[m.teamA].mw += m.scoreA; stMap[m.teamA].ml += m.scoreB;
+        stMap[m.teamB].mw += m.scoreB; stMap[m.teamB].ml += m.scoreA;
+        if (m.scoreA > m.scoreB) { stMap[m.teamA].w++; stMap[m.teamB].l++; }
+        else if (m.scoreB > m.scoreA) { stMap[m.teamB].w++; stMap[m.teamA].l++; }
+      });
+      var stRows = Object.keys(stMap).map(function (k) { return stMap[k]; }).sort(function (a, b) {
+        return (b.w - a.w) || ((b.mw - b.ml) - (a.mw - a.ml)) || (a.l - b.l);
+      }).map(function (r, idx) {
+        var t = teamById(r.tid); if (!t) return '';
+        return '<tr onclick="location=\'team-' + t.id + '.html\'" style="cursor:pointer">\n' +
+          '<td class="l" style="padding-left:20px;color:var(--dim);font-weight:700">' + (idx + 1) + '</td>\n' +
+          '<td class="l"><div style="display:flex;align-items:center;gap:8px"><img ' + S(t.logo) + ' style="width:22px;height:22px;object-fit:contain;vertical-align:middle;border-radius:3px"/> <b style="color:#fff">' + esc(teamTag(t)) + '</b> <span style="color:var(--dim);font-size:11px">' + esc(t.name) + '</span></div></td>\n' +
+          '<td>' + r.p + '</td><td style="color:var(--green);font-weight:700">' + r.w + '</td><td style="color:var(--red-hi);font-weight:700">' + r.l + '</td><td>' + r.mw + ' : ' + r.ml + '</td>\n</tr>\n';
+      }).join('');
+      standingsHtml = '<div class="panel">\n<div class="panel-head">Таблица участников</div>\n<table><thead><tr><th class="l" style="padding-left:20px">#</th><th class="l">Команда</th><th>И</th><th>В</th><th>П</th><th>Карты</th></tr></thead><tbody>\n' + stRows + '</tbody></table>\n</div>\n';
+    }
+
+    var matchesHtml = '';
+    if (!mCount) {
+      matchesHtml = '<div class="panel">\n<div class="panel-body" style="color:var(--dim);text-align:center;padding:24px">Матчей в этом турнире пока нет</div>\n</div>\n';
+    } else {
+      var mRows = ev.matches.map(function (m) {
+        var tA = teamById(m.teamA), tB = teamById(m.teamB);
+        var sc = m.status === 'upcoming' ? 'vs' : (m.scoreA + ' : ' + m.scoreB);
+        return '<div class="match-row" onclick="location=\'match-' + m.id + '.html\'">\n' +
+          '<div class="match-team">' + (tA ? '<img ' + S(tA.logo) + ' style="width:24px;height:24px;object-fit:contain;vertical-align:middle;border-radius:3px"/> ' + esc(teamTag(tA)) : 'TBD') + '</div>\n' +
+          '<div><div class="match-score">' + esc(sc) + '</div><div class="match-meta">' + esc(m.format) + '</div></div>\n' +
+          '<div class="match-team right">' + (tB ? esc(teamTag(tB)) + ' <img ' + S(tB.logo) + ' style="width:24px;height:24px;object-fit:contain;vertical-align:middle;border-radius:3px"/>' : 'TBD') + '</div>\n</div>\n';
+      }).join('');
+      matchesHtml = '<div class="panel">\n<div class="panel-head">Матчи турнира</div>\n' + mRows + '</div>\n';
+    }
+
+    return '---\nog_url: https://' + 'open-league.online/index.php?page=event&amp;id=' + ev.id + '\nactive: events.html\n---\n' +
+      '<div style="margin-bottom:16px"><a ' + H('events.html') + ' style="color:var(--red-hi);font-size:13px;text-decoration:none">← К списку турниров</a></div>\n' +
+      '<div class="panel" style="border-radius:4px;margin-bottom:20px;overflow:hidden">\n' + heroImg +
+      '<div class="ev-hero-info">\n<div class="status-' + esc(ev.status) + '" style="margin-bottom:12px"><span class="event-status-badge">' + esc(evStatusLabel(ev.status)) + '</span></div>\n' +
+      '<h1 class="ev-hero-title">' + esc(ev.name) + '</h1>\n' +
+      '<div class="ev-hero-meta">\n<div><div class="ev-label">Призовой фонд</div><b style="color:var(--gold);font-size:17px">' + esc(ev.prize || '—') + '</b></div>\n' +
+      (dates ? '<div><div class="ev-label">Даты</div><b style="color:#fff">' + esc(dates) + '</b></div>\n' : '') +
+      '<div><div class="ev-label">Матчей</div><b style="color:#fff">' + mCount + '</b></div>\n' +
+      '<div><div class="ev-label">Участников</div><b style="color:#fff">' + tCount + '</b></div>\n</div>\n' + winnerBox +
+      '</div>\n</div>\n' + awardsHtml + groupsHtml + bracketHtml + prizesHtml + standingsHtml + matchesHtml + SHARE_STYLE_EV +
+      shareBlockHtml('event-' + ev.id + '.html', 'https://' + 'open-league.online/index.php?page=event&id=' + ev.id, ev.name);
+  }
+
+  function buildMatchPage(m, ev, allEvents) {
+    var tA = teamById(m.teamA), tB = teamById(m.teamB);
+    var nameA = tA ? tA.name : ('Team ' + m.teamA), nameB = tB ? tB.name : ('Team ' + m.teamB);
+    var tagA = tA ? teamTag(tA) : 'T1', tagB = tB ? teamTag(tB) : 'T2';
+    var logoA = tA ? tA.logo : '', logoB = tB ? tB.logo : '';
+    var bgHtml = ev.banner ? '<img alt="" class="mh-bg" ' + S(ev.banner) + '/>\n' : '';
+    var resHtml = m.status === 'upcoming' ? 'vs' : (m.scoreA + ' <span class="mh-colon">:</span> ' + m.scoreB);
+    var autoHtml = m.autoloss ? '<div class="mh-autoloss">⚠️ <b>АВТОПОРАЖЕНИЕ:</b> ' + esc(m.autoloss) + '</div>\n' : '';
+
+    var mapsHtml = '';
+    if (m.maps && m.maps.length) {
+      var mCards = m.maps.map(function (mp, i) {
+        var wA = mp.scoreA > mp.scoreB ? 'is-win' : '', wB = mp.scoreB > mp.scoreA ? 'is-win' : '';
+        return '<div class="mcard">\n<span class="mcard-thumb" style="background-image:url(\'' + mapImgOf(mp.map) + '\')">\n' +
+          '<span class="mcard-order">Карта ' + (i + 1) + '</span>\n</span>\n<span class="mcard-body">\n' +
+          '<span class="mcard-name">' + esc(mp.map) + '</span>\n<span class="mcard-score">\n' +
+          '<b class="' + wA + '">' + esc(tagA) + '</b>\n<span class="mcard-nums">' + mp.scoreA + ' : ' + mp.scoreB + '</span>\n<b class="' + wB + '">' + esc(tagB) + '</b>\n' +
+          '</span>\n</span>\n</div>\n';
+      }).join('');
+      mapsHtml = '<div class="panel">\n<div class="panel-head">Карты матча <span style="font-size:11px;font-weight:600;text-transform:none;color:var(--dim)">' + m.maps.length + ' из ' + esc(m.format) + '</span></div>\n<div class="mgrid">\n' + mCards + '</div>\n</div>\n';
+    }
+
+    var vetoHtml = '';
+    var bans = (m.veto && m.veto.bans) || [], picks = (m.veto && m.veto.picks) || [];
+    if (bans.length || picks.length) {
+      function vCard(v, kind) {
+        var isAuto = v.side === 'AUTO';
+        var vt = v.side === 'A' ? tA : (v.side === 'B' ? tB : null);
+        var vtag = v.side === 'A' ? tagA : (v.side === 'B' ? tagB : 'Авто');
+        var badgeCls = kind === 'ban' ? 'vcard-badge--ban' : (kind === 'decider' ? 'vcard-badge--decider' : 'vcard-badge--pick');
+        var badgeTxt = kind === 'ban' ? 'Бан' : (kind === 'decider' ? 'Десайдер' : 'Пик');
+        var cardCls = kind === 'ban' ? 'vcard--ban' : (kind === 'decider' ? 'vcard--decider' : 'vcard--pick');
+        var teamEl = isAuto ? '<span class="vcard-team vcard-auto">Авто</span>' : '<span class="vcard-team">' + (vt ? '<img ' + S(vt.logo) + ' style="width:18px;height:18px;object-fit:contain;vertical-align:middle;border-radius:3px"/> ' : '') + '<span>' + esc(vtag) + '</span></span>';
+        return '<div class="vcard ' + cardCls + '">\n<div class="vcard-top">' + teamEl + '<span class="vcard-badge ' + badgeCls + '">' + badgeTxt + '</span></div>\n' +
+          '<div class="vcard-thumb"><img alt="" loading="lazy" ' + S(mapImgOf(v.map)) + '/></div>\n' +
+          '<div class="vcard-name">' + esc(v.map) + '</div>\n</div>\n';
+      }
+      vetoHtml = '<div class="panel">\n<div class="panel-head">Veto <span style="font-size:11px;font-weight:600;text-transform:none;color:var(--dim)">' + bans.length + ' банов · ' + picks.length + ' карты</span></div>\n<div class="veto">\n' +
+        (bans.length ? '<div class="veto-label">Баны</div>\n<div class="veto-bans">\n' + bans.map(function (b) { return vCard(b, 'ban'); }).join('') + '</div>\n' : '') +
+        (picks.length ? '<div class="veto-label veto-label--plays">Пики и десайдер</div>\n<div class="veto-plays">\n' + picks.map(function (p) { return vCard(p, p.type === 'decider' ? 'decider' : 'pick'); }).join('') + '</div>\n' : '') +
+        '</div>\n</div>\n';
+    }
+
+    var h2hList = [];
+    allEvents.forEach(function (ae) {
+      (ae.matches || []).forEach(function (am) {
+        if (am.status !== 'finished') return;
+        if ((am.teamA === m.teamA && am.teamB === m.teamB) || (am.teamA === m.teamB && am.teamB === m.teamA)) h2hList.push(am);
+      });
+    });
+    h2hList.sort(function (x, y) { return parseRuDate(y.date) - parseRuDate(x.date) || (y.id - x.id); });
+    var h2hHtml = '';
+    if (h2hList.length) {
+      h2hHtml = '<div class="panel">\n<div class="panel-head">Личные встречи <span style="font-weight:600;font-size:10px;color:var(--dim);letter-spacing:.5px">всего ' + h2hList.length + '</span></div>\n<div class="h2h-list">\n' +
+        h2hList.map(function (hm) {
+          var ha = teamById(hm.teamA), hb = teamById(hm.teamB);
+          return '<a class="h2h-row" ' + H('match-' + hm.id + '.html') + '><span class="h2h-date">' + esc(hm.date) + '</span>' +
+            '<span class="h2h-teams">' + esc(ha ? teamTag(ha) : 'T1') + ' <b>' + hm.scoreA + ' : ' + hm.scoreB + '</b> ' + esc(hb ? teamTag(hb) : 'T2') + '</span>' +
+            '<span class="h2h-stage">' + esc(hm.stage) + '</span></a>\n';
+        }).join('') + '</div>\n</div>\n';
+    }
+
+    var stA = (m.stats && m.stats.teamA) || [], stB = (m.stats && m.stats.teamB) || [];
+    function statsTableHtml(tLogo, tName, rows) {
+      var trs = rows.map(function (s) {
+        var k = parseInt(s.k, 10) || 0, d = parseInt(s.d, 10) || 0, a = parseInt(s.a, 10) || 0;
+        var diff = k - d, kd = d > 0 ? (k / d).toFixed(2) : k.toFixed(2);
+        var rat = parseFloat(s.rating) || 1.0, rCls = rat >= 1.15 ? 'r-high' : (rat >= 0.96 ? 'r-mid' : 'r-low');
+        return '<tr><td class="l"><a ' + H('player-' + s.pid + '.html') + ' style="color:#fff;font-weight:600;">' + esc(playerNick(s.pid)) + '</a></td>' +
+          '<td>' + k + '</td><td>' + d + '</td><td style="color:' + (diff >= 0 ? '#22c55e' : '#dc2626') + '">' + (diff > 0 ? '+' : '') + diff + '</td>' +
+          '<td>' + a + '</td><td>' + kd + '</td><td>' + esc(String(s.kast || '0').replace('%', '')) + '%</td>' +
+          '<td><span class="rating-badge ' + rCls + '">' + rat.toFixed(2) + '</span></td></tr>\n';
+      }).join('');
+      return '<div class="stat-table-side">\n<div class="panel-head" style="background:var(--surface-2);border-bottom:none;font-size:14px;">' +
+        (tLogo ? '<img ' + S(tLogo) + ' style="width:24px;height:24px;object-fit:contain;vertical-align:middle;border-radius:3px"/> ' : '') + esc(tName) + '</div>\n' +
+        '<table><thead><tr><th class="l">Player</th><th>K</th><th>D</th><th>+/-</th><th>A</th><th>K/D</th><th>KAST</th><th>Rating</th></tr></thead><tbody>\n' + trs + '</tbody></table>\n</div>\n';
+    }
+    var sbHtml = (stA.length || stB.length)
+      ? '<div class="panel-head">Scoreboard</div>\n<div class="stat-content" id="tab-overall" style="display:block;padding:20px;"><div class="match-stats-cols">\n' +
+        statsTableHtml(logoA, nameA, stA) + statsTableHtml(logoB, nameB, stB) + '</div>\n</div>\n'
+      : '<div class="panel-body" style="color:var(--dim);padding:24px;text-align:center">Подробная статистика игроков не добавлена</div>\n';
+
+    return '---\nog_url: https://' + 'open-league.online/index.php?page=match&amp;id=' + m.id + '\nactive: \n---\n' +
+      '<div style="margin-bottom:16px"><a ' + H('event-' + ev.id + '.html') + ' style="color:var(--red-hi);font-size:13px;text-decoration:none">← ' + esc(ev.name) + '</a></div>\n' +
+      '<div class="panel mh">\n' + bgHtml + '<div class="mh-shade"></div>\n<div class="mh-grid">\n' +
+      '<div class="mh-team">' + (logoA ? '<img ' + S(logoA) + ' style="width:80px;height:80px;object-fit:contain;vertical-align:middle;border-radius:3px"/> ' : '') + '<h2 class="mh-name">' + esc(nameA) + '</h2></div>\n' +
+      '<div class="mh-center"><div class="mh-result">' + resHtml + '</div><div class="mh-format">' + esc(m.format) + ' · ' + esc(m.stage) + '</div>\n' + autoHtml + '</div>\n' +
+      '<div class="mh-team">' + (logoB ? '<img ' + S(logoB) + ' style="width:80px;height:80px;object-fit:contain;vertical-align:middle;border-radius:3px"/> ' : '') + '<h2 class="mh-name">' + esc(nameB) + '</h2></div>\n' +
+      '</div>\n</div>\n' + mapsHtml + vetoHtml + '<div class="panel">\n' + h2hHtml + sbHtml + '</div>\n' +
+      shareBlockHtml('match-' + m.id + '.html', 'https://' + 'open-league.online/index.php?page=match&id=' + m.id, tagA + ' vs ' + tagB);
+  }
+
+  function buildMatchesListPage(allEvents) {
+    var list = [];
+    allEvents.forEach(function (ev) {
+      (ev.matches || []).forEach(function (m) {
+        if (m.status === 'finished') list.push({ m: m, ev: ev });
+      });
+    });
+    list.sort(function (x, y) { return parseRuDate(y.m.date) - parseRuDate(x.m.date) || (y.m.id - x.m.id); });
+    if (!list.length) {
+      return '---\nog_url: https://' + 'open-league.online/index.php?page=matches\nactive: matches.html\n---\n' +
+        '<div class="panel">\n<div class="panel-head">Matches</div>\n<div class="ev-empty">Матчей пока нет</div>\n</div>\n';
+    }
+    var cards = list.map(function (item) {
+      var m = item.m, ev = item.ev, tA = teamById(m.teamA), tB = teamById(m.teamB);
+      var mapsStr = (m.maps || []).map(function (mp) { return mp.map.toLowerCase() + ' (' + mp.scoreA + ':' + mp.scoreB + ')'; }).join(' • ');
+      return '<div class="match-card-new" onclick="location=\'match-' + m.id + '.html\'">\n' +
+        '<div class="match-header"><span>' + esc(ev.name) + '</span><span>' + esc(m.format) + '</span></div>\n' +
+        '<div class="match-teams-row">\n' +
+        '<div class="m-team">' + (tA ? '<img ' + S(tA.logo) + ' style="width:24px;height:24px;object-fit:contain;vertical-align:middle;border-radius:3px"/> ' + esc(teamTag(tA)) : 'TBD') + '</div>\n' +
+        '<div class="m-score">' + m.scoreA + ' : ' + m.scoreB + '</div>\n' +
+        '<div class="m-team right">' + (tB ? esc(teamTag(tB)) + ' <img ' + S(tB.logo) + ' style="width:24px;height:24px;object-fit:contain;vertical-align:middle;border-radius:3px"/>' : 'TBD') + '</div>\n' +
+        '</div>\n<div class="m-maps">' + esc(mapsStr) + '</div>\n</div>\n';
+    }).join('');
+    return '---\nog_url: https://' + 'open-league.online/index.php?page=matches\nactive: matches.html\n---\n' +
+      '<div class="panel">\n<div class="panel-head">Matches</div>\n<div class="panel-body">\n<div class="matches-grid">\n' + cards + '</div>\n</div>\n</div>\n';
+  }
+
+  function buildCalendarPage(allEvents, tourId) {
+    var og = tourId ? ('https://' + 'open-league.online/index.php?page=calendar&amp;tour=' + tourId) : ('https://' + 'open-league.online/index.php?page=calendar');
+    var tabs = '<div class="metric-tabs" style="margin:0">\n<a class="metric-tab' + (!tourId ? ' is-active' : '') + '" ' + H('calendar.html') + '>Все</a>\n' +
+      allEvents.map(function (ev) {
+        return '<a class="metric-tab' + (String(ev.id) === String(tourId) ? ' is-active' : '') + '" ' + H('calendar-tour-' + ev.id + '.html') + '>' + esc(ev.name) + '</a>\n';
+      }).join('') + '</div>\n';
+
+    var items = [];
+    allEvents.forEach(function (ev) {
+      if (tourId && String(ev.id) !== String(tourId)) return;
+      (ev.matches || []).forEach(function (m) { items.push({ m: m, ev: ev }); });
+    });
+    if (!items.length) {
+      return '---\nog_url: ' + og + '\nactive: calendar.html\n---\n' +
+        '<div class="panel">\n<div class="panel-head">Календарь матчей\n' + tabs + '</div>\n<div class="ev-empty">Матчей в календаре пока нет</div>\n</div>\n';
+    }
+    items.sort(function (x, y) { return parseRuDate(y.m.date) - parseRuDate(x.m.date) || (y.m.id - x.m.id); });
+    var byDay = {}, dayOrder = [];
+    items.forEach(function (it) {
+      var d = it.m.date || 'Без даты';
+      if (!byDay[d]) { byDay[d] = []; dayOrder.push(d); }
+      byDay[d].push(it);
+    });
+    var daysHtml = dayOrder.map(function (d) {
+      var rows = byDay[d].map(function (it) {
+        var m = it.m, tA = teamById(m.teamA), tB = teamById(m.teamB);
+        var tagA = tA ? teamTag(tA) : 'TBD', tagB = tB ? teamTag(tB) : 'TBD';
+        var sc = m.status === 'upcoming' ? '<b>vs</b>' : ('<b>' + m.scoreA + ' : ' + m.scoreB + '</b>');
+        return '<a class="cal-row" ' + H('match-' + m.id + '.html') + '>\n<span class="cal-time">' + esc(m.time || '—') + '</span>\n' +
+          '<span class="cal-teams">' + esc(tagA) + ' ' + sc + ' ' + esc(tagB) + '</span>\n' +
+          '<span class="cal-stage">' + esc(m.stage) + '</span>\n<span class="cal-tour">' + esc(it.ev.name) + '</span>\n</a>\n';
+      }).join('');
+      return '<div class="cal-day">\n<div class="cal-day-head"><span class="cal-day-date">' + esc(ruDayLabel(d)) + '</span><span class="cal-day-weekday">' + esc(ruWeekday(d)) + '</span></div>\n' +
+        '<div class="cal-list">\n' + rows + '</div>\n</div>\n';
+    }).join('');
+    return '---\nog_url: ' + og + '\nactive: calendar.html\n---\n' +
+      '<div class="panel">\n<div class="panel-head">Календарь матчей\n' + tabs + '</div>\n<div class="cal-days">\n' + daysHtml + '</div>\n</div>\n';
+  }
+
+  function buildMapsPage(allEvents) {
+    var stat = {}, wr = {};
+    MAPS.forEach(function (mp) { stat[mp.key] = { games: 0, bans: 0, rounds: 0, winsA: 0, winsB: 0 }; });
+    allEvents.forEach(function (ev) {
+      (ev.matches || []).forEach(function (m) {
+        if (m.status !== 'finished') return;
+        ((m.veto && m.veto.bans) || []).forEach(function (b) {
+          if (stat[b.map]) stat[b.map].bans++;
+        });
+        (m.maps || []).forEach(function (mp) {
+          var s = stat[mp.map]; if (!s) return;
+          s.games++; s.rounds += (mp.scoreA || 0) + (mp.scoreB || 0);
+          if (mp.scoreA > mp.scoreB) s.winsA++; else if (mp.scoreB > mp.scoreA) s.winsB++;
+          [m.teamA, m.teamB].forEach(function (tid, idx) {
+            if (!wr[tid]) wr[tid] = {};
+            if (!wr[tid][mp.map]) wr[tid][mp.map] = { w: 0, t: 0 };
+            wr[tid][mp.map].t++;
+            if ((idx === 0 && mp.scoreA > mp.scoreB) || (idx === 1 && mp.scoreB > mp.scoreA)) wr[tid][mp.map].w++;
+          });
+        });
+      });
+    });
+    var cards = MAPS.map(function (mp) {
+      var s = stat[mp.key], avg = s.games ? (s.rounds / s.games).toFixed(1) : '0.0';
+      return '<div class="map-card">\n<div class="map-card-img" style="background-image:url(\'' + mp.file + '\')">\n<span class="map-card-name">' + esc(mp.key) + '</span>\n</div>\n' +
+        '<div class="map-card-body">\n<div class="map-stats-row"><span>Игр</span><b>' + s.games + '</b></div>\n' +
+        '<div class="map-stats-row"><span>Банов</span><b class="is-red">' + s.bans + '</b></div>\n' +
+        '<div class="map-stats-row"><span>Раундов в среднем</span><b>' + avg + '</b></div>\n' +
+        '<div class="map-stats-row"><span>Побед A / B</span><b>' + s.winsA + ' / ' + s.winsB + '</b></div>\n</div>\n</div>\n';
+    }).join('');
+    var ths = MAPS.map(function (mp) { return '<th style="background-image:url(\'' + mp.file + '\')"><span>' + esc(mp.key) + '</span></th>\n'; }).join('');
+    var rows = state.ranking.map(function (t) {
+      var tds = MAPS.map(function (mp) {
+        var d = wr[t.id] && wr[t.id][mp.key];
+        if (!d || !d.t) return '<td class="map-wr-empty">—</td>';
+        var pct = Math.round((d.w / d.t) * 100);
+        var cls = pct >= 60 ? ' is-good' : (pct < 40 ? ' is-bad' : '');
+        return '<td class="map-wr-cell' + cls + '">' + pct + '%<span>' + d.w + '/' + d.t + '</span></td>';
+      }).join('');
+      return '<tr>\n<td class="map-wr-team">' + esc(teamTag(t)) + '</td>\n' + tds + '\n</tr>\n';
+    }).join('');
+    return '---\nog_url: https://' + 'open-league.online/index.php?page=maps\nactive: maps.html\n---\n' +
+      '<div class="panel">\n<div class="panel-head">Карты<div class="metric-tabs" style="margin:0"><a class="metric-tab is-active" ' + H('maps.html') + '>Все турниры</a></div></div>\n' +
+      '<div class="maps-grid">\n' + cards + '</div>\n</div>\n' +
+      '<div class="panel">\n<div class="panel-head">Винрейт команд по картам</div>\n<div class="map-table-wrap">\n' +
+      '<table class="map-wr-table"><thead><tr><th>Команда</th>\n' + ths + '</tr></thead><tbody>\n' + rows + '</tbody></table>\n</div>\n</div>\n';
+  }
+
+  function buildEventSharedPages(allEvents, treeItems) {
+    treeItems.push(
+      { path: 'data/events.json', mode: '100644', type: 'blob', content: JSON.stringify(allEvents, null, 1) + '\n' },
+      { path: 'src/pages/main/events.html', mode: '100644', type: 'blob', content: buildEventsListPage(allEvents) },
+      { path: 'src/pages/main/matches.html', mode: '100644', type: 'blob', content: buildMatchesListPage(allEvents) },
+      { path: 'src/pages/main/calendar.html', mode: '100644', type: 'blob', content: buildCalendarPage(allEvents, null) },
+      { path: 'src/pages/main/maps.html', mode: '100644', type: 'blob', content: buildMapsPage(allEvents) }
+    );
+    allEvents.forEach(function (ev) {
+      treeItems.push({ path: 'src/pages/calendar/calendar-tour-' + ev.id + '.html', mode: '100644', type: 'blob', content: buildCalendarPage(allEvents, ev.id) });
+    });
+  }
+
+  document.getElementById('evSaveAllBtn').addEventListener('click', async function () {
+    if (!curEv) return;
+    var c = getGhCreds();
+    if (!c.repo || !c.token) return setMsg(evMsgEl, 'err', 'Сначала настройте GitHub.');
+    var name = document.getElementById('evName').value.trim();
+    if (!name) return setMsg(evMsgEl, 'err', 'Укажите название турнира.');
+    var bannerFile = evBannerFile.files[0];
+    if (!curEv.id && !curEv.banner && !bannerFile) {
+      return setMsg(evMsgEl, 'err', 'Для нового турнира обязательно загрузите баннер / фотку!');
+    }
+
+    try {
+      setMsg(evMsgEl, 'wait', 'Сохраняю турнир, матчи и календарь…');
+      var snap = await loadSnapshot(c);
+      var allEvents = JSON.parse((await readBlobText(c, snap, 'data/events.json')) || '[]');
+      var maxEid = allEvents.reduce(function (m, x) { return Math.max(m, x.id || 0); }, snap.maxEid);
+      var maxMid = snap.maxMid;
+      allEvents.forEach(function (ae) {
+        (ae.matches || []).forEach(function (am) { maxMid = Math.max(maxMid, am.id || 0); });
+      });
+
+      var eid = curEv.id || (maxEid + 1), ts = Date.now(), treeItems = [];
+      var bannerPath = curEv.banner || '';
+      if (bannerFile) {
+        setMsg(evMsgEl, 'wait', 'Сжимаю и загружаю баннер турнира…');
+        var cb = await compressImage(bannerFile, 1280);
+        bannerPath = 'uploads/tournaments/event-' + eid + '-' + ts + '.' + cb.ext;
+        var bb = await gh(c.repo, c.token, '/git/blobs', { method: 'POST', body: { content: cb.b64, encoding: 'base64' } });
+        treeItems.push({ path: bannerPath, mode: '100644', type: 'blob', sha: bb.sha });
+      }
+
+      curEv.id = eid;
+      curEv.name = name;
+      curEv.status = evStatusSel.value;
+      curEv.prize = document.getElementById('evPrize').value.trim();
+      curEv.dateStart = document.getElementById('evDateStart').value.trim();
+      curEv.dateEnd = document.getElementById('evDateEnd').value.trim();
+      curEv.banner = bannerPath;
+      curEv.prizes = {
+        p1: document.getElementById('evP1').value.trim(),
+        p2: document.getElementById('evP2').value.trim(),
+        p3: document.getElementById('evP3').value.trim(),
+        mvp: document.getElementById('evPMvp').value.trim()
+      };
+      curEv.awards = {
+        win1: document.getElementById('evWin1').value ? parseInt(document.getElementById('evWin1').value, 10) : '',
+        win2: document.getElementById('evWin2').value ? parseInt(document.getElementById('evWin2').value, 10) : '',
+        win3: document.getElementById('evWin3').value ? parseInt(document.getElementById('evWin3').value, 10) : '',
+        mvp: document.getElementById('evMvp').value ? parseInt(document.getElementById('evMvp').value, 10) : ''
+      };
+
+      (curEv.matches || []).forEach(function (m) {
+        if (!m.id) m.id = ++maxMid;
+      });
+
+      var idx = allEvents.findIndex(function (x) { return x.id === eid; });
+      if (idx >= 0) allEvents[idx] = curEv; else allEvents.unshift(curEv);
+
+      deletedMatchIds.forEach(function (mid) {
+        treeItems.push({ path: 'src/pages/matches/match-' + mid + '.html', mode: '100644', type: 'blob', sha: null });
+      });
+
+      treeItems.push({ path: 'src/pages/events/event-' + eid + '.html', mode: '100644', type: 'blob', content: buildEventPage(curEv) });
+      (curEv.matches || []).forEach(function (m) {
+        treeItems.push({ path: 'src/pages/matches/match-' + m.id + '.html', mode: '100644', type: 'blob', content: buildMatchPage(m, curEv, allEvents) });
+      });
+      buildEventSharedPages(allEvents, treeItems);
+
+      setMsg(evMsgEl, 'wait', 'Отправляю коммит на GitHub…');
+      await commitTree(c, snap, treeItems, 'Save event: ' + curEv.name);
+      deletedMatchIds = [];
+      setMsg(evMsgEl, 'ok', 'Турнир <b>' + esc(curEv.name) + '</b> сохранён! Сайт обновится через 1–2 минуты.');
+      await syncSiteData();
+      var saved = state.events.find(function (x) { return x.id === eid; });
+      if (saved) openEventEditor(saved);
+    } catch (e) {
+      setMsg(evMsgEl, 'err', 'Ошибка сохранения турнира: ' + esc(e.message));
+    }
+  });
+
+  async function deleteEvent(eid) {
+    if (!confirm('Удалить турнир #' + eid + ' и все его матчи с сайта?')) return;
+    var c = getGhCreds();
+    try {
+      setMsg(testEl, 'wait', 'Удаляю турнир #' + eid + '…');
+      var snap = await loadSnapshot(c);
+      var allEvents = JSON.parse((await readBlobText(c, snap, 'data/events.json')) || '[]');
+      var target = allEvents.find(function (x) { return x.id === eid; });
+      var rest = allEvents.filter(function (x) { return x.id !== eid; });
+      var treeItems = [
+        { path: 'src/pages/events/event-' + eid + '.html', mode: '100644', type: 'blob', sha: null },
+        { path: 'src/pages/calendar/calendar-tour-' + eid + '.html', mode: '100644', type: 'blob', sha: null }
+      ];
+      if (target && target.matches) {
+        target.matches.forEach(function (m) {
+          treeItems.push({ path: 'src/pages/matches/match-' + m.id + '.html', mode: '100644', type: 'blob', sha: null });
+        });
+      }
+      buildEventSharedPages(rest, treeItems);
+      await commitTree(c, snap, treeItems, 'Delete event #' + eid);
+      if (curEv && curEv.id === eid) {
+        document.getElementById('evEditorWrap').style.display = 'none';
+        curEv = null;
+      }
+      setMsg(testEl, 'ok', 'Турнир удалён.');
+      await syncSiteData();
+    } catch (e) {
+      setMsg(testEl, 'err', 'Ошибка удаления турнира: ' + esc(e.message));
+    }
+  }
+
+  loadGh();
+  if (cleanRepo(repoEl.value) && cleanToken(tokenEl.value)) syncSiteData();
+})();
+</script>
