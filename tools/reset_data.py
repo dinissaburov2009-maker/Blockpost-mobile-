@@ -155,6 +155,7 @@ def reset_main_pages():
                '<div class="panel">\n<div class="panel-head">Records</div>\n</div>\n'
                '<div class="records-grid">\n' + records + "</div>\n")
 
+    fix_compare()
     reset_players_list()
     reset_maps()
     reset_teams_list()
@@ -197,6 +198,8 @@ def reset_maps():
     for label, value in (("Игр", "0"), ("Банов", "0"), ("Раундов в среднем", "0.0"), ("Побед A / B", "0 / 0")):
         t = re.sub(r'(<div class="map-stats-row"><span>%s</span><b[^>]*>)[^<]*(</b>)' % re.escape(label),
                    lambda mm, v=value: mm.group(1) + v + mm.group(2), t)
+    # таблица «Винрейт команд по картам»: все клетки пустые
+    t = re.sub(r'<td class="map-wr-cell[^"]*">[^<]*<span>[^<]*</span></td>', '<td class="map-wr-empty">—</td>', t)
     write(path, t)
 
 
@@ -204,6 +207,88 @@ def reset_teams_list():
     path = os.path.join(PAGES, "main", "teams.html")
     t = read(path)
     t = re.sub(r"(\d+)(\s*<span style=\"font-size: 11px[^>]*>pts)", r"0\2", t)
+    write(path, t)
+
+
+
+# ---------- сравнение игроков ----------
+COMPARE_JS = """
+<div id="cmpResult"></div>
+<script>
+(function () {
+  var form = document.getElementById('cmpForm');
+  var out = document.getElementById('cmpResult');
+  var selA = form.querySelector('select[name=a]');
+  var selB = form.querySelector('select[name=b]');
+  var LOWER_IS_BETTER = ['Смертей/матч'];
+
+  function load(id) {
+    return fetch('player-' + id + '.html').then(function (r) {
+      if (!r.ok) throw new Error('нет страницы игрока ' + id);
+      return r.text();
+    }).then(function (txt) {
+      var d = new DOMParser().parseFromString(txt, 'text/html');
+      var team = d.querySelector('.pp-team span');
+      var stats = [];
+      d.querySelectorAll('.pp-stats .pp-stat').forEach(function (s) {
+        stats.push({ label: s.querySelector('span').textContent.trim(), val: s.querySelector('b').textContent.trim() });
+      });
+      return { id: id, nick: d.querySelector('.pp-name').textContent.trim(),
+               team: team ? team.textContent.trim() : '', stats: stats };
+    });
+  }
+  function num(v) { return parseFloat(String(v).replace('%', '').replace(',', '.')) || 0; }
+  function link(id) { return 'player-' + id + '.html'; }
+  function esc(s) { var e = document.createElement('div'); e.textContent = s; return e.innerHTML; }
+
+  function render(a, b) {
+    var rows = a.stats.map(function (sa, i) {
+      var sb = b.stats[i] || { val: '—' };
+      var x = num(sa.val), y = num(sb.val), low = LOWER_IS_BETTER.indexOf(sa.label) >= 0;
+      var aBetter = x !== y && (low ? x < y : x > y), bBetter = x !== y && (low ? y < x : y > x);
+      return '<div class="cmp-row"><div class="cmp-val' + (aBetter ? ' is-better' : '') + '">' + esc(sa.val) + '</div>' +
+             '<div class="cmp-label">' + esc(sa.label) + '</div>' +
+             '<div class="cmp-val is-right' + (bBetter ? ' is-better' : '') + '">' + esc(sb.val) + '</div></div>';
+    }).join('');
+    out.innerHTML = '<div class="panel"><div class="cmp-head">' +
+      '<a class="cmp-side" href="' + link(a.id) + '"><span class="cmp-nick">' + esc(a.nick) + '</span><span class="cmp-team">' + esc(a.team) + '</span></a>' +
+      '<span class="cmp-mid">VS</span>' +
+      '<a class="cmp-side is-right" href="' + link(b.id) + '"><span class="cmp-nick">' + esc(b.nick) + '</span><span class="cmp-team">' + esc(b.team) + '</span></a>' +
+      '</div><div class="cmp-rows">' + rows + '</div></div>';
+  }
+  function msg(t) { out.innerHTML = '<div class="panel"><div class="ev-empty">' + t + '</div></div>'; }
+
+  function run() {
+    var a = selA.value, b = selB.value;
+    history.replaceState(null, '', a || b ? '?a=' + a + '&b=' + b : location.pathname);
+    if (!a || !b) { out.innerHTML = ''; return; }
+    if (a === b) { msg('Выберите двух разных игроков'); return; }
+    msg('Загрузка…');
+    Promise.all([load(a), load(b)]).then(function (r) { render(r[0], r[1]); })
+      .catch(function () { msg('У одного из игроков нет страницы профиля — сравнить нельзя'); });
+  }
+  form.addEventListener('submit', function (e) { e.preventDefault(); run(); });
+  selA.addEventListener('change', run);
+  selB.addEventListener('change', run);
+  var q = new URLSearchParams(location.search);
+  if (q.get('a')) selA.value = q.get('a');
+  if (q.get('b')) selB.value = q.get('b');
+  if (selA.value && selB.value) run();
+})();
+</script>
+"""
+
+
+def fix_compare():
+    path = os.path.join(PAGES, "main", "compare.html")
+    t = read(path)
+    if "cmpResult" in t:
+        return
+    t = re.sub(r'<form action="index\.php" class="cmp-form" method="get">\n', '<form class="cmp-form" id="cmpForm">\n', t)
+    t = t.replace('<input name="page" type="hidden" value="compare"/>\n', "")
+    end = t.rindex("</form>")
+    end = block_end(t, t.rindex('<div class="panel">', 0, end))
+    t = t[:end] + "\n" + COMPARE_JS + t[end:]
     write(path, t)
 
 
