@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g transform="translate(0 0) scale(1)">
+<path d="M32 4 56 18 32 32 8 18Z" fill="#f87171"/>
+<path d="M8 18 32 32V60L8 46Z" fill="#dc2626"/>
+<path d="M32 32 56 18V46L32 60Z" fill="#8f1414"/>
+<g transform="matrix(24 14 0 28 8 18)" fill="none" stroke="#fff" stroke-width=".055" stroke-linecap="square">
+<circle cx=".5" cy=".5" r=".25"/><path d="M.5 .12V.34M.5 .66V.88M.12 .5H.34M.66 .5H.88"/></g>
+<circle r=".9" fill="#fff" transform="translate(20 39)"/>
+</g></svg>

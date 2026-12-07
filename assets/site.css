@@ -1201,3 +1201,8 @@ a[title] { cursor: pointer; }
 .sico.is-yt:hover { background: rgba(255,0,51,.14); border-color: rgba(255,0,51,.5); box-shadow: 0 6px 16px rgba(255,0,51,.22); }
 .sico.is-faceit:hover { background: rgba(255,85,0,.14); border-color: rgba(255,85,0,.5); box-shadow: 0 6px 16px rgba(255,85,0,.22); }
 
+
+/* BlockpostGG brand */
+.site-header { border-bottom: 2px solid var(--red); }
+.logo img { transition: filter .15s ease, transform .15s ease; }
+.logo:hover img { filter: brightness(1.15); transform: translateY(-1px); }
