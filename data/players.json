@@ -771,12 +771,15 @@
   "id": 295,
   "nick": "Xbrocky",
   "flag": "kz",
-  "role": "Rifler",
+  "role": "Entry Fragger",
   "cap": true,
-  "subroles": [],
+  "subroles": [
+   "Плеймейкер",
+   "Второй AWP"
+  ],
   "teamId": 18,
   "tag": "HCLN",
-  "avatar": "",
+  "avatar": "uploads/players/p-295-1796735186773.jpg",
   "status": "main"
  },
  {
