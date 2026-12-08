@@ -36,24 +36,3 @@ Events
 <div class="ev-empty" id="evEmpty" style="display:none">В этой категории турниров нет</div>
 </div>
 </div>
-<script>
-(function () {
-  var tabs = document.querySelectorAll(".ev-tab");
-  var cards = document.querySelectorAll("#evGrid .ev-card");
-  var empty = document.getElementById("evEmpty");
-  tabs.forEach(function (tab) {
-    tab.addEventListener("click", function () {
-      var filter = tab.getAttribute("data-filter");
-      tabs.forEach(function (t) { t.classList.remove("active"); });
-      tab.classList.add("active");
-      var visible = 0;
-      cards.forEach(function (card) {
-        var show = filter === "all" || card.getAttribute("data-status") === filter;
-        card.style.display = show ? "" : "none";
-        if (show) visible++;
-      });
-      if (empty) empty.style.display = visible ? "none" : "block";
-    });
-  });
-})();
-</script>
