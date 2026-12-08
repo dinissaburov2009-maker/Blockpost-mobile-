@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Сборка сайта: src/ + data/ + assets/ + uploads/  ->  dist/
+"""Сборка сайта Blockpost mobile HLTV: src/ + data/ + assets/ + uploads/  ->  dist/
 
 Запускается из корня репозитория:  python tools/build.py
 Страница = layout/head.html + layout/top.html + [содержимое страницы] + layout/bottom.html
@@ -16,10 +16,13 @@ SRC, DATA, OUT = "src", "data", "dist"
 NAV_LINE = '<a class="{cls}" href="{href}">{label}</a>\n'
 RANK_HEAD = ('<div class="panel">\n<div class="panel-head">Team Ranking '
              '<a href="teams.html">Все →</a></div>\n<div>\n')
-RANK_ROW = ('<a class="side-rank-row" href="team-{id}.html">\n<span class="side-rank-num">#{n}</span>\n'
-            '<img class="flag" src="{flag}" style="width:16px;height:12px;vertical-align:middle;'
-            'border-radius:2px;"/> <img src="{logo}" style="width:24px;height:24px;object-fit:contain;'
-            'vertical-align:middle;border-radius:3px"/> <span class="side-rank-name">{name}</span>\n</a>\n')
+RANK_ROW = ('<a class="side-rank-row" href="team-{id}.html">\n<span class="side-rank-num">#{n}</span>\n{delta}\n'
+            '{flag} {logo} <span class="side-rank-name">{name}</span>\n'
+            '<span class="side-rank-pts">{pts} pts</span>\n</a>\n')
+RANK_FLAG = ('<img class="flag" src="{src}" style="width:16px;height:12px;vertical-align:middle;'
+             'border-radius:2px;"/>')
+RANK_LOGO = ('<img src="{src}" style="width:24px;height:24px;object-fit:contain;'
+             'vertical-align:middle;border-radius:3px"/>')
 RANK_FOOT = '</div>\n</div>\n'
 TR_HEAD = '<div class="panel">\n<div class="panel-head">Transfers</div>\n'
 TR_ITEM = ('<a class="transfer-item" href="player-{pid}.html">\n<div class="transfer-top">\n'
@@ -69,11 +72,51 @@ def render_nav(items, active):
     return '<nav class="site-nav">\n' + body + "</nav>"
 
 
+def to_int(value, default=0):
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
+def rank_delta(team, place):
+    """Нет поля prev_rank (старый ranking.json) -> «—»; prev_rank = 0 или null -> NEW."""
+    cls, text = "same", "—"
+    if "prev_rank" in team:
+        prev = to_int(team["prev_rank"])
+        if prev <= 0:
+            cls, text = "new", "NEW"
+        elif prev > place:
+            cls, text = "up", "▲ +%d" % (prev - place)
+        elif prev < place:
+            cls, text = "down", "▼ -%d" % (place - prev)
+    return '<span class="side-rank-delta %s">%s</span>' % (cls, text)
+
+
 def render_ranking(teams):
-    rows = "".join(RANK_ROW.format(id=t["id"], n=n, flag=flag_src(t["flag"]), logo=t["logo"],
-                                   name=html.escape(t["name"], quote=False))
-                   for n, t in enumerate(teams, 1))
+    rows = "".join(RANK_ROW.format(
+        id=t["id"], n=n, delta=rank_delta(t, n),
+        flag=RANK_FLAG.format(src=flag_src(t["flag"])) if t.get("flag") else "",
+        logo=RANK_LOGO.format(src=t["logo"]) if t.get("logo") else "",
+        name=html.escape(t["name"], quote=False), pts=to_int(t.get("pts")))
+        for n, t in enumerate(teams, 1))
     return RANK_HEAD + rows + RANK_FOOT
+
+
+def load_players_json():
+    """data/players.json для {{players_json}}. Нет файла или он битый -> []."""
+    path = os.path.join(DATA, "players.json")
+    players = []
+    if os.path.exists(path):
+        try:
+            players = json.loads(read(path).lstrip("\ufeff"))
+        except ValueError as e:
+            print("ВНИМАНИЕ: %s не читается (%s), подставлен []" % (path, e))
+    if not isinstance(players, list):
+        print("ВНИМАНИЕ: в %s должен быть список, подставлен []" % path)
+        players = []
+    # "<" экранируется, чтобы ник вида </script> не сломал страницу
+    return json.dumps(players, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
 def _slot(s, icons):
@@ -109,12 +152,14 @@ def assemble(meta, main, layout, shared):
     top = layout["top"].replace("{{nav}}", render_nav(shared["nav"], meta.get("active", "")))
     bottom = (layout["bottom"].replace("{{ranking}}", shared["ranking"])
               .replace("{{transfers}}", shared["transfers"]))
+    main = main.replace("{{players_json}}", shared["players_json"])
     return localize_flags(head + top + main + bottom)
 
 
 def load_shared():
     return {
         "nav": load_json("site.json")["nav"],
+        "players_json": load_players_json(),
         "ranking": render_ranking(load_json("ranking.json")),
         "transfers": render_transfers(load_json("transfers.json"), load_json("transfer_icons.json")),
     }
