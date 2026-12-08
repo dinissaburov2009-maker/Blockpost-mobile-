@@ -689,7 +689,7 @@
       '<div class="prof-name">' + esc(team.name) + ' ' + flagImg(team.flag) + '</div>\n' + sub + '\n' +
       (team.formHtml || '<div class="team-form"><span class="team-form-cap">Форма</span></div>') + '\n' +
       (team.awardsHtml || '') +
-      '<div style="padding:0 18px 16px">' + views + '<div class="share-bar"><span class="share-cap">Поделиться</span>' +
+      '<div style="margin-top:12px;padding:0">' + views + '<div class="share-bar"><span class="share-cap">Поделиться</span>' +
       '<button class="share-btn is-copy" data-url="team-' + team.id + '.html" onclick="olCopyShare(this)" type="button"><span>Копировать ссылку</span></button></div></div>\n' +
       '</div>\n</div>\n' +
       '<div class="panel">\n<div class="panel-head">Main Roster</div>\n<div class="roster-grid">\n' + pcards + '</div>\n</div>\n' +
@@ -3721,6 +3721,15 @@
     var vetoHtml = '';
     var bans = (m.veto && m.veto.bans) || [], picks = (m.veto && m.veto.picks) || [];
     if (bans.length || picks.length) {
+      function ruPlural(n, one, few, many) {
+        var a = Math.abs(n) % 100, b = a % 10;
+        if (a > 10 && a < 20) return many;
+        if (b === 1) return one;
+        if (b >= 2 && b <= 4) return few;
+        return many;
+      }
+      /* карты после вето: пики/десайдер, а если их нет в вето (BO1 с авто-картой) — реально сыгранные */
+      var vetoMaps = Math.max(picks.length, (m.maps || []).length);
       function vCard(v, kind) {
         var isAuto = v.side === 'AUTO';
         var vt = v.side === 'A' ? tA : (v.side === 'B' ? tB : null);
@@ -3733,7 +3742,7 @@
           '<div class="vcard-thumb"><img alt="" loading="lazy" ' + S(mapImgOf(v.map)) + '/></div>\n' +
           '<div class="vcard-name">' + esc(v.map) + '</div>\n</div>\n';
       }
-      vetoHtml = '<div class="panel">\n<div class="panel-head">Veto <span style="font-size:11px;font-weight:600;text-transform:none;color:var(--dim)">' + bans.length + ' банов · ' + picks.length + ' карты</span></div>\n<div class="veto">\n' +
+      vetoHtml = '<div class="panel">\n<div class="panel-head">Veto <span style="font-size:11px;font-weight:600;text-transform:none;color:var(--dim)">' + bans.length + ' ' + ruPlural(bans.length, 'бан', 'бана', 'банов') + ' · ' + vetoMaps + ' ' + ruPlural(vetoMaps, 'карта', 'карты', 'карт') + '</span></div>\n<div class="veto">\n' +
         (bans.length ? '<div class="veto-label">Баны</div>\n<div class="veto-bans">\n' + bans.map(function (b) { return vCard(b, 'ban'); }).join('') + '</div>\n' : '') +
         (picks.length ? '<div class="veto-label veto-label--plays">Пики и десайдер</div>\n<div class="veto-plays">\n' + picks.map(function (p) { return vCard(p, p.type === 'decider' ? 'decider' : 'pick'); }).join('') + '</div>\n' : '') +
         '</div>\n</div>\n';
@@ -4280,7 +4289,7 @@
   }
   function statCells(list) {
     return '\n' + list.map(function (x, i) {
-      return '<div class="pp-stat"><b' + (i ? '' : ' class="is-green"') + '>' + x[1] + '</b><span>' + x[0] + '</span></div>\n';
+      return '<div class="pp-stat"><b' + (i === 0 && /rating/i.test(x[0]) && parseFloat(x[1]) >= 1.10 ? ' class="is-green"' : '') + '>' + x[1] + '</b><span>' + x[0] + '</span></div>\n';
     }).join('');
   }
   function evPlayerStatsHtml(st) {

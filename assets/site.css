@@ -82,7 +82,7 @@ tbody tr:last-child td { border-bottom: none; }
 .ev-tab span { opacity: 0.6; margin-left: 4px; }
 .ev-tab:hover { color: #fff; border-color: var(--border-hi); }
 .ev-tab.active { background: var(--red); border-color: var(--red); color: #fff; }
-.ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
 .ev-card { display: flex; flex-direction: column; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; text-decoration: none; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s; }
 .ev-card:hover { border-color: var(--red-hi); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.45); }
 .ev-thumb { position: relative; height: 120px; background: linear-gradient(135deg, #1b2436 0%, #0b0d10 100%); overflow: hidden; }
@@ -161,9 +161,9 @@ tbody tr:last-child td { border-bottom: none; }
 .side-rank-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; color: #fff; line-height: 1.3; overflow-wrap: anywhere; }
 
 /* Трансферы в сайдбаре */
-.transfer-item { display: block; padding: 10px 14px; border-bottom: 1px solid var(--border); text-decoration: none; transition: background 0.15s; }
-.transfer-item:last-child { border-bottom: none; }
-.transfer-item:hover { background: rgba(255,255,255,0.04); }
+.transfer-item, .transfer-row { display: block; padding: 10px 14px; border-bottom: 1px solid var(--border); text-decoration: none; transition: background 0.15s; }
+.transfer-item:last-child, .transfer-row:last-child { border-bottom: none; }
+.transfer-item:hover, .transfer-row:hover { background: rgba(255,255,255,0.04); }
 .transfer-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .transfer-nick { font-size: 13px; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .transfer-date { flex-shrink: 0; font-size: 10px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -180,7 +180,7 @@ tbody tr:last-child td { border-bottom: none; }
 /* =========================================
    ТУРНИР: ГРУППОВОЙ ЭТАП
    ========================================= */
-.gs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.gs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
 .gs-row { display: flex; align-items: center; gap: 9px; padding: 11px 14px; border-bottom: 1px solid var(--border); text-decoration: none; transition: background 0.15s; }
 .gs-row:last-child { border-bottom: none; }
 .gs-row:hover { background: rgba(255,255,255,0.04); }
@@ -194,7 +194,7 @@ tbody tr:last-child td { border-bottom: none; }
 /* =========================================
    ТУРНИР: ТОПЫ ИГРОКОВ
    ========================================= */
-.tt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.tt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; }
 .tt-card { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
 .tt-head { padding: 9px 12px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--dim); border-bottom: 1px solid var(--border); background: var(--surface-2); }
 .tt-row { display: flex; align-items: center; gap: 7px; padding: 7px 12px; border-bottom: 1px solid rgba(255,255,255,0.03); text-decoration: none; transition: background 0.15s; }
@@ -913,7 +913,7 @@ a[title] { cursor: pointer; }
 
 
 /* Страница карт */
-.maps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; padding: 16px; }
+.maps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; padding: 16px; }
 .map-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; transition: transform .15s, border-color .15s; }
 .map-card:hover { transform: translateY(-2px); border-color: rgba(220,38,38,.45); }
 .map-card-img { height: 110px; background-size: cover; background-position: center; position: relative; display: flex; align-items: flex-end; }
@@ -942,7 +942,7 @@ a[title] { cursor: pointer; }
 
 
 /* Records */
-.records-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; margin-top: 14px; }
+.records-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 14px; margin-top: 14px; }
 .record-list { display: flex; flex-direction: column; }
 .record-row { display: grid; grid-template-columns: 24px 1fr auto auto; gap: 10px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--border); }
 .record-row:last-child { border-bottom: none; }
@@ -1029,7 +1029,7 @@ a[title] { cursor: pointer; }
 
 
 /* Карточки игроков в составе */
-.roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; padding: 18px; }
+.roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; padding: 18px; }
 .pcard { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 4px; background: linear-gradient(160deg, rgba(255,255,255,.045), rgba(255,255,255,.01)); border: 1px solid var(--border); text-decoration: none; overflow: hidden; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
 .pcard:hover { transform: translateY(-3px); border-color: rgba(220,38,38,.55); box-shadow: 0 12px 28px rgba(0,0,0,.45); }
 .pcard-line { position: absolute; inset: 0 0 auto 0; height: 2px; background: linear-gradient(90deg, var(--red), #f97316 60%, transparent); opacity: .9; }
@@ -1049,7 +1049,7 @@ a[title] { cursor: pointer; }
 
 
 /* Запас — компактные карточки */
-.bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; padding: 16px; }
+.bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 10px; padding: 16px; }
 .bcard { position: relative; display: grid; grid-template-columns: 42px 1fr auto auto auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 4px; background: rgba(255,255,255,.025); border: 1px solid var(--border); text-decoration: none; overflow: hidden; transition: transform .14s ease, border-color .14s ease, background .14s ease; }
 .bcard:hover { transform: translateX(2px); border-color: rgba(234,179,8,.5); background: rgba(234,179,8,.05); }
 .bcard-line { position: absolute; inset: 0 auto 0 0; width: 2px; background: linear-gradient(180deg, #fbbf24, #b45309); opacity: .85; }
@@ -1068,7 +1068,7 @@ a[title] { cursor: pointer; }
 
 
 /* Карты матча */
-.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; padding: 16px; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; padding: 16px; }
 .mcard { display: flex; flex-direction: column; border-radius: 4px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--border); transition: transform .15s, border-color .15s; }
 .mcard:hover { transform: translateY(-2px); border-color: rgba(220,38,38,.45); }
 .mcard-thumb { position: relative; height: 96px; background-size: cover; background-position: center; display: flex; align-items: flex-start; justify-content: flex-end; }
@@ -1253,7 +1253,7 @@ a.sw-pair:hover { border-color: var(--red-hi); transform: translateY(-1px); }
 .sw-pair--tbd .sw-pair-row b { color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: .4px; }
 
 /* ---- Корзины Швейцарки (3-0, 3-1, 3-2, Выбыли) ---- */
-.sw-buckets { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; padding: 14px; }
+.sw-buckets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; padding: 14px; }
 .sw-bucket { background: var(--surface-2); border: 1px solid var(--border); border-top: 3px solid var(--border-hi); border-radius: 4px; padding: 10px 12px; }
 .sw-bucket-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--text-white); margin-bottom: 8px; }
 .sw-bucket-head span { color: var(--dim); font-weight: 700; }
@@ -1436,8 +1436,8 @@ tbody tr.is-leader{box-shadow:inset 3px 0 0 var(--gold)}
 .side-rank-delta{min-width:30px}
 .side-rank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .side-rank-pts{color:var(--text-white);opacity:.75}
-.transfer-item{transition:background .15s}
-.transfer-item:hover{background:var(--surface-3)}
+.transfer-item,.transfer-row{transition:background .15s}
+.transfer-item:hover,.transfer-row:hover{background:var(--surface-3)}
 
 /* матчи и турниры */
 .match-card-new,.ev-card,.tt-card,.lb-card,.po-match{border-color:var(--border);transition:border-color .15s,transform .15s}
@@ -1772,3 +1772,82 @@ details.pp-detail>summary.panel-head:hover::after{color:var(--red-hi)}
   .hltv-player-role { grid-area: role; justify-content: flex-start; padding: 2px 0 0; }
   .hltv-player-rating { grid-area: rating; align-items: flex-end; padding: 0; }
 }
+
+/* ===== Шапка и навигация (фикс: nav-обёртка, единая прокручиваемая строка) ===== */
+.header-user:empty { display: none; }
+.header-inner { min-width: 0; }
+.site-nav { display: flex; flex-wrap: nowrap; align-items: center; gap: 18px; min-width: 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.site-nav::-webkit-scrollbar { display: none; }
+.site-nav a { flex: 0 0 auto; white-space: nowrap; }
+@media (min-width: 861px) {
+  .site-nav { flex: 1 1 auto; justify-content: center; }
+}
+@media (max-width: 860px) {
+  .header-inner { height: auto; flex-wrap: wrap; padding: 10px 14px 0; gap: 6px 10px; }
+  .site-nav { order: 3; flex: 1 0 100%; width: 100%; gap: 18px; padding: 0 0 4px; justify-content: flex-start; }
+  .site-nav a, .site-nav a.active { padding: 10px 2px 9px; font-size: 12px; }
+  .site-nav a::after { bottom: 0; }
+  .site-nav a.gs-out { display: inline-block; }
+}
+
+/* ===== Records / сетки / заголовки панелей / Calendar: адаптив без обрезания ===== */
+.records-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.record-panel, .record-list { min-width: 0; }
+.record-row > * { min-width: 0; }
+.record-player { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.record-meta { overflow: hidden; text-overflow: ellipsis; }
+.record-val { white-space: nowrap; }
+
+.panel-head { flex-wrap: wrap; gap: 8px 12px; }
+.panel-head .metric-tabs { margin: 0; min-width: 0; }
+
+.cal-teams { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-stage, .cal-tour { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 768px) {
+  .records-grid, .maps-grid, .gs-grid, .ev-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .panel-head > .metric-tabs { flex: 1 0 100%; }
+}
+@media (max-width: 520px) {
+  .record-row { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "pos player val" "pos meta val"; gap: 2px 10px; padding: 9px 12px; }
+  .record-pos { grid-area: pos; align-self: center; }
+  .record-player { grid-area: player; }
+  .record-meta { grid-area: meta; }
+  .record-val { grid-area: val; align-self: center; min-width: 0; }
+}
+@media (max-width: 680px) {
+  .cal-row { grid-template-columns: 48px auto minmax(0, 1fr); gap: 3px 10px; padding: 10px 12px; }
+  .cal-time { grid-column: 1; grid-row: 1; }
+  .cal-teams { grid-column: 2 / -1; grid-row: 1; }
+  .cal-stage { grid-column: 2; grid-row: 2; }
+  .cal-tour { grid-column: 3; grid-row: 2; }
+  .cal-stage, .cal-tour { font-size: 10px; color: var(--dim); }
+}
+
+/* ===== Страница матча: шапка, Scoreboard на мобильных ===== */
+.mh-bg { opacity: .42; }
+.mh-shade { background: linear-gradient(180deg, rgba(10,12,16,.55) 0%, rgba(10,12,16,.92) 100%), radial-gradient(ellipse at center, rgba(0,0,0,.5) 0%, rgba(0,0,0,0) 72%); }
+.mh-shade--plain { background: linear-gradient(180deg, var(--surface-3) 0%, var(--surface) 100%); }
+.mh-name, .mh-result, .mh-format { text-shadow: 0 2px 12px rgba(0,0,0,.95), 0 0 2px rgba(0,0,0,.9); }
+
+@media (max-width: 860px) {
+  .stat-table-side .table-scroll th.l,
+  .stat-table-side .table-scroll td.l { background: var(--surface) !important; }
+  .stat-table-side .table-scroll thead th.l { background: #191d25 !important; }
+  .stat-table-side .table-scroll tbody tr:nth-child(even) td.l { background: #171b22 !important; }
+}
+@media (max-width: 640px) {
+  .stat-content { padding: 10px !important; }
+  .stat-table-side .table-scroll th.l,
+  .stat-table-side .table-scroll td.l { max-width: 92px; }
+  .stat-table-side th,
+  .stat-table-side td { padding: 8px 5px !important; font-size: 11px; }
+  /* «Поверхностная»: прячем A (5-я колонка) и KAST (12-я), чтобы Rating помещался */
+  [data-stats="simple"] .stat-table-side :is(th, td):nth-child(5),
+  [data-stats="simple"] .stat-table-side :is(th, td):nth-child(12) { display: none !important; }
+}
+
+/* ===== Профили: заглушка аватара игрока на всю рамку ===== */
+.pp-ava .player-avatar-empty { width: 100% !important; height: 100% !important; box-sizing: border-box; }
