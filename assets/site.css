@@ -731,6 +731,8 @@ a { transition: color .15s, border-color .15s, background .15s, box-shadow .15s;
 /* кнопки */
 .btn, button, .admin-btn, .panel a[href*="admin"] { border-radius: 2px !important; }
 button:hover, .btn:hover { box-shadow: 0 0 0 1px rgba(220,38,38,.5), 0 0 18px rgba(220,38,38,.25); }
+/* интерфейсные кнопки без красного свечения */
+.cmp-option:hover, .cmp-clear:hover, .stats-switch button:hover, .tab-btn:hover, .evn-tab:hover { box-shadow: none; }
 
 /* заголовки страниц */
 h1, h2, .ev-hero-title, .prof-name { letter-spacing: -0.4px; }
@@ -783,8 +785,8 @@ h1, h2, .ev-hero-title, .prof-name { letter-spacing: -0.4px; }
 .logo span, .logo b { color: #fff; }
 
 /* сайдбар */
-.side-rank-row { border-radius: var(--r-card); transition: background .15s, padding-left .15s; }
-.side-rank-row:hover { background: rgba(220,38,38,.10) !important; padding-left: 4px; }
+.side-rank-row { border-radius: var(--r-card); transition: background .15s; }
+.side-rank-row:hover { background: rgba(220,38,38,.10) !important; }
 .side-rank-num { color: var(--dim); font-weight: 800; font-variant-numeric: tabular-nums; }
 
 /* футер */
@@ -980,7 +982,7 @@ a[title] { cursor: pointer; }
 
 
 /* Сравнение игроков */
-.cmp-form { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cmp-form { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
 .cmp-select { padding: 10px 12px; border-radius: 3px; border: 1px solid var(--border-hi); background: #101218; color: #fff; font-size: 13px; min-width: 220px; }
 .cmp-vs { font-size: 11px; font-weight: 800; color: var(--dim); letter-spacing: 1px; }
 .cmp-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; padding: 20px; border-bottom: 1px solid var(--border); background: linear-gradient(90deg, rgba(220,38,38,.10), transparent 45%, rgba(56,189,248,.08)); }
@@ -1034,7 +1036,7 @@ a[title] { cursor: pointer; }
 .pcard-top { display: flex; align-items: flex-start; justify-content: space-between; }
 .pcard-avatar { width: 56px; height: 56px; border-radius: 4px; object-fit: cover; border: 1px solid rgba(255,255,255,.12); }
 .pcard-avatar--empty { display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #7c3aed, #1f2937); letter-spacing: .5px; }
-.pcard-role { font-size: 9px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); background: rgba(255,255,255,.05); border: 1px solid var(--border); padding: 3px 7px; border-radius: 2px; }
+.pcard-role { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; background: transparent; border: 0; padding: 0; border-radius: 0; text-transform: none; letter-spacing: 0; color: var(--dim); }
 .pcard-name { font-size: 15px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pcard-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.06); }
 .pcard-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; }
@@ -1080,15 +1082,11 @@ a[title] { cursor: pointer; }
 .mcard-nums { font-size: 15px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
 
 
-/* Бейджи ролей в стиле HLTV: иконки на цветных плитках */
-.role-badge { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 4px; color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.55); }
-.role-badge svg { width: 13px; height: 13px; display: block; }
-.role-badge--sm { width: 16px; height: 16px; border-radius: 3px; }
-.role-badge--sm svg { width: 10px; height: 10px; }
-.role-badge.is-sniper { background: #3f9e46; }
-.role-badge.is-captain { background: #1f6fd0; }
-.role-badge.is-support { background: #5b6472; }
-.role-badge.is-rifler { background: #3a4150; }
+/* Бейджи ролей: старые классы is-* сохранены для совместимости и переведены на цвета редизайна v2 (размеры и фон задаются в блоке «редизайн v2») */
+.role-badge.is-sniper { --rc: #22c55e; }
+.role-badge.is-captain { --rc: #60a5fa; }
+.role-badge.is-support { --rc: #8ea3c0; }
+.role-badge.is-rifler { --rc: #a8b0bc; }
 .prof-avatar { position: relative; }
 .prof-avatar .role-badge { position: absolute; top: 6px; left: 6px; }
 .pcard-avwrap { position: relative; display: inline-flex; }
@@ -1411,12 +1409,20 @@ tbody tr.is-leader{box-shadow:inset 3px 0 0 var(--gold)}
 .stats-switch{display:inline-flex;gap:2px;padding:3px;background:var(--bg);border:1px solid var(--border);border-radius:6px}
 .stats-switch button{border:0;background:none;color:var(--dim);font:700 12px Inter,sans-serif;padding:6px 12px;border-radius:4px;cursor:pointer}
 .stats-switch button.active{background:var(--red);color:#fff}
+.stats-switch button:hover{color:#fff;box-shadow:none}
+.stats-switch button.active:hover{color:#fff}
+.stats-switch-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--border)}
+.panel>.stats-switch{display:flex;width:max-content;max-width:calc(100% - 32px);margin:10px 16px}
+.panel-head .stats-switch{margin-left:auto;text-transform:none;letter-spacing:0}
+.panel-head .stats-switch button{font-size:11px;padding:4px 10px}
 [data-stats="simple"] .col-full{display:none!important}
 [data-stats="full"] .col-simple{display:none!important}
 
 /* роли, капитан, подроли */
-.role-badge{--rc:#94a3b8;display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:700;color:var(--rc);border:1px solid var(--rc);background:rgba(255,255,255,.04);white-space:nowrap}
-.role-badge svg{width:13px;height:13px;flex-shrink:0}
+.role-badge{--rc:#94a3b8;display:inline-flex;align-items:center;justify-content:flex-start;gap:5px;width:auto;height:auto;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:700;line-height:1.2;color:var(--rc);border:1px solid var(--rc);background:rgba(255,255,255,.04);box-shadow:none;white-space:nowrap}
+.role-badge svg{width:13px;height:13px;display:block;flex-shrink:0}
+.role-badge--sm{gap:4px;padding:2px 6px;font-size:10px}
+.role-badge--sm svg{width:10px;height:10px}
 .role-entry{--rc:#fb6a3c}.role-awp{--rc:#22c55e}.role-lurker{--rc:#a78bfa}.role-support{--rc:#8ea3c0}
 .role-igl{--rc:#60a5fa}.role-hybrid{--rc:#2dd4bf}.role-rifler{--rc:#a8b0bc}
 .cap-crown{display:inline-flex;color:var(--gold);vertical-align:middle}
@@ -1446,6 +1452,12 @@ tbody tr.is-leader{box-shadow:inset 3px 0 0 var(--gold)}
 .pcard,.bcard{border-color:var(--border);transition:border-color .15s,transform .15s}
 .pcard:hover,.bcard:hover{border-color:var(--border-hi);transform:translateY(-2px)}
 .hl-bar i{border-radius:inherit}
+details.pp-detail>summary.panel-head{cursor:pointer;list-style:none;-webkit-user-select:none;user-select:none}
+details.pp-detail>summary.panel-head::-webkit-details-marker{display:none}
+details.pp-detail>summary.panel-head::marker{content:''}
+details.pp-detail>summary.panel-head::after{content:'▸';margin-left:auto;padding-left:12px;font-size:14px;line-height:1;color:var(--dim);transition:color .15s}
+details.pp-detail[open]>summary.panel-head::after{content:'▾'}
+details.pp-detail>summary.panel-head:hover::after{color:var(--red-hi)}
 
 /* рейтинг команд (teams.html) */
 .rk-row{display:grid;grid-template-columns:44px 44px 1fr 90px 70px 150px;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border)}
@@ -1464,18 +1476,20 @@ tbody tr.is-leader{box-shadow:inset 3px 0 0 var(--gold)}
 .cmp-results{position:absolute;z-index:20;left:0;right:0;max-height:280px;overflow-y:auto;background:var(--surface-2);border:1px solid var(--border-hi);border-radius:6px}
 .cmp-results:empty{display:none}
 .cmp-option{display:flex;align-items:center;gap:8px;padding:9px 11px;cursor:pointer}
-.cmp-option:hover,.cmp-option.active{background:var(--surface-3)}
+.cmp-option:hover,.cmp-option.active,.cmp-option.is-active{background:var(--surface-3)}
 .cmp-card{position:relative;margin-top:10px;padding:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;text-align:center}
-.cmp-avatar{width:64px;height:64px;object-fit:cover;border-radius:50%}
+.cmp-avatar{width:34px;height:34px;object-fit:cover;border-radius:4px;flex-shrink:0}
+.cmp-avatar.is-big{width:64px;height:64px;border-radius:50%}
 .cmp-clear{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--dim);font-size:18px;cursor:pointer}
 .cmp-swap{border:1px solid var(--border-hi);background:var(--surface-2);color:var(--text-white);border-radius:6px;padding:10px 12px;cursor:pointer}
-.cmp-metric{display:grid;grid-template-columns:60px 1fr 90px 1fr 60px;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
-.cmp-label{text-align:center;font-size:11px;color:var(--dim)}
+.cmp-metric{display:grid;grid-template-columns:64px 1fr 116px 1fr 64px;align-items:center;gap:8px;padding:8px 0;border-top:0;border-bottom:1px solid var(--border)}
+.cmp-metric:last-child{border-bottom:0}
+.cmp-label{text-align:center;font-size:11px;color:var(--dim);line-height:1.25;overflow-wrap:anywhere}
 .cmp-bar{display:flex;height:7px;background:var(--surface-3);border-radius:4px;overflow:hidden}
 .cmp-bar.left{justify-content:flex-end}
-.cmp-bar i{background:var(--red)}
+.cmp-bar i{display:block;height:100%;border-radius:4px;background:var(--red)}
 .cmp-metric .win{color:var(--green);font-weight:800}
-.cmp-bar i.win{background:var(--green)}
+.cmp-bar.win i,.cmp-bar i.win{background:var(--green)}
 
 /* телефоны */
 @media (max-width:860px){
@@ -1488,7 +1502,13 @@ tbody tr.is-leader{box-shadow:inset 3px 0 0 var(--gold)}
 @media (max-width:560px){
   .cmp-slots{grid-template-columns:1fr}
   .cmp-swap{justify-self:center}
-  .cmp-metric{grid-template-columns:48px 1fr 70px 1fr 48px;gap:5px}
+  .cmp-form{grid-template-columns:1fr;justify-items:center}
+  .cmp-metric{grid-template-columns:52px 1fr 1fr 52px;grid-template-areas:"lab lab lab lab" "va ba bb vb";gap:4px 6px}
+  .cmp-metric>:nth-child(1){grid-area:va}
+  .cmp-metric>:nth-child(2){grid-area:ba}
+  .cmp-metric>:nth-child(3){grid-area:lab}
+  .cmp-metric>:nth-child(4){grid-area:bb}
+  .cmp-metric>:nth-child(5){grid-area:vb}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
