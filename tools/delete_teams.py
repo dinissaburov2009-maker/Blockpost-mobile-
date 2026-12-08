@@ -8,7 +8,8 @@
     python3 tools/delete_teams.py --dry    # только показать, что будет удалено
 
 Какие команды удалять - см. DELETE_TEAMS (это id команд из data/ranking.json).
-Удаляется всё: команды, их игроки, трансферы (список), а также матчи, новости,
+Удаляется всё: команды, их игроки (в том числе из data/players.json, откуда
+страница сравнения берёт список), трансферы (список), а также матчи, новости,
 рекорды и строки таблиц с ними в archive/ и в src/.
 """
 import json
@@ -38,7 +39,7 @@ ARCHIVE_DIR = "archive"
 DRY = "--dry" in sys.argv
 PAGES = "src/pages"
 TEAMS_PAGE = f"{PAGES}/main/teams.html"
-COMPARE_PAGE = f"{PAGES}/main/compare.html"
+PLAYERS_JSON = "data/players.json"
 
 
 def read(path):
@@ -128,16 +129,25 @@ write(
     "[\n" + ",\n".join(" " + json.dumps(t, ensure_ascii=False) for t in ranking) + "\n]\n",
 )
 
-# 5. Выпадающие списки на странице сравнения
-print("compare.html")
-c = read(COMPARE_PAGE)
-c2 = re.sub(
-    r'<option value="(\d+)">[^<]*</option>\r?\n?',
-    lambda mm: "" if mm.group(1) in dead_players else mm.group(0),
-    c,
-)
-print("  убрано строк:", c.count("<option") - c2.count("<option"))
-write(COMPARE_PAGE, c2)
+# 5. База игроков для страницы сравнения (compare.html без <select>, список берётся из data/players.json)
+print(PLAYERS_JSON)
+if os.path.exists(PLAYERS_JSON):
+    try:
+        players = json.loads(read(PLAYERS_JSON))
+    except ValueError:
+        sys.exit(f"Не удалось прочитать {PLAYERS_JSON}: файл повреждён.")
+    if not isinstance(players, list):
+        sys.exit(f"{PLAYERS_JSON}: ожидался список игроков.")
+    dead_teams = {str(t) for t in DELETE_TEAMS}
+    kept = [
+        pl for pl in players
+        if not (isinstance(pl, dict)
+                and (str(pl.get("id")) in dead_players or str(pl.get("teamId")) in dead_teams))
+    ]
+    print("  убрано игроков:", len(players) - len(kept))
+    write(PLAYERS_JSON, json.dumps(kept, ensure_ascii=False, indent=1) + "\n")
+else:
+    print("  файла нет - пропускаю (его создаёт «Миграция v2» в админке)")
 
 # 6. Трансферы: очистить список, сама механика (блок, иконки, сборка) остаётся
 print("data/transfers.json -> пусто")
