@@ -1541,3 +1541,234 @@ details.pp-detail>summary.panel-head:hover::after{color:var(--red-hi)}
   .stream-wrap{padding:12px}
   .empty-state{padding:34px 14px}
 }
+
+/* ============ MOBILE & UX POLISH v3 ============ */
+
+/* Кнопки скачивания фото матча */
+.mc-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.match-png-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 5px;
+  border: 1px solid rgba(220,38,38,.55);
+  background: rgba(220,38,38,.15);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.match-png-btn:hover { background: var(--red); border-color: var(--red); box-shadow: 0 4px 14px rgba(220,38,38,.32); }
+.match-png-btn--sec { border-color: var(--border-hi); background: var(--surface-2); color: var(--text-white); }
+.match-png-btn--sec:hover { border-color: var(--red); background: rgba(220,38,38,.16); box-shadow: none; }
+.match-png-btn:disabled { opacity: .65; cursor: wait; box-shadow: none; }
+.match-png-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+/* Убираем дубль и стену рейтинга снизу на мобильных */
+@media (max-width: 900px) {
+  .main-wrap.page-inner .side-col { display: none; }
+  .main-wrap.page-home .side-col .side-rank-row:nth-of-type(n+6) { display: none; }
+}
+
+/* Scoreboard: закреплённый столбец PLAYER при скролле вправо на телефоне */
+@media (max-width: 860px) {
+  .stat-table-side .table-scroll { position: relative; }
+  .stat-table-side .table-scroll th.l,
+  .stat-table-side .table-scroll td.l {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    background: var(--surface);
+    max-width: 112px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 4px 0 10px rgba(0,0,0,.45);
+  }
+  .stat-table-side .table-scroll thead th.l { background: #191d25; z-index: 4; }
+  .stat-table-side .table-scroll tbody tr:nth-child(even) td.l { background: #171b22; }
+  .stat-table-side th,
+  .stat-table-side td { padding: 8px 6px !important; font-size: 11.5px; }
+  .stat-table-side th.l,
+  .stat-table-side td.l { padding-left: 10px !important; padding-right: 8px !important; }
+}
+
+/* Чистый мобильный вид Ranking (teams.html) */
+@media (max-width: 860px) {
+  .rk-head { display: none !important; }
+  .rk-panel .panel-head { flex-wrap: wrap; gap: 4px 10px; }
+  .rk-panel .panel-head span { font-size: 11px; opacity: .78; }
+  .rk-row {
+    grid-template-columns: 30px 22px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 12px;
+    align-items: center;
+  }
+  .rk-pos { font-size: 14px; }
+  .rk-delta { min-width: 0; font-size: 11px; text-align: center; }
+  .rk-team { gap: 7px; }
+  .rk-logo { width: 24px; height: 24px; }
+  .rk-name { font-size: 13.5px; }
+  .rk-pts { text-align: right; white-space: nowrap; line-height: 1.15; }
+  .rk-pts b { font-size: 15px; display: block; }
+  .rk-pts span { display: block; font-size: 9.5px; opacity: .7; white-space: nowrap; }
+  .rk-wl {
+    grid-column: 1 / 4;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .rk-wl span { display: inline; font-size: 11px; color: var(--dim); }
+  .rk-bars {
+    grid-column: 4 / 5;
+    width: 116px;
+    justify-self: end;
+    gap: 4px;
+  }
+  .rk-bar { height: 5px; background: rgba(255,255,255,.08); }
+}
+
+/* Компактные карточки без фото в ростерах на мобильных */
+@media (max-width: 768px) {
+  .hltv-player-photo { height: 115px; aspect-ratio: auto; }
+  .hltv-player-photo--empty { height: 54px !important; min-height: 54px !important; aspect-ratio: auto !important; }
+  .hltv-player-photo--empty svg { width: 24px !important; height: 24px !important; opacity: .45; }
+  .hltv-player-info { padding: 8px; gap: 5px; }
+  .hltv-player-nick { font-size: 12.5px; }
+  .roster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+  .prof-sub { font-size: 12px; line-height: 1.65; }
+}
+
+@media (max-width: 600px) {
+  .stats-switch-bar { justify-content: center; }
+  .mc-actions { width: 100%; justify-content: center; }
+  .mc-actions .match-png-btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* ============ MOBILE v4: ranking-карточка, компактные ростеры, без лишнего рейтинга ============ */
+
+/* Боковая колонка на телефоне: не дублируем рейтинг и не тянем стену виджетов (включая teams.html) */
+@media (max-width: 900px) {
+  .main-wrap.page-ranking .side-col { display: none; }
+}
+
+/* Ranking (teams.html): два этажа вместо четырёх.
+   Верх: #1 · дельта · флаг · лого · полное название · очки справа.
+   Низ: W–L (%) и подписанные чипы Form / Events / Maps. */
+@media (max-width: 860px) {
+  .rk-row {
+    grid-template-columns: 34px 30px minmax(0, 1fr) auto;
+    column-gap: 8px;
+    row-gap: 8px;
+    padding: 12px;
+    align-items: center;
+  }
+  .rk-row > .rk-pos   { grid-column: 1; grid-row: 1; font-size: 15px; }
+  .rk-row > .rk-delta { grid-column: 2; grid-row: 1; text-align: center; }
+  .rk-row > .rk-team  { grid-column: 3; grid-row: 1; align-items: center; }
+  .rk-row > .rk-pts   { grid-column: 4; grid-row: 1; text-align: right; }
+  .rk-name {
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+  .rk-pts b { font-size: 16px; line-height: 1; }
+  .rk-pts span { font-size: 9.5px; margin-top: 2px; }
+
+  .rk-row > .rk-wl {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    display: block;
+    font-size: 13px;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .rk-row > .rk-wl span { display: block; font-size: 10px; margin-top: 2px; }
+
+  .rk-row > .rk-bars {
+    grid-column: 3 / -1;
+    grid-row: 2;
+    width: auto;
+    justify-self: stretch;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+  .rk-bars .rk-bar {
+    flex: 1 1 74px;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    background: linear-gradient(rgba(255,255,255,.08), rgba(255,255,255,.08)) bottom / 100% 3px no-repeat;
+    overflow: visible;
+    border-radius: 0;
+  }
+  .rk-bars .rk-bar::before {
+    content: attr(title);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .rk-bars .rk-bar i { height: 3px; border-radius: 2px; }
+  .rk-team-link { padding: 2px 0; }
+}
+
+/* Игроки: на телефоне карточка = строка (аватар 44×44 слева, ник/флаг/роль, рейтинг справа).
+   Нет фото — вместо огромного пустого квадрата маленький аватар-заглушка. */
+@media (max-width: 768px) {
+  .team-roster, .team-roster.active, .roster-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .team-roster { padding: 0 12px 12px; }
+  .roster-grid { padding: 12px; }
+  .hltv-player-card {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-areas: "photo info rating" "photo role rating";
+    column-gap: 10px;
+    row-gap: 1px;
+    align-items: center;
+    text-align: left;
+    height: auto;
+    padding: 8px 10px;
+  }
+  .hltv-player-photo {
+    grid-area: photo;
+    width: 44px;
+    height: 44px;
+    min-height: 0;
+    aspect-ratio: 1 / 1;
+    border-radius: 6px;
+    background-color: var(--surface-2);
+    overflow: hidden;
+  }
+  .hltv-player-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+  .hltv-player-photo svg { width: 22px; height: 22px; opacity: .45; }
+  .hltv-player-info {
+    grid-area: info;
+    height: auto;
+    padding: 0;
+    border-top: 0;
+    justify-content: flex-start;
+    font-size: 13.5px;
+  }
+  .hltv-player-role { grid-area: role; justify-content: flex-start; padding: 2px 0 0; }
+  .hltv-player-rating { grid-area: rating; align-items: flex-end; padding: 0; }
+}
