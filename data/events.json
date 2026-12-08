@@ -6,7 +6,7 @@
   "prize": "3000",
   "dateStart": "10.12.2026",
   "dateEnd": "25.12.2026",
-  "banner": "uploads/tournaments/event-1-1796713762051.jpg",
+  "banner": "uploads/tournaments/event-1-1796713989565.jpg",
   "prizes": {
    "p1": "1500",
    "p2": "900",
@@ -34,22 +34,131 @@
     "id": 1,
     "teamA": 18,
     "teamB": 17,
-    "scoreA": 0,
+    "scoreA": 1,
     "scoreB": 0,
-    "status": "upcoming",
+    "status": "finished",
     "format": "BO1",
     "stage": "Swiss R1",
     "date": "08.12.2026",
     "time": "19:00",
     "autoloss": "",
-    "maps": [],
+    "maps": [
+     {
+      "map": "Bloxbomb",
+      "scoreA": 16,
+      "scoreB": 14,
+      "stats": {
+       "teamA": [],
+       "teamB": []
+      }
+     }
+    ],
     "veto": {
-     "bans": [],
+     "bans": [
+      {
+       "side": "A",
+       "map": "Bloxbomb 2"
+      },
+      {
+       "side": "B",
+       "map": "Sandstorm"
+      },
+      {
+       "side": "A",
+       "map": "Old city 2"
+      },
+      {
+       "side": "B",
+       "map": "Old factory"
+      },
+      {
+       "side": "A",
+       "map": "Bloxbase"
+      },
+      {
+       "side": "B",
+       "map": "House"
+      }
+     ],
      "picks": []
     },
     "stats": {
-     "teamA": [],
-     "teamB": []
+     "teamA": [
+      {
+       "pid": "295",
+       "k": "24",
+       "d": "13",
+       "a": "5",
+       "kast": "58.0",
+       "rating": "1.20"
+      },
+      {
+       "pid": "296",
+       "k": "35",
+       "d": "15",
+       "a": "4",
+       "kast": "78.0",
+       "rating": "1.46"
+      },
+      {
+       "pid": "298",
+       "k": "20",
+       "d": "19",
+       "a": "2",
+       "kast": "44.0",
+       "rating": "1.06"
+      },
+      {
+       "pid": "299",
+       "k": "13",
+       "d": "16",
+       "a": "12",
+       "kast": "50.0",
+       "rating": "0.98"
+      }
+     ],
+     "teamB": [
+      {
+       "pid": "290",
+       "k": "45",
+       "d": "21",
+       "a": "4",
+       "kast": "98.0",
+       "rating": "1.68"
+      },
+      {
+       "pid": "291",
+       "k": "25",
+       "d": "12",
+       "a": "3",
+       "kast": "56.0",
+       "rating": "1.21"
+      },
+      {
+       "pid": "292",
+       "k": "21",
+       "d": "23",
+       "a": "2",
+       "kast": "46.0",
+       "rating": "1.07"
+      },
+      {
+       "pid": "293",
+       "k": "30",
+       "d": "15",
+       "a": "4",
+       "kast": "68.0",
+       "rating": "1.33"
+      },
+      {
+       "pid": "294",
+       "k": "24",
+       "d": "18",
+       "a": "5",
+       "kast": "58.0",
+       "rating": "1.19"
+      }
+     ]
     },
     "round": 1,
     "slot": ""
