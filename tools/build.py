@@ -11,7 +11,11 @@ FLAG_RE = re.compile(r"https://flagcdn\.com/(16x12|24x18|48x36|w40)/([a-z]{2})\.
 
 def load_site():
     with open(DATA / "site.json", encoding="utf-8") as f:
-        return json.load(f)
+        site = json.load(f)
+    site.setdefault("base_url", "")
+    site.setdefault("default_title", "Blockpost mobile HLTV — киберспорт Blockpost Mobile")
+    site.setdefault("default_description", "Киберспортивный портал Blockpost mobile HLTV: турниры, матчи, статистика игроков и команд по Blockpost Mobile.")
+    return site
 
 
 def load_players_json():
@@ -116,10 +120,17 @@ def render_transfers() -> str:
         icons = json.load(f)
 
     def side(s):
-        if "team_id" in s:
-            return f'<a href="team-{s["team_id"]}.html" title="{html.escape(s["title"])}"><img src="{html.escape(s["logo"])}" class="transfer-logo" alt=""/></a>'
-        ic = icons[s["icon"]]
-        return f'<span class="transfer-icon {html.escape(ic["cls"])}" title="{html.escape(ic["title"])}">{ic["svg"]}</span>'
+        title = html.escape(str(s.get("title") or s.get("team") or ""))
+        logo = s.get("logo")
+        if "team_id" in s or "team" in s or logo:
+            img = f'<img src="{html.escape(logo)}" class="transfer-logo" alt=""/>' if logo else \
+                  f'<span class="transfer-logo-fallback">{html.escape(str(s.get("team") or "?")[:2].upper())}</span>'
+            if "team_id" in s:
+                return f'<a href="team-{s["team_id"]}.html" title="{title}">{img}</a>'
+            return f'<span title="{title}">{img}</span>'
+        ic = icons.get(s.get("icon"), {})
+        return (f'<span class="transfer-icon {html.escape(ic.get("cls", ""))}" '
+                f'title="{html.escape(ic.get("title", ""))}">{ic.get("svg", "")}</span>')
 
     rows = [
         f'<div class="transfer-row">\n<div class="transfer-top">\n'
