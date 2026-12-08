@@ -1,18 +1,33 @@
-# BlockpostGG (сайт на GitHub Pages)
+# Blockpost mobile HLTV
 
-Сайт собирается автоматически: правите файлы - GitHub сам пересобирает и публикует (1-2 минуты).
+Киберспортивный портал по Blockpost Mobile: новости, матчи, турниры, рейтинг команд и статистика игроков. Статический сайт на GitHub Pages.
 
-## Где что лежит
-- `data/ranking.json` - рейтинг команд в правой колонке (порядок строк = места)
-- `data/transfers.json` - блок Transfers; иконки в `data/transfer_icons.json`
-- `data/site.json` - пункты меню
-- `src/layout/` - общая обвязка: `head.html` (шапка страницы), `top.html` (логотип и меню), `bottom.html` (правая колонка и подвал)
-- `src/pages/` - содержимое каждой страницы по папкам (players, teams, matches, news, events, ...)
-- `assets/site.css` - все стили сайта; `assets/style.css` - базовые стили
-- `assets/flags/` - флаги стран; `uploads/` - картинки команд, игроков, турниров
+Стек: HTML, CSS, Vanilla JS и сборщик на Python. Админ-панель работает напрямую через GitHub API.
+
+## Сборка
+```
+python tools/build.py
+```
+Запускается из корня репозитория. Результат попадает в `dist/`. Каждая страница собирается так: `head.html` + `top.html` + содержимое + `bottom.html`.
+
+## Структура
+- `src/layout/` - общая обвязка: `head.html` (мета-теги, шрифты), `top.html` (логотип и меню), `bottom.html` (правая колонка и подвал)
+- `src/pages/` - страницы по папкам (`main`, `players`, `teams`, `matches`, `events`, ...). Имена файлов не должны повторяться
+- `src/pages/main/admin.html` - админ-панель
+- `assets/` - стили (`style.css`, `site.css`), логотип, флаги (`flags/`)
+- `uploads/` - картинки команд, игроков, турниров
+
+## Данные (`data/`)
+- `site.json` - пункты меню
+- `ranking.json` - рейтинг команд, порядок строк = места. Необязательные поля: `pts`, `prev_rank` (0 = NEW)
+- `players.json` - база игроков для сравнения (без файла подставляется пустой список)
+- `events.json` - турниры и матчи
+- `transfers.json`, `transfer_icons.json` - блок Transfers
+
+## Утилиты (`tools/`)
+- `build.py` - сборка сайта
+- `rebrand.py` - название и логотип
+- `delete_teams.py`, `move_to_reserve.py`, `reset_data.py` - обслуживание команд и данных
 
 ## Как править
-Откройте файл на GitHub -> значок карандаша -> Commit changes. Сайт обновится сам.
-
-## Массовая замена текста
-Actions -> Site -> Run workflow -> заполните "Найти" и "Заменить на". Заменит текст сразу во всех файлах `src/`, `data/`, `assets/`.
+Через админку или прямо на GitHub: откройте файл, нажмите карандаш, затем Commit changes.
