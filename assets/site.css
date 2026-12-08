@@ -697,6 +697,10 @@ a.po-when:hover { color: var(--red-hi); border-color: var(--red-hi); }
 .views-badge svg { opacity: .7; }
 .ol-share-block { padding: 16px 18px 4px; }
 @media (max-width: 640px) { .share-btn { font-size: 11px; padding: 6px 9px; } .share-cap { display: none; } }
+/* Шеринг в профилях игрока/команды (перенесено из инлайн-<style> страниц) */
+.views-badge + .share-bar { margin-top: 12px; }
+.pp-share { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 2px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.07); }
+.pp-share .share-bar { margin-top: 0; }
 
 .live-strip { position: relative; display: flex; align-items: center; gap: 14px; max-width: 1180px; margin: 14px auto 0;
   padding: 13px 22px; border-radius: 5px; text-decoration: none; overflow: hidden;
@@ -1114,6 +1118,13 @@ a[title] { cursor: pointer; }
   .pp-name, .pp-meta, .pp-stats { justify-content: center; }
   .pp-ava { margin: 0 auto; }
   .pp-stat { padding: 0 12px; }
+  .pp-hero { padding: 16px 14px; gap: 14px; }
+  .pp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+  .pp-stat b { font-size: 17px; }
+  .pp-stat span { font-size: 8.5px; }
+  .pp-ava { width: 84px; height: 84px; }
+  .pp-name { font-size: 22px; }
+  .pp-share { padding-top: 12px; }
 }
 
 /* Достижения — горизонтальная лента трофеев как на HLTV */
