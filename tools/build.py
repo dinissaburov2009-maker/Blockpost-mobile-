@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import sys
+from html.parser import HTMLParser
 
 SRC, DATA, OUT = "src", "data", "dist"
 
@@ -169,6 +170,33 @@ def load_layout():
     return {k: read(os.path.join(SRC, "layout", k + ".html")) for k in ("head", "top", "bottom")}
 
 
+class _DivCounter(HTMLParser):
+    """Считает <div>/</div> в содержимом страницы (скрипты, стили и комментарии парсер пропускает)."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.open, self.extra = 0, 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "div":
+            self.open += 1
+
+    def handle_endtag(self, tag):
+        if tag == "div":
+            if self.open:
+                self.open -= 1
+            else:
+                self.extra += 1
+
+
+def div_balance(content):
+    """(лишних </div>, незакрытых <div>) в содержимом страницы."""
+    p = _DivCounter()
+    p.feed(content)
+    p.close()
+    return p.extra, p.open
+
+
 def check_links(out):
     bad = {}
     for name in sorted(os.listdir(out)):
@@ -189,7 +217,7 @@ def main():
     if os.path.exists(OUT):
         shutil.rmtree(OUT)
     os.makedirs(OUT)
-    count, seen = 0, {}
+    count, seen, unbalanced = 0, {}, {}
     for folder, _, files in os.walk(os.path.join(SRC, "pages")):
         for f in sorted(files):
             if not f.endswith(".html"):
@@ -198,6 +226,9 @@ def main():
                 sys.exit("Две страницы с одним именем: %s и %s" % (seen[f], folder))
             seen[f] = folder
             meta, content = parse_page(read(os.path.join(folder, f)))
+            extra, unclosed = div_balance(content)
+            if extra or unclosed:
+                unbalanced[f] = (extra, unclosed)
             write(os.path.join(OUT, f), assemble(meta, content, layout, shared))
             count += 1
     for item in ("assets", "uploads"):
@@ -214,6 +245,12 @@ def main():
             print("  %s  (страниц: %d, например %s)" % (p, len(pages), pages[0]))
     else:
         print("Битых ссылок на файлы нет.")
+    if unbalanced:
+        print("ВНИМАНИЕ: нарушен баланс <div> в страницах (лишних </div> / незакрытых <div>):")
+        for name, (extra, unclosed) in sorted(unbalanced.items()):
+            print("  %s: %d / %d" % (name, extra, unclosed))
+    else:
+        print("Баланс <div> во всех страницах в порядке.")
 
 
 if __name__ == "__main__":
