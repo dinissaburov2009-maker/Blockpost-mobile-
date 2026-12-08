@@ -321,7 +321,16 @@
     var mapImgs = loaded[6];
 
     var showMaps = !isMapView && n > 0;
-    var showVeto = !isMapView && base.veto.length > 0;
+    var vetoItems = base.veto.slice();
+    if (!isMapView) {
+      base.maps.forEach(function (mp) {
+        var nm = (mp.name || '').toLowerCase();
+        if (nm && !vetoItems.some(function (v) { return v.type !== 'ban' && (v.map || '').toLowerCase().indexOf(nm) !== -1; })) {
+          vetoItems.push({ type: 'decider', team: '', badge: 'DECIDER / PLAYED', map: mp.name, extra: true });
+        }
+      });
+    }
+    var showVeto = !isMapView && vetoItems.length > 0;
 
     var W = 1200, PAD = 40, CW = W - PAD * 2;
     var HERO_H = 196;
@@ -330,8 +339,11 @@
     var mapRows = showMaps ? Math.ceil(n / mapCols) : 0;
     var mapsH = showMaps ? mapRows * (MAP_H + MAP_GAP) + 4 : 0;
 
-    var vetoPerRow = 4;
-    var vetoRows = showVeto ? Math.ceil(base.veto.length / vetoPerRow) : 0;
+    var vetoMain = vetoItems.filter(function (v) { return !v.extra; });
+    var vetoExtra = vetoItems.filter(function (v) { return v.extra; });
+    var vN = vetoMain.length;
+    var vetoPerRow = vN <= 4 ? Math.max(1, vN) : (vN <= 6 ? 3 : 4);
+    var vetoRows = showVeto ? Math.ceil(vN / vetoPerRow) + (vetoExtra.length ? 1 : 0) : 0;
     var vetoH = showVeto ? 30 + vetoRows * 36 + 14 : 0;
 
     var MVP_H = paneInfo.mvp ? 112 : 0;
@@ -350,28 +362,35 @@
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 
-    /* Фон + кинематографичная полупрозрачная карта */
+    /* Фон: карта на всю ширину hero-зоны (full-bleed, cover) + растворение в #0b0d11 */
     ctx.fillStyle = '#0b0d11';
     ctx.fillRect(0, 0, W, H);
-    var bgH = Math.min(H, 640);
-    drawCover(ctx, bgImg, 0, 0, W, bgH, 0.27, 0);
+    var bgH = Math.min(H, 92 + HERO_H + 70);
+    drawCover(ctx, bgImg, 0, 0, W, bgH, 0.34, 0);
     var fade = ctx.createLinearGradient(0, 0, 0, bgH);
-    fade.addColorStop(0, 'rgba(11,13,17,0.45)');
-    fade.addColorStop(0.45, 'rgba(11,13,17,0.28)');
+    fade.addColorStop(0, 'rgba(11,13,17,0.30)');
+    fade.addColorStop(0.55, 'rgba(11,13,17,0.12)');
     fade.addColorStop(1, 'rgba(11,13,17,1)');
     ctx.fillStyle = fade;
     ctx.fillRect(0, 0, W, bgH);
     var vign = ctx.createLinearGradient(0, 0, W, 0);
-    vign.addColorStop(0, 'rgba(11,13,17,0.65)');
+    vign.addColorStop(0, 'rgba(11,13,17,0.55)');
     vign.addColorStop(0.5, 'rgba(11,13,17,0)');
-    vign.addColorStop(1, 'rgba(11,13,17,0.65)');
+    vign.addColorStop(1, 'rgba(11,13,17,0.55)');
     ctx.fillStyle = vign;
     ctx.fillRect(0, 0, W, bgH);
-    var glow = ctx.createRadialGradient(W / 2, 190, 40, W / 2, 200, 560);
-    glow.addColorStop(0, 'rgba(220,38,38,0.16)');
-    glow.addColorStop(1, 'rgba(220,38,38,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, 560);
+    /* тёмная радиальная подложка под логотипами и счётом */
+    var heroCy = 92 + HERO_H / 2;
+    ctx.save();
+    ctx.translate(W / 2, heroCy);
+    ctx.scale(2.1, 1);
+    var under = ctx.createRadialGradient(0, 0, 10, 0, 0, 280);
+    under.addColorStop(0, 'rgba(8,10,14,0.62)');
+    under.addColorStop(0.6, 'rgba(8,10,14,0.32)');
+    under.addColorStop(1, 'rgba(8,10,14,0)');
+    ctx.fillStyle = under;
+    ctx.fillRect(-300, -200, 600, 400);
+    ctx.restore();
     ctx.fillStyle = '#dc2626';
     ctx.fillRect(0, 0, W, 4);
 
@@ -407,28 +426,10 @@
     fitText(ctx, base.eventName.toUpperCase(), W - PAD, y + 15, 520, 17, 800, '#f1f3f5', 'right');
     fitText(ctx, base.meta.toUpperCase() + '  ·  ' + viewBadge, W - PAD, y + 36, 520, 12, 600, '#aab0bb', 'right');
 
-    /* Карточка счёта */
+    /* Hero-зона счёта: без внутренней рамки, поверх полноширинного фона */
     y = 92;
-    rrect(ctx, PAD, y, CW, HERO_H, 12);
-    ctx.fillStyle = 'rgba(14,17,23,0.55)';
-    ctx.fill();
-    drawCover(ctx, bgImg, PAD, y, CW, HERO_H, isMapView ? 0.42 : 0.36, 12);
-    var hg = ctx.createLinearGradient(PAD, y, PAD + CW, y);
-    hg.addColorStop(0, 'rgba(12,15,21,0.90)');
-    hg.addColorStop(0.5, 'rgba(12,15,21,0.52)');
-    hg.addColorStop(1, 'rgba(12,15,21,0.90)');
-    rrect(ctx, PAD, y, CW, HERO_H, 12);
-    ctx.fillStyle = hg;
-    ctx.fill();
-    var vg = ctx.createLinearGradient(0, y, 0, y + HERO_H);
-    vg.addColorStop(0, 'rgba(0,0,0,0.18)');
-    vg.addColorStop(1, 'rgba(0,0,0,0.38)');
-    rrect(ctx, PAD, y, CW, HERO_H, 12);
-    ctx.fillStyle = vg;
-    ctx.fill();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(255,255,255,0.13)';
-    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    ctx.fillRect(PAD, y + HERO_H + 8, CW, 1);
 
     var dispA = isMapView ? mapObj.scoreA : base.teamA.score;
     var dispB = isMapView ? mapObj.scoreB : base.teamB.score;
@@ -536,12 +537,18 @@
       ctx.fill();
       ctx.fillStyle = mvg;
       ctx.fill();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(234,179,8,0.45)';
+      ctx.save();
+      ctx.shadowColor = 'rgba(234,179,8,0.35)';
+      ctx.shadowBlur = 22;
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = 'rgba(234,179,8,0.75)';
       ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(PAD, y + 12, 5, MVP_H - 24);
 
       pill(ctx, PAD + 22, y + 14, 112, 22, isMapView ? '★ MAP MVP' : '★ MATCH MVP', '#eab308', 'rgba(234,179,8,0.20)', 'rgba(234,179,8,0.35)', 11);
-      fitText(ctx, mv.nick, PAD + 22, y + 58, 400, 32, 800, '#ffffff', 'left');
+      fitText(ctx, mv.nick, PAD + 22, y + 58, 400, 36, 800, '#ffffff', 'left');
       var tl = sideLogos[mv.sideIndex || 0];
       var tagX = PAD + 22;
       if (tl) {
@@ -580,12 +587,15 @@
       ctx.textBaseline = 'middle';
       ctx.fillText('VETO', PAD, y + 8);
       var vGap = 8, vW = (CW - vGap * (vetoPerRow - 1)) / vetoPerRow;
-      base.veto.forEach(function (vt, i) {
-        var vr = Math.floor(i / vetoPerRow), vc = i % vetoPerRow;
-        var vx = PAD + vc * (vW + vGap), vy = y + 24 + vr * 36;
+      var mainRows = Math.ceil(vN / vetoPerRow);
+      vetoMain.concat(vetoExtra).forEach(function (vt, i) {
+        var vr, vc, cw = vW;
+        if (vt.extra) { vr = mainRows; vc = i - vN; cw = (CW - vGap * (vetoExtra.length - 1)) / vetoExtra.length; }
+        else { vr = Math.floor(i / vetoPerRow); vc = i % vetoPerRow; }
+        var vx = PAD + vc * (cw + vGap), vy = y + 24 + vr * 36, vW2 = cw;
         var vCol = vt.type === 'pick' ? '#22c55e' : (vt.type === 'decider' ? '#eab308' : '#ef4444');
         var vBg = vt.type === 'pick' ? 'rgba(34,197,94,0.10)' : (vt.type === 'decider' ? 'rgba(234,179,8,0.10)' : 'rgba(220,38,38,0.10)');
-        rrect(ctx, vx, vy, vW, 30, 6);
+        rrect(ctx, vx, vy, vW2, 30, 6);
         ctx.fillStyle = '#14171d';
         ctx.fill();
         ctx.fillStyle = vBg;
@@ -598,7 +608,7 @@
         ctx.textAlign = 'left';
         ctx.fillText(tagTxt, vx + 10, vy + 16);
         var bW = ctx.measureText(tagTxt).width;
-        fitText(ctx, (vt.team ? vt.team + ' · ' : '') + vt.map, vx + 18 + bW, vy + 16, vW - 28 - bW, 12, 700, vt.type === 'ban' ? '#9ca3af' : '#f1f3f5', 'left');
+        fitText(ctx, (vt.team ? vt.team + ' · ' : '') + vt.map, vx + 18 + bW, vy + 16, vW2 - 28 - bW, 12, 700, vt.type === 'ban' ? '#9ca3af' : '#f1f3f5', 'left');
       });
       y += vetoH;
     }
@@ -626,10 +636,16 @@
       ctx.strokeStyle = 'rgba(255,255,255,0.10)';
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(220,38,38,0.9)';
-      ctx.fillRect(PAD, y + 9, 4, HEAD_H - 18);
-      drawLogo(ctx, sideLogos[si], side.name, PAD + 18, y + 9, 28);
-      fitText(ctx, side.name.toUpperCase(), PAD + 58, y + HEAD_H / 2, 600, 15, 800, '#f1f3f5', 'left');
+      var hgr = ctx.createLinearGradient(PAD, y, PAD + CW, y);
+      hgr.addColorStop(0, 'rgba(220,38,38,0.22)');
+      hgr.addColorStop(0.6, 'rgba(220,38,38,0)');
+      rrect(ctx, PAD + 1, y + 1, CW - 2, HEAD_H - 1, 8);
+      ctx.fillStyle = hgr;
+      ctx.fill();
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(PAD, y + 8, 5, HEAD_H - 16);
+      drawLogo(ctx, sideLogos[si], side.name, PAD + 20, y + 8, 30);
+      fitText(ctx, side.name.toUpperCase(), PAD + 62, y + HEAD_H / 2, 600, 18, 800, '#ffffff', 'left', COND);
 
       var ty = y + HEAD_H;
       ctx.fillStyle = '#1b1f27';
@@ -638,7 +654,7 @@
       cols.forEach(function (c) {
         ctx.textAlign = c.align;
         ctx.fillStyle = '#8b92a1';
-        ctx.font = '700 11px ' + SANS;
+        ctx.font = '800 11.5px ' + SANS;
         ctx.fillText(c.label, c.x, ty + TH_H / 2 + 1);
       });
 

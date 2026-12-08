@@ -799,7 +799,7 @@
     var shown = Math.round(rkNum(pts));
     function bar(cls, v, max, cap) {
       var pc = Math.max(0, Math.min(100, Math.round(100 * rkNum(v) / max)));
-      return '<span class="rk-bar' + (cls ? ' ' + cls : '') + '" title="' + cap + ' ' + Math.round(rkNum(v)) + ' / ' + max + '"><i style="width:' + pc + '%"></i></span>';
+      return '<span class="rk-bar' + (cls ? ' ' + cls : '') + '" data-s="' + cap + ' ' + Math.round(rkNum(v)) + '" title="' + cap + ' ' + Math.round(rkNum(v)) + ' / ' + max + '"><i style="width:' + pc + '%"></i></span>';
     }
     var logo = team.logo
       ? '<img class="rk-logo" ' + S(team.logo) + ' alt=""/>'
