@@ -1,1 +1,165 @@
-[]
+[
+ {
+  "id": 1,
+  "name": "sigma tournament",
+  "status": "upcoming",
+  "prize": "3000",
+  "dateStart": "10.12.2026",
+  "dateEnd": "25.12.2026",
+  "banner": "uploads/tournaments/event-1-1796713762051.jpg",
+  "prizes": {
+   "p1": "1500",
+   "p2": "900",
+   "p3": "400",
+   "mvp": "200"
+  },
+  "teams": [
+   1,
+   2,
+   4,
+   15,
+   16,
+   17,
+   18,
+   19
+  ],
+  "groups": [],
+  "bracket": {
+   "upper": [],
+   "lower": [],
+   "final": null
+  },
+  "matches": [
+   {
+    "id": 1,
+    "teamA": 18,
+    "teamB": 17,
+    "scoreA": 0,
+    "scoreB": 0,
+    "status": "upcoming",
+    "format": "BO1",
+    "stage": "Swiss R1",
+    "date": "08.12.2026",
+    "time": "19:00",
+    "autoloss": "",
+    "maps": [],
+    "veto": {
+     "bans": [],
+     "picks": []
+    },
+    "stats": {
+     "teamA": [],
+     "teamB": []
+    },
+    "round": 1,
+    "slot": ""
+   },
+   {
+    "id": 2,
+    "teamA": 2,
+    "teamB": 4,
+    "scoreA": 0,
+    "scoreB": 0,
+    "status": "upcoming",
+    "format": "BO1",
+    "stage": "Swiss R1",
+    "date": "08.12.2026",
+    "time": "19:00",
+    "autoloss": "",
+    "maps": [],
+    "veto": {
+     "bans": [],
+     "picks": []
+    },
+    "stats": {
+     "teamA": [],
+     "teamB": []
+    },
+    "round": 1,
+    "slot": ""
+   },
+   {
+    "id": 3,
+    "teamA": 19,
+    "teamB": 15,
+    "scoreA": 0,
+    "scoreB": 0,
+    "status": "upcoming",
+    "format": "BO1",
+    "stage": "Swiss R1",
+    "date": "08.12.2026",
+    "time": "19:00",
+    "autoloss": "",
+    "maps": [],
+    "veto": {
+     "bans": [],
+     "picks": []
+    },
+    "stats": {
+     "teamA": [],
+     "teamB": []
+    },
+    "round": 1,
+    "slot": ""
+   },
+   {
+    "id": 4,
+    "teamA": 16,
+    "teamB": 1,
+    "scoreA": 0,
+    "scoreB": 0,
+    "status": "upcoming",
+    "format": "BO1",
+    "stage": "Swiss R1",
+    "date": "08.12.2026",
+    "time": "19:00",
+    "autoloss": "",
+    "maps": [],
+    "veto": {
+     "bans": [],
+     "picks": []
+    },
+    "stats": {
+     "teamA": [],
+     "teamB": []
+    },
+    "round": 1,
+    "slot": ""
+   }
+  ],
+  "awards": {
+   "win1": "",
+   "win2": "",
+   "win3": "",
+   "mvp": ""
+  },
+  "format": "swiss_playoff",
+  "rules": {
+   "swWins": "3",
+   "swRounds": "5",
+   "swBo": "BO1",
+   "swBoDecider": "BO3",
+   "swSeeding": "random",
+   "swAdvance": "8",
+   "grCount": "2",
+   "grMode": "gsl",
+   "grAdvance": "2",
+   "grBo": "BO1",
+   "brType": "double",
+   "brSize": "4",
+   "brBoFinal": "BO5",
+   "lgRounds": "1",
+   "lgPtsWin": "3",
+   "lgPtsLoss": "0",
+   "lgPrizeZone": "3",
+   "lgRelZone": "0",
+   "lgBo": "BO1",
+   "lgPtsDraw": "1",
+   "aimBracket": "single",
+   "aimSize": "8",
+   "aimBo": "BO1",
+   "br3rd": false
+  },
+  "players": []
+ }
+]

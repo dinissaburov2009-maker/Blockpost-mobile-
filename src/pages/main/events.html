@@ -3,6 +3,57 @@ og_url: https://open-league.online/index.php?page=events
 active: events.html
 ---
 <div class="panel">
-<div class="panel-head">Events</div>
-<div class="ev-empty">Турниров пока нет</div>
+<div class="panel-head">
+Events
+<span style="font-size:11px;font-weight:600;text-transform:none;color:var(--dim)">1 турниров</span>
 </div>
+<div class="panel-body">
+<div class="ev-tabs">
+<button class="ev-tab active" data-filter="all">Все <span>1</span></button>
+<button class="ev-tab" data-filter="upcoming">Скоро <span>1</span></button>
+<button class="ev-tab" data-filter="finished">Завершены <span>0</span></button>
+</div>
+<div class="ev-grid" id="evGrid">
+<a class="ev-card" data-status="upcoming" href="event-1.html">
+<div class="ev-thumb">
+<img alt="sigma tournament" loading="lazy" src="uploads/tournaments/event-1-1796713762051.jpg"/>
+<span class="ev-chip ev-chip--upcoming">Скоро</span>
+</div>
+<div class="ev-body">
+<div class="ev-name">sigma tournament</div>
+<div class="ev-facts">
+<span class="fmt-chip fmt-chip--swiss">Swiss + Playoff</span> <span>4 матчей</span> <span>8 команд</span> <span>10.12.2026 — 25.12.2026</span> </div>
+<div class="ev-bottom">
+<div>
+<div class="ev-label">Призовой фонд</div>
+<div class="ev-prize">3000</div>
+</div>
+<div class="ev-cta">Смотреть →</div>
+</div>
+</div>
+</a>
+</div>
+<div class="ev-empty" id="evEmpty" style="display:none">В этой категории турниров нет</div>
+</div>
+</div>
+<script>
+(function () {
+  var tabs = document.querySelectorAll(".ev-tab");
+  var cards = document.querySelectorAll("#evGrid .ev-card");
+  var empty = document.getElementById("evEmpty");
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      var filter = tab.getAttribute("data-filter");
+      tabs.forEach(function (t) { t.classList.remove("active"); });
+      tab.classList.add("active");
+      var visible = 0;
+      cards.forEach(function (card) {
+        var show = filter === "all" || card.getAttribute("data-status") === filter;
+        card.style.display = show ? "" : "none";
+        if (show) visible++;
+      });
+      if (empty) empty.style.display = visible ? "none" : "block";
+    });
+  });
+})();
+</script>
