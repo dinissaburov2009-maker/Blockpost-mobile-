@@ -1188,7 +1188,14 @@
     r.readAsText(f, 'utf-8');
   });
   document.getElementById('eCopyPromptBtn').addEventListener('click', function () {
-    var p = 'Сформируй состав в формате (каждый игрок с новой строки):\n- Ник | Роль (IGL/AWPer/Rifler/Hybrid/Support) | флаг (ru/kz/ua/by/tr) | возраст | имя | @tg\nВот данные:\n';
+    var p = 'Сформируй состав в формате (каждый игрок с новой строки):\n'
+      + '- Ник | Роль | Капитан | Подроли | флаг | возраст | имя | @tg\n'
+      + 'Роль (одна из): Entry Fragger, AWPer, Lurker, Support, IGL, Hybrid, Rifler.\n'
+      + 'Капитан: слово "Капитан" только у капитана (IGL тоже считается капитаном).\n'
+      + 'Подроли (необязательно, не больше двух): Опорник, Ротатор, Клатчер, Плеймейкер, Спейс-криэйтор, Второй AWP.\n'
+      + 'Флаг: ru/kz/ua/by/tr. Запас: слово "запас". Поля после ника можно ставить в любом порядке.\n'
+      + 'Пример: - Span1x | AWPer | Капитан | Клатчер | Второй AWP | ru | 19 | Иван | @ivan\n'
+      + 'Вот данные:\n';
     navigator.clipboard.writeText(p).then(function () {
       var msg = document.getElementById('eImportMsg');
       msg.textContent = 'Промпт скопирован!'; msg.style.color = '#4ade80';
