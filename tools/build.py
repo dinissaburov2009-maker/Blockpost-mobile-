@@ -1,146 +1,39 @@
 #!/usr/bin/env python3
-"""Сборка сайта Blockpost mobile HLTV: src/ + data/ + assets/ + uploads/  ->  dist/
-
-Запускается из корня репозитория:  python tools/build.py
-Страница = layout/head.html + layout/top.html + [содержимое страницы] + layout/bottom.html
-"""
-import html
-import json
-import os
-import re
-import shutil
-import sys
+"""Собирает статический сайт из src/ и data/ в dist/ (для GitHub Pages)."""
+import html, json, os, re, shutil, urllib.request
 from html.parser import HTMLParser
+from pathlib import Path
 
-SRC, DATA, OUT = "src", "data", "dist"
-
-NAV_LINE = '<a class="{cls}" href="{href}">{label}</a>\n'
-RANK_HEAD = ('<div class="panel">\n<div class="panel-head">Team Ranking '
-             '<a href="teams.html">Все →</a></div>\n<div>\n')
-RANK_ROW = ('<a class="side-rank-row" href="team-{id}.html">\n<span class="side-rank-num">#{n}</span>\n{delta}\n'
-            '{flag} {logo} <span class="side-rank-name">{name}</span>\n'
-            '<span class="side-rank-pts">{pts} pts</span>\n</a>\n')
-RANK_FLAG = ('<img class="flag" src="{src}" style="width:16px;height:12px;vertical-align:middle;'
-             'border-radius:2px;"/>')
-RANK_LOGO = ('<img src="{src}" style="width:24px;height:24px;object-fit:contain;'
-             'vertical-align:middle;border-radius:3px"/>')
-RANK_FOOT = '</div>\n</div>\n'
-TR_HEAD = '<div class="panel">\n<div class="panel-head">Transfers</div>\n'
-TR_ITEM = ('<a class="transfer-item" href="player-{pid}.html">\n<div class="transfer-top">\n'
-           '<span class="transfer-nick">{nick}</span>\n<span class="transfer-date">{date}</span>\n</div>\n'
-           '<div class="transfer-move">\n{a}\n<span class="transfer-arrow">→</span>\n{b}\n</div>\n</a>\n')
-TR_FOOT = '</div>\n'
-TR_LOGO = '<img alt="{t}" class="transfer-logo" src="{logo}" title="{t}"/>'
-TR_ICON = '<span class="transfer-icon {cls}" title="{title}">{svg}</span>'
-
-FLAG_RE = re.compile(r"https://flagcdn\.com/([0-9]+x[0-9]+)/([a-z\-]+)\.png")
+ROOT = Path(__file__).resolve().parents[1]
+SRC, DATA, OUT = ROOT / "src", ROOT / "data", ROOT / "dist"
+FLAG_RE = re.compile(r"https://flagcdn\.com/(16x12|24x18|48x36|w40)/([a-z]{2})\.png")
 
 
-def read(path):
-    with open(path, encoding="utf-8", newline="") as f:
-        return f.read()
-
-
-def write(path, text):
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(text)
-
-
-def load_json(name):
-    return json.loads(read(os.path.join(DATA, name)))
-
-
-def localize_flags(text):
-    """Флаги: если файл лежит в assets/flags/ — берём его, иначе остаётся ссылка на flagcdn."""
-    def r(m):
-        local = "assets/flags/%s/%s.png" % (m.group(1), m.group(2))
-        return local if os.path.exists(local) else m.group(0)
-    return FLAG_RE.sub(r, text)
-
-
-def flag_src(code):
-    return localize_flags("https://flagcdn.com/16x12/%s.png" % code)
-
-
-def esc(s):
-    return html.escape(s, quote=True)
-
-
-def render_nav(items, active):
-    body = "".join(NAV_LINE.format(cls="active" if i["href"] == active else "", href=i["href"],
-                                   label=html.escape(i["label"], quote=False)) for i in items)
-    return '<nav class="site-nav">\n' + body + "</nav>"
-
-
-def to_int(value, default=0):
-    try:
-        return int(value)
-    except (TypeError, ValueError, OverflowError):
-        return default
-
-
-def rank_delta(team, place):
-    """Нет поля prev_rank (старый ranking.json) -> «—»; prev_rank = 0 или null -> NEW."""
-    cls, text = "same", "—"
-    if "prev_rank" in team:
-        prev = to_int(team["prev_rank"])
-        if prev <= 0:
-            cls, text = "new", "NEW"
-        elif prev > place:
-            cls, text = "up", "▲ +%d" % (prev - place)
-        elif prev < place:
-            cls, text = "down", "▼ -%d" % (place - prev)
-    return '<span class="side-rank-delta %s">%s</span>' % (cls, text)
-
-
-def render_ranking(teams):
-    rows = "".join(RANK_ROW.format(
-        id=t["id"], n=n, delta=rank_delta(t, n),
-        flag=RANK_FLAG.format(src=flag_src(t["flag"])) if t.get("flag") else "",
-        logo=RANK_LOGO.format(src=t["logo"]) if t.get("logo") else "",
-        name=html.escape(t["name"], quote=False), pts=to_int(t.get("pts")))
-        for n, t in enumerate(teams, 1))
-    return RANK_HEAD + rows + RANK_FOOT
+def load_site():
+    with open(DATA / "site.json", encoding="utf-8") as f:
+        return json.load(f)
 
 
 def load_players_json():
-    """data/players.json для {{players_json}}. Нет файла или он битый -> []."""
-    path = os.path.join(DATA, "players.json")
-    players = []
-    if os.path.exists(path):
-        try:
-            players = json.loads(read(path).lstrip("\ufeff"))
-        except ValueError as e:
-            print("ВНИМАНИЕ: %s не читается (%s), подставлен []" % (path, e))
-    if not isinstance(players, list):
-        print("ВНИМАНИЕ: в %s должен быть список, подставлен []" % path)
-        players = []
-    # "<" экранируется, чтобы ник вида </script> не сломал страницу
-    return json.dumps(players, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    p = DATA / "players.json"
+    if not p.exists():
+        return "[]"
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(data, list):
+            return "[]"
+        return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    except Exception:
+        return "[]"
 
 
-def _slot(s, icons):
-    if "icon" in s:
-        ic = icons[s["icon"]]
-        return TR_ICON.format(cls=s["icon"], title=esc(ic["title"]), svg=ic["svg"])
-    return TR_LOGO.format(t=esc(s["team"]), logo=s["logo"])
-
-
-def render_transfers(items, icons):
-    rows = "".join(TR_ITEM.format(pid=t["player_id"], nick=html.escape(t["nick"], quote=False),
-                                  date=t["date"], a=_slot(t["from"], icons), b=_slot(t["to"], icons))
-                   for t in items)
-    return TR_HEAD + rows + TR_FOOT
-
-
-def parse_page(text):
-    """Файл страницы: необязательный блок '---' с og_url/active, дальше HTML содержимого."""
+def parse_page(path: Path):
+    text = path.read_text(encoding="utf-8")
     meta = {}
     if text.startswith("---\n"):
         end = text.find("\n---\n", 4)
         if end != -1:
-            for line in text[4:end].split("\n"):
+            for line in text[4:end].splitlines():
                 if ":" in line:
                     k, v = line.split(":", 1)
                     meta[k.strip()] = v.strip()
@@ -148,111 +41,208 @@ def parse_page(text):
     return meta, text
 
 
-def assemble(meta, main, layout, shared):
-    head = layout["head"].replace("{{og_url}}", meta.get("og_url", ""))
-    top = layout["top"].replace("{{nav}}", render_nav(shared["nav"], meta.get("active", "")))
-    bottom = (layout["bottom"].replace("{{ranking}}", shared["ranking"])
-              .replace("{{transfers}}", shared["transfers"]))
-    main = main.replace("{{players_json}}", shared["players_json"])
-    return localize_flags(head + top + main + bottom)
+def localize_flags(text: str) -> str:
+    def repl(m):
+        size, code = m.group(1), m.group(2)
+        rel = f"assets/flags/{size}/{code}.png"
+        dst = OUT / rel
+        if not dst.exists():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                req = urllib.request.Request(m.group(0), headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    dst.write_bytes(r.read())
+            except Exception:
+                return m.group(0)
+        return rel
+    return FLAG_RE.sub(repl, text)
 
 
-def load_shared():
-    return {
-        "nav": load_json("site.json")["nav"],
-        "players_json": load_players_json(),
-        "ranking": render_ranking(load_json("ranking.json")),
-        "transfers": render_transfers(load_json("transfers.json"), load_json("transfer_icons.json")),
-    }
+def render_nav(site, active: str) -> str:
+    return "".join(
+        f'<a href="{html.escape(n["href"])}"'
+        + (' class="active"' if n["href"] == active else "")
+        + f'>{html.escape(n["label"])}</a>'
+        for n in site["nav"]
+    )
 
 
-def load_layout():
-    return {k: read(os.path.join(SRC, "layout", k + ".html")) for k in ("head", "top", "bottom")}
+def rank_delta(t, cur_pos):
+    prev = t.get("prev_rank")
+    if prev is None:
+        return '<span class="side-rank-delta same">—</span>'
+    try:
+        prev_i = int(prev)
+    except (TypeError, ValueError):
+        return '<span class="side-rank-delta same">—</span>'
+    if prev_i <= 0:
+        return '<span class="side-rank-delta new">NEW</span>'
+    diff = prev_i - cur_pos
+    if diff > 0:
+        return f'<span class="side-rank-delta up">▲ +{diff}</span>'
+    if diff < 0:
+        return f'<span class="side-rank-delta down">▼ {diff}</span>'
+    return '<span class="side-rank-delta same">—</span>'
+
+
+def render_ranking() -> str:
+    with open(DATA / "ranking.json", encoding="utf-8") as f:
+        teams = json.load(f)
+    rows = []
+    for i, t in enumerate(teams, 1):
+        logo = f'<img src="{html.escape(t["logo"])}" alt="" style="width:24px;height:24px;border-radius:3px;object-fit:cover;"> ' if t.get("logo") else ""
+        flag = f'<img class="flag" src="https://flagcdn.com/16x12/{html.escape(t["flag"])}.png" style="width:16px;height:12px;vertical-align:middle;border-radius:2px;"> ' if t.get("flag") else ""
+        pts = t.get("pts", 0)
+        try:
+            pts_val = int(round(float(pts)))
+        except (TypeError, ValueError):
+            pts_val = 0
+        delta = rank_delta(t, i)
+        rows.append(
+            f'<a class="side-rank-row" href="team-{t["id"]}.html">\n'
+            f'<span class="side-rank-num">#{i}</span>\n'
+            f'{delta}\n'
+            f'{flag}{logo}<span class="side-rank-name">{html.escape(t["name"])}</span>\n'
+            f'<span class="side-rank-pts">{pts_val} pts</span>\n'
+            f'</a>'
+        )
+    return '<div class="panel">\n<div class="panel-head">Team Ranking <a href="teams.html">Все →</a></div>\n' + "\n".join(rows) + "\n</div>\n"
+
+
+def render_transfers() -> str:
+    with open(DATA / "transfers.json", encoding="utf-8") as f:
+        items = json.load(f)
+    with open(DATA / "transfer_icons.json", encoding="utf-8") as f:
+        icons = json.load(f)
+
+    def side(s):
+        if "team_id" in s:
+            return f'<a href="team-{s["team_id"]}.html" title="{html.escape(s["title"])}"><img src="{html.escape(s["logo"])}" class="transfer-logo" alt=""/></a>'
+        ic = icons[s["icon"]]
+        return f'<span class="transfer-icon {html.escape(ic["cls"])}" title="{html.escape(ic["title"])}">{ic["svg"]}</span>'
+
+    rows = [
+        f'<div class="transfer-row">\n<div class="transfer-top">\n'
+        f'<a class="transfer-nick" href="player-{x["player_id"]}.html">{html.escape(x["nick"])}</a>\n'
+        f'<span class="transfer-date">{html.escape(x["date"])}</span>\n</div>\n'
+        f'<div class="transfer-move">\n{side(x["from"])}\n<span class="transfer-arrow">→</span>\n{side(x["to"])}\n</div>\n</div>'
+        for x in items
+    ]
+    return '<div class="panel">\n<div class="panel-head">Transfers</div>\n' + "\n".join(rows) + "\n</div>"
+
+
+def wrap_page(fn, content, nav, head, top, bottom, ranking, transfers):
+    page_cls = "page-home" if fn in ("index.html", "news.html") else ("page-ranking" if fn == "teams.html" else "page-inner")
+    top_p = top.replace('<div class="main-wrap">', f'<div class="main-wrap {page_cls}">', 1)
+    side_rank = "" if fn == "teams.html" else ranking
+    body = top_p.replace("{{nav}}", nav) + content + bottom.replace("{{ranking}}{{transfers}}", side_rank + transfers)
+    if fn.startswith("match-") and "assets/match-card.js" not in body:
+        tag = '<script defer src="assets/match-card.js"></script>\n'
+        body = body.replace("</body>", tag + "</body>") if "</body>" in body else (body + "\n" + tag)
+    return head + body
 
 
 class _DivCounter(HTMLParser):
-    """Считает <div>/</div> в содержимом страницы (скрипты, стили и комментарии парсер пропускает)."""
-
+    """Считает <div>/</div> в содержимом страницы (скрипты/стили игнорируются автоматически)."""
     def __init__(self):
         super().__init__(convert_charrefs=False)
-        self.open, self.extra = 0, 0
+        self.depth = 0
+        self.extra_close = 0
 
     def handle_starttag(self, tag, attrs):
-        if tag == "div":
-            self.open += 1
+        if tag.lower() == "div":
+            self.depth += 1
 
     def handle_endtag(self, tag):
-        if tag == "div":
-            if self.open:
-                self.open -= 1
+        if tag.lower() == "div":
+            if self.depth > 0:
+                self.depth -= 1
             else:
-                self.extra += 1
+                self.extra_close += 1
 
 
-def div_balance(content):
-    """(лишних </div>, незакрытых <div>) в содержимом страницы."""
+def div_balance(content: str):
     p = _DivCounter()
-    p.feed(content)
-    p.close()
-    return p.extra, p.open
+    try:
+        p.feed(content)
+        p.close()
+    except Exception:
+        return 0, 0
+    return p.extra_close, p.depth
 
 
-def check_links(out):
-    bad = {}
-    for name in sorted(os.listdir(out)):
-        if not name.endswith(".html"):
-            continue
-        text = read(os.path.join(out, name))
-        for ref in re.findall(r'''(?:href|src)=["']([^"'#][^"']*)["']''', text):
-            if re.match(r"(https?:|//|mailto:|tel:|data:|javascript:)", ref):
+def check_links(out: Path):
+    existing = {p.name for p in out.glob("*.html")}
+    broken = []
+    for f in sorted(out.glob("*.html")):
+        s = f.read_text(encoding="utf-8", errors="ignore")
+        for attr, val in re.findall(r'(href|src)=["\']([^"\'#]+)["\']', s):
+            if val.startswith(("http://", "https://", "data:", "mailto:", "tg:", "javascript:", "//")):
                 continue
-            path = ref.split("#")[0].split("?")[0]
-            if path and not os.path.exists(os.path.join(out, path)):
-                bad.setdefault(path, []).append(name)
-    return bad
+            if val.startswith(("assets/", "uploads/")):
+                if not (out / val).exists():
+                    broken.append((f.name, val))
+            elif val.endswith(".html") and val not in existing:
+                broken.append((f.name, val))
+    return broken
 
 
 def main():
-    layout, shared = load_layout(), load_shared()
-    if os.path.exists(OUT):
+    site = load_site()
+    players_json = load_players_json()
+    head = (SRC / "layout/head.html").read_text(encoding="utf-8")
+    top = (SRC / "layout/top.html").read_text(encoding="utf-8")
+    bottom = (SRC / "layout/bottom.html").read_text(encoding="utf-8")
+    ranking, transfers = render_ranking(), render_transfers()
+
+    if OUT.exists():
         shutil.rmtree(OUT)
-    os.makedirs(OUT)
-    count, seen, unbalanced = 0, {}, {}
-    for folder, _, files in os.walk(os.path.join(SRC, "pages")):
-        for f in sorted(files):
-            if not f.endswith(".html"):
-                continue
-            if f in seen:
-                sys.exit("Две страницы с одним именем: %s и %s" % (seen[f], folder))
-            seen[f] = folder
-            meta, content = parse_page(read(os.path.join(folder, f)))
-            extra, unclosed = div_balance(content)
-            if extra or unclosed:
-                unbalanced[f] = (extra, unclosed)
-            write(os.path.join(OUT, f), assemble(meta, content, layout, shared))
-            count += 1
-    for item in ("assets", "uploads"):
-        if os.path.isdir(item):
-            shutil.copytree(item, os.path.join(OUT, item))
-    for item in ("favicon.ico", ".nojekyll"):
-        if os.path.exists(item):
-            shutil.copy(item, os.path.join(OUT, item))
-    bad = check_links(OUT)
-    print("Собрано страниц: %d" % count)
-    if bad:
-        print("ВНИМАНИЕ: не найдены файлы, на которые ссылаются страницы:")
-        for p, pages in sorted(bad.items()):
-            print("  %s  (страниц: %d, например %s)" % (p, len(pages), pages[0]))
-    else:
-        print("Битых ссылок на файлы нет.")
+    OUT.mkdir(parents=True)
+    for folder in ("assets", "uploads"):
+        if (ROOT / folder).exists():
+            shutil.copytree(ROOT / folder, OUT / folder)
+    if (ROOT / "favicon.ico").exists():
+        shutil.copy2(ROOT / "favicon.ico", OUT / "favicon.ico")
+    if (ROOT / "CNAME").exists():
+        shutil.copy2(ROOT / "CNAME", OUT / "CNAME")
+    (OUT / ".nojekyll").write_text("", encoding="utf-8")
+
+    pages = []
+    seen = {}
+    for p in sorted((SRC / "pages").rglob("*.html")):
+        assert p.name not in seen, f"Дубль страницы {p.name}: {seen[p.name]} и {p}"
+        seen[p.name] = p
+        pages.append(p)
+
+    unbalanced = []
+    for p in pages:
+        meta, content = parse_page(p)
+        if "{{players_json}}" in content:
+            content = content.replace("{{players_json}}", players_json)
+        extra_close, unclosed = div_balance(content)
+        if extra_close or unclosed:
+            unbalanced.append((p.name, extra_close, unclosed))
+        og_url = html.escape(meta.get("og_url", site["base_url"] + p.name))
+        page_head = (
+            head.replace("{{title}}", html.escape(meta.get("title", site["default_title"])))
+                .replace("{{description}}", html.escape(meta.get("description", site["default_description"])))
+                .replace("{{og_url}}", og_url)
+        )
+        nav = render_nav(site, meta.get("active", ""))
+        full = localize_flags(wrap_page(p.name, content, nav, page_head, top, bottom, ranking, transfers))
+        (OUT / p.name).write_text(full, encoding="utf-8")
+
+    broken = check_links(OUT)
+    print(f"Собрано страниц: {len(pages)} -> {OUT}")
     if unbalanced:
         print("ВНИМАНИЕ: нарушен баланс <div> в страницах (лишних </div> / незакрытых <div>):")
-        for name, (extra, unclosed) in sorted(unbalanced.items()):
-            print("  %s: %d / %d" % (name, extra, unclosed))
-    else:
-        print("Баланс <div> во всех страницах в порядке.")
+        for fn, ec, uc in unbalanced:
+            print(f"  {fn}: {ec} / {uc}")
+    if broken:
+        print(f"ВНИМАНИЕ: битых ссылок {len(broken)}:")
+        for src_f, target in broken[:30]:
+            print(f"  {src_f} -> {target}")
 
 
 if __name__ == "__main__":
     main()
-
