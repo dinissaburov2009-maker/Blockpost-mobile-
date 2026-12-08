@@ -1,13 +1,178 @@
 [
- {"id":1,"name":"Harmony with Nature","flag":"ru","logo":"uploads/teams/72f9f69354c6e616.jpg"},
- {"id":2,"name":"Any Fucking Know","flag":"ru","logo":"uploads/teams/332021966749a254.jpg"},
- {"id":4,"name":"Average Vacation","flag":"ru","logo":"uploads/teams/78fdfc34f3f85d8a.jpg"},
- {"id":3,"name":"OpenLeague Team","flag":"ru","logo":"uploads/teams/a265e2a5a4d9c933.jpg"},
- {"id":6,"name":"LunarSpirit","flag":"eu","logo":"uploads/teams/15ca192ce80594c6.jpg"},
- {"id":5,"name":"No Game No Life","flag":"ru","logo":"uploads/teams/c8eb0fa632439410.jpg"},
- {"id":15,"name":"Replacement For Legends","flag":"ru","logo":"uploads/teams/18ffad372fcbdb9f.jpg"},
- {"id":16,"name":"Extreme gaming","flag":"tr","logo":"uploads/teams/eg.jpg"},
- {"id":17,"name":"Entropiq","flag":"ru","logo":"uploads/teams/team-17-1796657498985.jpg"},
- {"id":18,"name":"Hikimary clan","flag":"ru","logo":"uploads/teams/team-18-1796657544335.jpg"},
- {"id":19,"name":"9dick","flag":"ru","logo":"uploads/teams/team-19-1796657615127.jpg"}
+ {
+  "id": 18,
+  "name": "Hikimary clan",
+  "flag": "ru",
+  "logo": "uploads/teams/team-18-1796657544335.jpg",
+  "w": 1,
+  "l": 0,
+  "bonus": 0,
+  "breakdown": {
+   "form": 36,
+   "events": 0,
+   "maps": 174
+  },
+  "pts": 210,
+  "prev_rank": 10
+ },
+ {
+  "id": 17,
+  "name": "Entropiq",
+  "flag": "ru",
+  "logo": "uploads/teams/team-17-1796657498985.jpg",
+  "w": 0,
+  "l": 1,
+  "bonus": 0,
+  "breakdown": {
+   "form": 0,
+   "events": 0,
+   "maps": 62
+  },
+  "pts": 62,
+  "prev_rank": 9
+ },
+ {
+  "id": 1,
+  "name": "Harmony with Nature",
+  "flag": "ru",
+  "logo": "uploads/teams/72f9f69354c6e616.jpg",
+  "w": 0,
+  "l": 0,
+  "bonus": 0,
+  "breakdown": {
+   "form": 0,
+   "events": 0,
+   "maps": 40
+  },
+  "pts": 40,
+  "prev_rank": 1
+ },
+ {
+  "id": 2,
+  "name": "Any Fucking Know",
+  "flag": "ru",
+  "logo": "uploads/teams/332021966749a254.jpg",
+  "w": 0,
+  "l": 0,
+  "bonus": 0,
+  "breakdown": {
+   "form": 0,
+   "events": 0,
+   "maps": 40
+  },
+  "pts": 40,
+  "prev_rank": 2
+ },
+ {
+  "id": 4,
+  "name": "Average Vacation",
+  "flag": "ru",
+  "logo": "uploads/teams/78fdfc34f3f85d8a.jpg",
+  "w": 0,
+  "l": 0,
+  "bonus": 0,
+  "breakdown": {
+   "form": 0,
+   "events": 0,
+   "maps": 40
+  },
+  "pts": 40,
+  "prev_rank": 3
+ },
+ {
+  "id": 3,
+  "name": "OpenLeague Team",
+  "flag": "ru",
+  "logo": "uploads/teams/a265e2a5a4d9c933.jpg",
+  "w": 0,
+  "l": 0,
+  "bonus": 0,
+  "breakdown": {
+   "form": 0,
+   "events": 0,
+   "maps": 40
+  },
+  "pts": 40,
+  "prev_rank": 4
+ },
+ {
+  "id": 5,
+  "name": "No Game No Life",
+  "flag": "ru",
+  "logo": "uploads/teams/c8eb0fa632439410.jpg",
+  "w": 0,
+  "l": 0,
+  "bonus": 0,
+  "breakdown": {
+   "form": 0,
+   "events": 0,
+   "maps": 40
+  },
+  "pts": 40,
+  "prev_rank": 6
+ },
+ {
+  "id": 16,
+  "name": "Extreme gaming",
+  "flag": "tr",
+  "logo": "uploads/teams/eg.jpg",
+  "w": 0,
+  "l": 0,
+  "bonus": 0,
+  "breakdown": {
+   "form": 0,
+   "events": 0,
+   "maps": 40
+  },
+  "pts": 40,
+  "prev_rank": 8
+ },
+ {
+  "id": 19,
+  "name": "9dick",
+  "flag": "ru",
+  "logo": "uploads/teams/team-19-1796657615127.jpg",
+  "w": 0,
+  "l": 0,
+  "bonus": 0,
+  "breakdown": {
+   "form": 0,
+   "events": 0,
+   "maps": 40
+  },
+  "pts": 40,
+  "prev_rank": 11
+ },
+ {
+  "id": 6,
+  "name": "LunarSpirit",
+  "flag": "eu",
+  "logo": "uploads/teams/15ca192ce80594c6.jpg",
+  "w": 0,
+  "l": 0,
+  "bonus": 0,
+  "breakdown": {
+   "form": 0,
+   "events": 0,
+   "maps": 32
+  },
+  "pts": 32,
+  "prev_rank": 5
+ },
+ {
+  "id": 15,
+  "name": "Replacement For Legends",
+  "flag": "ru",
+  "logo": "uploads/teams/18ffad372fcbdb9f.jpg",
+  "w": 0,
+  "l": 0,
+  "bonus": 0,
+  "breakdown": {
+   "form": 0,
+   "events": 0,
+   "maps": 16
+  },
+  "pts": 16,
+  "prev_rank": 7
+ }
 ]

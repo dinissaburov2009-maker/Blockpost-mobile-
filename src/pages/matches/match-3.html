@@ -14,6 +14,9 @@ active:
 </div>
 </div>
 <div class="panel">
+<div data-stats="simple">
+<div class="stats-switch"><button type="button" class="active" onclick="var w=this.closest('[data-stats]');w.setAttribute('data-stats','simple');this.parentNode.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',b===event.currentTarget)})">Поверхностная</button><button type="button" class="" onclick="var w=this.closest('[data-stats]');w.setAttribute('data-stats','full');this.parentNode.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',b===event.currentTarget)})">Подробная</button></div>
 <div class="panel-body" style="color:var(--dim);padding:24px;text-align:center">Подробная статистика игроков не добавлена</div>
+</div>
 </div>
 <div class="ol-share-block"><div class="share-bar"><span class="share-cap">Поделиться</span><a class="share-btn is-tg" href="https://t.me/share/url?url=https%3A%2F%2Fopen-league.online%2Findex.php%3Fpage%3Dmatch%26id%3D3&amp;text=9DK%20vs%20RFLS" rel="noopener" target="_blank" title="В Telegram">Telegram</a><a class="share-btn is-vk" href="https://vk.com/share.php?url=https%3A%2F%2Fopen-league.online%2Findex.php%3Fpage%3Dmatch%26id%3D3&amp;title=9DK%20vs%20RFLS" rel="noopener" target="_blank" title="ВКонтакте">ВКонтакте</a><button class="share-btn is-copy" data-url="match-3.html" onclick="olCopyShare(this)" type="button"><span>Копировать ссылку</span></button></div></div>
