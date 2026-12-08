@@ -1,139 +1,164 @@
 #!/usr/bin/env python3
-"""
-Переводит игрока из основного состава команды в запас.
+"""Переводит игрока из основного состава команды в запас (Blockpost mobile HLTV).
 
-Запуск (из корня репозитория):
-    python3 tools/move_to_reserve.py Span1x
-    python3 tools/move_to_reserve.py Span1x --dry     # только показать, что изменится
+Запуск из корня репозитория:
+    python tools/move_to_reserve.py Span1x
+    python tools/move_to_reserve.py Span1x --dry       # только показать, что изменится
+    python tools/move_to_reserve.py Span1x --no-rank   # не трогать очки рейтинга команды
 
 Что меняется:
-  - src/pages/teams/team-N.html : карточка убирается из Main Roster и появляется в панели «Запас»
-                                  (панель создаётся, если её ещё нет; счётчик «N игроков» обновляется)
+  - src/pages/teams/team-N.html : карточка .pcard убирается из Main Roster и появляется в панели «Запас»
+                                  (.bcard с бейджем роли, короной капитана и подролями; панель создаётся,
+                                  если её ещё нет; счётчик обновляется)
   - src/pages/main/teams.html   : игрок убирается из раскрывающегося состава команды
-  - data/transfers.json         : добавляется запись «Команда -> Переведён в запас»
+  - data/players.json           : status -> "reserve" (список для compare.html)
+  - data/transfers.json         : запись «Команда -> Переведён в запас»
+  - data/ranking.json           : в рейтинге команды учитывается неполный состав (часть «Maps & Stability»
+                                  даёт до 40 очков за 5 игроков в основе). Это быстрая поправка без перестановки
+                                  мест; точный пересчёт: админка -> «Рейтинг» -> «Пересчитать рейтинг…».
 """
 import datetime
-import glob
 import html
-import json
 import os
 import re
 import sys
 
-_here = os.path.dirname(os.path.abspath(__file__))
-os.chdir(os.path.dirname(_here) if os.path.basename(_here) == "tools" else _here)
+import v2lib as V
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
-DRY = "--dry" in sys.argv
+V.DRY = "--dry" in sys.argv
+NO_RANK = "--no-rank" in sys.argv
 if not args:
-    sys.exit("Укажите ник: python3 tools/move_to_reserve.py Span1x")
+    sys.exit("Укажите ник: python tools/move_to_reserve.py Span1x")
 NICK = args[0]
-
-PAGES = "src/pages"
-
-
-def read(p):
-    with open(p, encoding="utf-8", newline="") as f:
-        return f.read()
-
-
-def write(p, s):
-    if not DRY:
-        with open(p, "w", encoding="utf-8", newline="") as f:
-            f.write(s)
 
 
 def plural(n):
     if n % 10 == 1 and n % 100 != 11:
-        return f"{n} игрок"
+        return "%d игрок" % n
     if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
-        return f"{n} игрока"
-    return f"{n} игроков"
+        return "%d игрока" % n
+    return "%d игроков" % n
 
 
-# 1. Находим страницу игрока по нику
-pid = None
-for path in glob.glob(f"{PAGES}/players/player-*.html"):
-    m = re.search(r'<div class="pp-name">\s*(?:<img[^>]*/>\s*)?([^<]*?)\s*</div>', read(path))
-    if m and html.unescape(m.group(1)).strip().lower() == NICK.lower():
-        pid = re.search(r"player-(\d+)\.html", path).group(1)
-        player_page = read(path)
-        break
-if not pid:
-    sys.exit(f"Игрок {NICK} не найден в {PAGES}/players/")
+def find_player():
+    for pid in V.list_ids("players", "player"):
+        p = V.parse_player(V.read(V.player_path(pid)), pid)
+        if p["nick"].lower() == NICK.lower():
+            return p
+    sys.exit("Игрок %s не найден в %s/players/" % (NICK, V.PAGES))
 
-team_m = re.search(r'<a class="pp-team" href="team-(\d+)\.html"><img src="([^"]+)"[^>]*/><span>([^<]*)</span>', player_page)
-if not team_m:
-    sys.exit(f"У игрока {NICK} не найдена команда на странице игрока.")
-tid, team_logo, team_name = team_m.group(1), team_m.group(2), html.unescape(team_m.group(3))
-role_m = re.search(r'<span class="pp-chip">([^<]+)</span>', player_page)
-role = role_m.group(1) if role_m else ""
-print(f"{NICK}: player-{pid}, команда {team_name} (team-{tid})")
 
-# 2. Страница команды
-tpath = f"{PAGES}/teams/team-{tid}.html"
-t = read(tpath)
-card_re = re.compile(r'<a class="pcard" href="player-%s\.html">.*?</a>\n' % pid, re.S)
-cm = card_re.search(t)
-if not cm:
-    sys.exit(f"{NICK} уже не в основном составе {tpath} (возможно, уже в запасе).")
-card = cm.group(0)
-flag = re.search(r'<img class="flag"[^>]*/>', card).group(0)
-rating = re.search(r'<b([^>]*)>([\d.]+)</b><span>Rating</span>', card)
-kd = re.search(r'<b([^>]*)>([\d.]+)</b><span>K/D</span>', card)
-t = t[:cm.start()] + t[cm.end():]
+def build_bcard(p, rating_attrs, rating, kd):
+    ava = '<img alt="" src="%s"/>' % V.esc(p["avatar"]) if p["avatar"] else V.esc(p["nick"][:2].upper())
+    meta = V.role_badge(p["role"], p["cap"]) + V.subroles_html(p["subroles"]) + (" %s лет" % V.esc(p["age"]) if p["age"] else "")
+    return (
+        '<a class="bcard" href="player-%d.html">\n<span class="bcard-line"></span>\n<span class="bavatar">%s</span>\n'
+        '<span class="binfo">\n<span class="bname">%s %s</span>\n<span class="bmeta">%s</span>\n</span>\n'
+        '<span class="bstats">\n<b%s>%s</b>\n<span>Rating</span>\n</span>\n'
+        '<span class="bstats">\n<b>%s</b>\n<span>K/D</span>\n</span>\n'
+        '<span class="btag">Запас</span>\n</a>\n'
+        % (p["id"], ava, V.flag_img(p["flag"]), V.esc(p["nick"]), meta, rating_attrs, rating, kd))
 
-bcard = (
-    f'<a class="bcard" href="player-{pid}.html">\n<span class="bcard-line"></span>\n'
-    f'<span class="bavatar">\r\n                                            {html.escape(NICK[:2].upper())}'
-    f'                                    </span>\n<span class="binfo">\n'
-    f'<span class="bname">{flag} {html.escape(NICK, quote=False)}</span>\n'
-    f'<span class="bmeta">{html.escape(role, quote=False)}</span>\n</span>\n'
-    f'<span class="bstats">\n<b{rating.group(1) if rating else ""}>{rating.group(2) if rating else "0.00"}</b>\n<span>Rating</span>\n</span>\n'
-    f'<span class="bstats">\n<b{kd.group(1) if kd else ""}>{kd.group(2) if kd else "0.00"}</b>\n<span>K/D</span>\n</span>\n'
-    f'<span class="btag">Запас</span>\n</a>\n'
-)
 
-if 'panel-head--gold' in t:
-    # панель «Запас» уже есть: добавить карточку в конец bgrid и обновить счётчик
-    head = t.index('panel-head--gold')
-    grid = t.index('<div class="bgrid">\n', head) + len('<div class="bgrid">\n')
-    end = t.index("</a>\n</div>\n</div>", grid) + len("</a>\n")
-    t = t[:end] + bcard + t[end:]
-    cnt = t.count('<span class="btag">Запас</span>')
-    t = re.sub(r'(color:var\(--dim\)">)\d+ игрок[а-я]*(</span>)', r"\g<1>%s\2" % plural(cnt), t, count=1)
-else:
-    # панели нет: создать сразу после основного состава
-    panel = (
-        '<div class="panel">\n<div class="panel-head panel-head--gold">\r\n        Запас\r\n'
-        f'        <span style="font-size:11px;font-weight:600;text-transform:none;color:var(--dim)">{plural(1)}</span>\n</div>\n'
-        f'<div class="bgrid">\n{bcard}</div>\n</div>\n'
-    )
-    m = re.search(r'<div class="roster-grid">.*?</a>\n</div>\n</div>\n', t, re.S)
-    if not m:
-        sys.exit("Не удалось найти конец Main Roster - структура страницы команды изменилась.")
-    t = t[:m.end()] + panel + t[m.end():]
-write(tpath, t)
-print("  страница команды обновлена")
+def move_in_team_page(p):
+    path = V.team_path(p["teamId"])
+    if not os.path.exists(path):
+        sys.exit("Нет страницы команды %s" % path)
+    t = V.read(path)
+    cm = re.search(r'<a class="pcard" href="player-%d\.html">.*?</a>\n' % p["id"], t, re.S)
+    if not cm:
+        sys.exit("%s уже не в основном составе %s (возможно, уже в запасе)." % (NICK, path))
+    card = cm.group(0)
+    rm = re.search(r'<b([^>]*)>([^<]*)</b><span>Rating</span>', card)
+    km = re.search(r'<b([^>]*)>([^<]*)</b><span>K/D</span>', card)
+    t = t[:cm.start()] + t[cm.end():]
+    bcard = build_bcard(p, rm.group(1) if rm else "", rm.group(2) if rm else "0.00", km.group(2) if km else "0.00")
 
-# 3. Список команд (раскрывающийся состав)
-tp = f"{PAGES}/main/teams.html"
-s = read(tp)
-s2, n = re.subn(r'<a class="hltv-player-card" href="player-%s\.html">.*?</a>\n' % pid, "", s, flags=re.S)
-if n:
-    write(tp, s2)
-    print("  убран из состава на странице Teams")
+    if "panel-head--gold" in t:
+        head = t.index("panel-head--gold")
+        grid = t.index('<div class="bgrid">', head)
+        end = V.block_end(t, grid) - len("</div>")
+        t = t[:end] + bcard + t[end:]
+        cnt = t.count('<span class="btag">Запас</span>')
+        t = re.sub(r'(color:var\(--dim\)">)\d+(?: игрок[а-я]*)?(</span>)', r"\g<1>%d\2" % cnt, t, count=1)
+    else:
+        panel = ('<div class="panel">\n<div class="panel-head panel-head--gold">\nЗапас\n'
+                 '<span style="font-size:11px;font-weight:600;text-transform:none;color:var(--dim)">1</span>\n</div>\n'
+                 '<div class="bgrid">\n%s</div>\n</div>\n' % bcard)
+        g = t.find('<div class="roster-grid">')
+        if g < 0:
+            sys.exit("Не найден Main Roster: структура страницы команды изменилась.")
+        start = t.rfind('<div class="panel">', 0, g)
+        end = V.block_end(t, start)
+        if t[end:end + 1] == "\n":
+            end += 1
+        t = t[:end] + panel + t[end:]
+    return path, t
 
-# 4. Трансфер
-jp = "data/transfers.json"
-tr = json.loads(read(jp) or "[]")
-tr.insert(0, {
-    "player_id": int(pid),
-    "nick": NICK,
-    "date": datetime.date.today().strftime("%d.%m.%Y"),
-    "from": {"team": team_name, "logo": team_logo},
-    "to": {"icon": "bench"},
-})
-write(jp, json.dumps(tr, ensure_ascii=False, indent=1) + "\n")
-print("  добавлен трансфер в data/transfers.json")
-print("Готово" + (" (dry-run, файлы не менялись)" if DRY else ""))
+
+def main():
+    V.chdir_root()
+    p = find_player()
+    if not p["teamId"]:
+        sys.exit("У игрока %s нет команды (свободный агент)." % NICK)
+    team_page = V.read(V.team_path(p["teamId"]))
+    team = V.parse_team(team_page, p["teamId"])
+    print("%s: player-%d, команда %s (team-%d)" % (NICK, p["id"], team["name"], team["id"]))
+
+    # 1. страница команды
+    tpath, t = move_in_team_page(p)
+    before = len(team["main"])
+    after = before - 1
+
+    # 2. рейтинг команды (быстрая поправка)
+    rpath = os.path.join(V.DATA, "ranking.json")
+    ranking = [V.norm_entry(x) for x in V.load_json(rpath, [])]
+    idx = next((i for i, x in enumerate(ranking) if str(x["id"]) == str(team["id"])), None)
+    if idx is not None and not NO_RANK:
+        e = ranking[idx]
+        dm = V.jsround(V.clamp(e["breakdown"]["maps"] + 40 * (min(1, after / 5) - min(1, before / 5)), 0, 250)) - e["breakdown"]["maps"]
+        e["breakdown"]["maps"] += dm
+        e["pts"] = V.jsround(V.clamp(e["pts"] + dm, 0, 1000))
+        V.save_json(rpath, ranking)
+        t = V.patch_team_sub(t, idx + 1, e)
+        tp = os.path.join(V.PAGES, "main", "teams.html")
+        if os.path.exists(tp):
+            V.write(tp, V.patch_teams_html(V.read(tp), ranking))
+        print("  рейтинг: Maps %+d, pts %d (основа %d -> %d)" % (dm, e["pts"], before, after))
+    V.write(tpath, t)
+    print("  страница команды обновлена")
+
+    # 3. список команд (раскрывающийся состав)
+    tp = os.path.join(V.PAGES, "main", "teams.html")
+    if os.path.exists(tp):
+        s = V.read(tp)
+        s2, n = re.subn(r'<a class="hltv-player-card" href="player-%d\.html">.*?</a>\n' % p["id"], "", s, flags=re.S)
+        if n:
+            V.write(tp, s2)
+            print("  убран из состава на странице Teams")
+
+    # 4. data/players.json (compare.html)
+    pj = os.path.join(V.DATA, "players.json")
+    players = V.load_json(pj, [])
+    hit = next((x for x in players if x.get("id") == p["id"]), None)
+    if hit:
+        hit["status"] = "reserve"
+    else:
+        players.append(V.players_record(p, V.team_tag(team, players), "reserve"))
+    V.save_json(pj, players)
+    print("  data/players.json: status = reserve")
+
+    # 5. трансфер
+    jp = os.path.join(V.DATA, "transfers.json")
+    tr = V.load_json(jp, [])
+    tr.insert(0, {"player_id": p["id"], "nick": NICK if NICK.lower() != p["nick"].lower() else p["nick"],
+                  "date": datetime.date.today().strftime("%d.%m.%Y"),
+                  "from": {"team": team["name"], "logo": team["logo"]}, "to": {"icon": "bench"}})
+    V.save_json(jp, tr)
+    print("  добавлен трансфер в data/transfers.json")
+    print("Готово" + (" (dry-run, файлы не менялись)" if V.DRY else "") + ". Дальше: python tools/build.py")
+
+
+if __name__ == "__main__":
+    main()
