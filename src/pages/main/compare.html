@@ -2,225 +2,427 @@
 og_url: https://open-league.online/index.php?page=compare
 active: compare.html
 ---
-<div class="panel">
+<style>
+@layer cmp-fallback {
+  #cmpRoot .cmp-slots { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: start; }
+  #cmpRoot .cmp-slot { background: var(--surface-2, #1b1f27); border: 1px solid var(--border, rgba(255,255,255,.08)); border-radius: 6px; padding: 12px; min-width: 0; }
+  #cmpRoot .cmp-slot-label { font-size: 10px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: var(--dim, #8b93a3); margin-bottom: 8px; }
+  #cmpRoot .cmp-picker { position: relative; }
+  #cmpRoot .cmp-search { width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; background: var(--bg, #0b0d11); border: 1px solid var(--border-hi, rgba(255,255,255,.16)); border-radius: 4px; color: #fff; font: inherit; }
+  #cmpRoot .cmp-search:focus { outline: none; border-color: var(--red, #dc2626); }
+  #cmpRoot .cmp-results { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; max-height: 320px; overflow-y: auto; background: var(--surface, #14171d); border: 1px solid var(--border-hi, rgba(255,255,255,.16)); border-radius: 6px; box-shadow: 0 12px 32px rgba(0,0,0,.55); }
+  #cmpRoot .cmp-option { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; background: transparent; border: 0; border-bottom: 1px solid var(--border, rgba(255,255,255,.08)); color: var(--text, #d7dbe3); font: inherit; text-align: left; cursor: pointer; }
+  #cmpRoot .cmp-option:last-child { border-bottom: 0; }
+  #cmpRoot .cmp-option:hover, #cmpRoot .cmp-option.is-active { background: var(--surface-3, #242934); }
+  #cmpRoot .cmp-opt-main { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+  #cmpRoot .cmp-opt-main b { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #cmpRoot .cmp-opt-tag { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 3px; background: var(--surface-3, #242934); color: var(--dim, #8b93a3); }
+  #cmpRoot .cmp-empty { padding: 12px; font-size: 12px; color: var(--dim, #8b93a3); }
+  #cmpRoot .cmp-avatar { width: 34px; height: 34px; border-radius: 4px; object-fit: cover; flex-shrink: 0; background: var(--bg, #0b0d11); border: 1px solid var(--border, rgba(255,255,255,.08)); }
+  #cmpRoot .cmp-avatar.is-big { width: 56px; height: 56px; }
+  #cmpRoot .cmp-avatar-empty { display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: var(--dim, #8b93a3); }
+  #cmpRoot .cmp-card-top { display: flex; align-items: center; gap: 12px; }
+  #cmpRoot .cmp-card-info { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+  #cmpRoot .cmp-card-roles, #cmpRoot .cmp-roles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+  #cmpRoot .cmp-clear { width: 30px; height: 30px; border-radius: 4px; background: var(--surface-3, #242934); border: 1px solid var(--border, rgba(255,255,255,.08)); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+  #cmpRoot .cmp-clear:hover { border-color: var(--red, #dc2626); color: var(--red-hi, #ef4444); }
+  #cmpRoot .cmp-swap { align-self: center; padding: 10px 14px; background: var(--surface-3, #242934); border: 1px solid var(--border-hi, rgba(255,255,255,.16)); border-radius: 4px; color: #fff; font: inherit; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  #cmpRoot .cmp-swap:hover { border-color: var(--red, #dc2626); }
+  #cmpRoot .cmp-swap span { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; margin-left: 4px; }
+  #cmpRoot .cmp-note { font-size: 12px; color: var(--dim, #8b93a3); margin-top: 10px; }
+  #cmpResult .cmp-head { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; padding: 16px; }
+  #cmpResult .cmp-side { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: inherit; text-decoration: none; min-width: 0; }
+  #cmpResult .cmp-side.is-right { align-items: flex-end; text-align: right; }
+  #cmpResult .cmp-side.is-right .cmp-roles { justify-content: flex-end; }
+  #cmpResult .cmp-nick { font-size: 20px; font-weight: 900; color: #fff; }
+  #cmpResult .cmp-team { font-size: 12px; color: var(--dim, #8b93a3); }
+  #cmpResult .cmp-mid { font-family: Oswald, Inter, sans-serif; font-weight: 700; font-size: 18px; color: var(--red-hi, #ef4444); }
+  #cmpResult .cmp-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 16px 12px; }
+  #cmpResult .cmp-tally { font-size: 12px; color: var(--dim, #8b93a3); font-variant-numeric: tabular-nums; }
+  #cmpResult .cmp-tally b { color: #fff; }
+  #cmpResult .cmp-rows { padding: 4px 16px 16px; }
+  #cmpResult .cmp-metric { display: grid; grid-template-columns: 64px 1fr 120px 1fr 64px; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--border, rgba(255,255,255,.08)); }
+  #cmpResult .cmp-val { font-weight: 800; color: var(--text, #d7dbe3); font-variant-numeric: tabular-nums; }
+  #cmpResult .cmp-val.is-right { text-align: right; }
+  #cmpResult .cmp-val.win { color: var(--green, #22c55e); }
+  #cmpResult .cmp-label { text-align: center; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--dim, #8b93a3); }
+  #cmpResult .cmp-diff { display: block; font-size: 10px; font-weight: 600; text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  #cmpResult .cmp-bar { display: flex; height: 8px; background: var(--surface-3, #242934); border-radius: 4px; overflow: hidden; }
+  #cmpResult .cmp-bar.left { justify-content: flex-end; }
+  #cmpResult .cmp-bar i { display: block; height: 100%; background: var(--blue, #3b82f6); border-radius: 4px; }
+  #cmpResult .cmp-bar.win i { background: var(--green, #22c55e); }
+  #cmpResult .cmp-form { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
+  #cmpResult .cmp-form-side { display: flex; flex-wrap: wrap; gap: 6px; }
+  #cmpResult .cmp-form-side.is-right { justify-content: flex-end; }
+  #cmpResult .cmp-none { font-size: 12px; color: var(--dim, #8b93a3); }
+  @media (max-width: 720px) {
+    #cmpRoot .cmp-slots { grid-template-columns: 1fr; }
+    #cmpResult .cmp-head { grid-template-columns: 1fr; justify-items: center; }
+    #cmpResult .cmp-side, #cmpResult .cmp-side.is-right { align-items: center; text-align: center; }
+    #cmpResult .cmp-side .cmp-roles, #cmpResult .cmp-side.is-right .cmp-roles { justify-content: center; }
+    #cmpResult .cmp-metric { grid-template-columns: 48px 1fr 84px 1fr 48px; gap: 6px; }
+    #cmpResult .cmp-form { grid-template-columns: 1fr; justify-items: center; }
+    #cmpResult .cmp-form-side, #cmpResult .cmp-form-side.is-right { justify-content: center; }
+  }
+}
+</style>
+<div class="panel" id="cmpRoot">
 <div class="panel-head">Сравнение игроков</div>
 <div class="panel-body">
-<form class="cmp-form" id="cmpForm">
-<select class="cmp-select" name="a">
-<option value="">— выбери игрока —</option>
-<option value="93">13131313 (AVCN)</option>
-<option value="281">ADMIN</option>
-<option value="76">avice</option>
-<option value="15">blackedy (HN)</option>
-<option value="52">claudecode (L96)</option>
-<option value="277">coupe</option>
-<option value="176">deletedelete (HN)</option>
-<option value="45">diegointhedark (AVCN)</option>
-<option value="23">dominoeffect (AFK)</option>
-<option value="282">dopefresh</option>
-<option value="53">dyrioskrail (LS)</option>
-<option value="74">edenhazard17</option>
-<option value="55">evilshootuh (LS)</option>
-<option value="47">fortuna812 (RFLS)</option>
-<option value="258">forumattack (L96)</option>
-<option value="26">hcln_GreenlanD (AFK)</option>
-<option value="51">imcanstop (L96)</option>
-<option value="13">keteraya (HN)</option>
-<option value="16">kidnupp (HN)</option>
-<option value="253">kitaxeavcn (AVCN)</option>
-<option value="54">koniziator (LS)</option>
-<option value="148">KoTn_To5ka (HN)</option>
-<option value="245">krestonosec (OPLT)</option>
-<option value="164">kurokov (AVCN)</option>
-<option value="71">lqei</option>
-<option value="28">margiela (AFK)</option>
-<option value="276">moff kshirou</option>
-<option value="48">MoyaVinaa (L96)</option>
-<option value="180">neterial (OPLT)</option>
-<option value="167">oneloveksyusha (LS)</option>
-<option value="70">parisg0th</option>
-<option value="18">personality (HN)</option>
-<option value="279">princev</option>
-<option value="266">Rebillion (AFK)</option>
-<option value="17">rhetorical (HN)</option>
-<option value="32">schimpfworker (OPLT)</option>
-<option value="50">scissors (L96)</option>
-<option value="280">sehnsucht</option>
-<option value="283">Sh1zoyd (RFLS)</option>
-<option value="278">shydze</option>
-<option value="96">sladyyy (OPLT)</option>
-<option value="24">soulblade (AFK)</option>
-<option value="243">sumeragi (AVCN)</option>
-<option value="163">tgltn (AVCN)</option>
-<option value="75">velements</option>
-<option value="14">vigaz (HN)</option>
-<option value="249">vpizdyvse (OPLT)</option>
-<option value="49">vulpine (L96)</option>
-<option value="21">wernam</option>
-<option value="22">wido (AFK)</option>
-<option value="30">wsksx (HN)</option>
-<option value="67">xdrewae (OPLT)</option>
-<option value="244">Ximirony (OPLT)</option>
-<option value="80">yalled21 (AFK)</option>
-<option value="27">Yustinian (AFK)</option>
-<option value="247">ziboba (LS)</option>
-<option value="290">Yaroslaw (ENQ)</option>
-<option value="291">Xantares (ENQ)</option>
-<option value="292">Otakasium (ENQ)</option>
-<option value="293">kyosuke (ENQ)</option>
-<option value="294">Monesy (ENQ)</option>
-<option value="295">Xbrocky (HCLN)</option>
-<option value="296">daddyNiaght (HCLN)</option>
-<option value="297">Saturn (HCLN)</option>
-<option value="298">bazz (HCLN)</option>
-<option value="299">hardest (HCLN)</option>
-<option value="300">Greenland (9DK)</option>
-<option value="301">Diasplestic (9DK)</option>
-<option value="302">oexny (9DK)</option>
-<option value="303">Electronic (9DK)</option>
-<option value="304">Kastomi (9DK)</option>
-</select>
-<span class="cmp-vs">VS</span>
-<select class="cmp-select" name="b">
-<option value="">— выбери игрока —</option>
-<option value="93">13131313 (AVCN)</option>
-<option value="281">ADMIN</option>
-<option value="76">avice</option>
-<option value="15">blackedy (HN)</option>
-<option value="52">claudecode (L96)</option>
-<option value="277">coupe</option>
-<option value="176">deletedelete (HN)</option>
-<option value="45">diegointhedark (AVCN)</option>
-<option value="23">dominoeffect (AFK)</option>
-<option value="282">dopefresh</option>
-<option value="53">dyrioskrail (LS)</option>
-<option value="74">edenhazard17</option>
-<option value="55">evilshootuh (LS)</option>
-<option value="47">fortuna812 (RFLS)</option>
-<option value="258">forumattack (L96)</option>
-<option value="26">hcln_GreenlanD (AFK)</option>
-<option value="51">imcanstop (L96)</option>
-<option value="13">keteraya (HN)</option>
-<option value="16">kidnupp (HN)</option>
-<option value="253">kitaxeavcn (AVCN)</option>
-<option value="54">koniziator (LS)</option>
-<option value="148">KoTn_To5ka (HN)</option>
-<option value="245">krestonosec (OPLT)</option>
-<option value="164">kurokov (AVCN)</option>
-<option value="71">lqei</option>
-<option value="28">margiela (AFK)</option>
-<option value="276">moff kshirou</option>
-<option value="48">MoyaVinaa (L96)</option>
-<option value="180">neterial (OPLT)</option>
-<option value="167">oneloveksyusha (LS)</option>
-<option value="70">parisg0th</option>
-<option value="18">personality (HN)</option>
-<option value="279">princev</option>
-<option value="266">Rebillion (AFK)</option>
-<option value="17">rhetorical (HN)</option>
-<option value="32">schimpfworker (OPLT)</option>
-<option value="50">scissors (L96)</option>
-<option value="280">sehnsucht</option>
-<option value="283">Sh1zoyd (RFLS)</option>
-<option value="278">shydze</option>
-<option value="96">sladyyy (OPLT)</option>
-<option value="24">soulblade (AFK)</option>
-<option value="243">sumeragi (AVCN)</option>
-<option value="163">tgltn (AVCN)</option>
-<option value="75">velements</option>
-<option value="14">vigaz (HN)</option>
-<option value="249">vpizdyvse (OPLT)</option>
-<option value="49">vulpine (L96)</option>
-<option value="21">wernam</option>
-<option value="22">wido (AFK)</option>
-<option value="30">wsksx (HN)</option>
-<option value="67">xdrewae (OPLT)</option>
-<option value="244">Ximirony (OPLT)</option>
-<option value="80">yalled21 (AFK)</option>
-<option value="27">Yustinian (AFK)</option>
-<option value="247">ziboba (LS)</option>
-<option value="290">Yaroslaw (ENQ)</option>
-<option value="291">Xantares (ENQ)</option>
-<option value="292">Otakasium (ENQ)</option>
-<option value="293">kyosuke (ENQ)</option>
-<option value="294">Monesy (ENQ)</option>
-<option value="295">Xbrocky (HCLN)</option>
-<option value="296">daddyNiaght (HCLN)</option>
-<option value="297">Saturn (HCLN)</option>
-<option value="298">bazz (HCLN)</option>
-<option value="299">hardest (HCLN)</option>
-<option value="300">Greenland (9DK)</option>
-<option value="301">Diasplestic (9DK)</option>
-<option value="302">oexny (9DK)</option>
-<option value="303">Electronic (9DK)</option>
-<option value="304">Kastomi (9DK)</option>
-</select>
-<button class="search-btn" type="submit">Сравнить</button>
-</form>
+<div class="cmp-slots">
+<div class="cmp-slot" id="cmpSlotA" data-slot="a">
+<div class="cmp-slot-label">Игрок 1</div>
+<div class="cmp-picker">
+<input aria-label="Поиск игрока 1" autocomplete="off" class="cmp-search" placeholder="Поиск игрока по нику или команде..." type="search"/>
+<div class="cmp-results" role="listbox" style="display:none"></div>
+</div>
+<div class="cmp-card" style="display:none"></div>
+</div>
+<button class="cmp-swap" id="cmpSwap" title="Поменять игроков местами" type="button">⇄<span>Поменять местами</span></button>
+<div class="cmp-slot" id="cmpSlotB" data-slot="b">
+<div class="cmp-slot-label">Игрок 2</div>
+<div class="cmp-picker">
+<input aria-label="Поиск игрока 2" autocomplete="off" class="cmp-search" placeholder="Поиск игрока по нику или команде..." type="search"/>
+<div class="cmp-results" role="listbox" style="display:none"></div>
+</div>
+<div class="cmp-card" style="display:none"></div>
+</div>
+</div>
+<div class="cmp-note" id="cmpNote"></div>
 </div>
 </div>
 
 <div id="cmpResult"></div>
+<script id="cmpPlayersData" type="application/json">{{players_json}}</script>
 <script>
 (function () {
-  var form = document.getElementById('cmpForm');
   var out = document.getElementById('cmpResult');
-  var selA = form.querySelector('select[name=a]');
-  var selB = form.querySelector('select[name=b]');
-  var LOWER_IS_BETTER = ['Смертей/матч'];
+  var note = document.getElementById('cmpNote');
+  var players = [];
+  try { players = JSON.parse(document.getElementById('cmpPlayersData').textContent); } catch (e) { players = []; }
+  if (!Array.isArray(players)) players = [];
+  var byId = {};
+  players.forEach(function (p) { byId[String(p.id)] = p; });
 
-  function load(id) {
-    return fetch('player-' + id + '.html').then(function (r) {
-      if (!r.ok) throw new Error('нет страницы игрока ' + id);
-      return r.text();
-    }).then(function (txt) {
-      var d = new DOMParser().parseFromString(txt, 'text/html');
-      var team = d.querySelector('.pp-team span');
-      var stats = [];
-      d.querySelectorAll('.pp-stats .pp-stat').forEach(function (s) {
-        stats.push({ label: s.querySelector('span').textContent.trim(), val: s.querySelector('b').textContent.trim() });
+  var ROLE = {
+    'Entry Fragger': ['entry', 'M4 12h13M12 6l6 6-6 6', 'Первый номер атаки: открывает точку и делает первый фраг'],
+    'AWPer': ['awp', 'M12 5a7 7 0 100 14 7 7 0 000-14zM12 2v6M12 16v6M2 12h6M16 12h6', 'Основной снайпер команды'],
+    'Lurker': ['lurker', 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 10v4', 'Обход: контролирует фланги, режет ротации, заходит в спину'],
+    'Support': ['support', 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z', 'Поддержка: размен, гранаты, закрытие слабых зон'],
+    'IGL': ['igl', 'M4 18h16M4 15L3 7l5 4 4-6 4 6 5-4-1 8z', 'Капитан: тактика и коллы'],
+    'Hybrid': ['hybrid', 'M4 8h14l-3-3M20 16H6l3 3', 'Универсал: второй снайпер и стрелок'],
+    'Rifler': ['rifler', 'M3 9h18v3h-8l-2 6H7l2-6H3z', 'Универсальный стрелок']
+  };
+  var SUB = {
+    'Опорник': 'Держит плент в защите до конца', 'Ротатор': 'Мид и быстрые перетяжки на помощь плентам',
+    'Клатчер': 'Доигрывает ситуации 1vX', 'Плеймейкер': 'Агрессивные поджимы и инициатива',
+    'Спейс-криэйтор': 'Отвлекает и создаёт пространство команде', 'Второй AWP': 'Вторая снайперка на двойных сетапах'
+  };
+  var CROWN = 'M4 18h16M4 15L3 7l5 4 4-6 4 6 5-4-1 8z';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function normRole(v) {
+    var s = String(v || '').toLowerCase();
+    if (s.indexOf('entry') >= 0 || s.indexOf('энтри') >= 0) return 'Entry Fragger';
+    if (s.indexOf('lurk') >= 0 || s.indexOf('люрк') >= 0) return 'Lurker';
+    if (s.indexOf('igl') >= 0 || s.indexOf('капитан') >= 0 || s.indexOf('cap') >= 0) return 'IGL';
+    if (s.indexOf('awp') >= 0 || s.indexOf('снайп') >= 0 || s.indexOf('snip') >= 0) return 'AWPer';
+    if (s.indexOf('sup') >= 0 || s.indexOf('сап') >= 0) return 'Support';
+    if (s.indexOf('hyb') >= 0 || s.indexOf('гиб') >= 0) return 'Hybrid';
+    return 'Rifler';
+  }
+  function subList(p) {
+    var raw = Array.isArray(p.subroles) ? p.subroles : String(p.subroles || '').split(/[,;+\/]/);
+    var res = [];
+    raw.forEach(function (x) {
+      Object.keys(SUB).forEach(function (s) {
+        if (String(x).trim().toLowerCase() === s.toLowerCase() && res.indexOf(s) < 0) res.push(s);
       });
-      return { id: id, nick: d.querySelector('.pp-name').textContent.trim(),
-               team: team ? team.textContent.trim() : '', stats: stats };
+    });
+    return res.slice(0, 2);
+  }
+  function roleHtml(p, compact) {
+    var name = normRole(p.role), r = ROLE[name];
+    var h = '<span class="role-badge role-' + r[0] + '" title="' + esc(r[2]) + '"><svg aria-hidden="true" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="' + r[1] + '"/></svg>' + name + '</span>';
+    if (p.cap || p.captain) {
+      h += '<span class="cap-crown" title="Капитан (IGL)"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="' + CROWN + '"/></svg></span>';
+    }
+    if (!compact) {
+      var s = subList(p);
+      if (s.length) {
+        h += '<span class="subroles">' + s.map(function (x) {
+          return '<span class="subrole-chip" title="' + esc(SUB[x]) + '">' + esc(x) + '</span>';
+        }).join('') + '</span>';
+      }
+    }
+    return h;
+  }
+  function flagHtml(p) {
+    var c = String(p.flag || '').toLowerCase();
+    if (!/^[a-z-]{2,10}$/.test(c)) return '';
+    return '<img class="flag" src="https://flagcdn.com/16x12/' + c + '.png" alt="" style="width:16px;height:12px;vertical-align:middle;border-radius:2px"/>';
+  }
+  function avatarHtml(p, big) {
+    var cls = 'cmp-avatar' + (big ? ' is-big' : '');
+    if (p.avatar) return '<img class="' + cls + '" src="' + esc(p.avatar) + '" alt="" loading="lazy"/>';
+    return '<span class="' + cls + ' cmp-avatar-empty">' + esc(String(p.nick || '?').slice(0, 2).toUpperCase()) + '</span>';
+  }
+  function teamText(p) {
+    if (p.status === 'free' || !p.tag) return 'Свободный агент';
+    return p.tag + (p.status === 'reserve' ? ' · запас' : '');
+  }
+  function show(el, on) { el.style.display = on ? '' : 'none'; }
+  function other(k) { return k === 'a' ? 'b' : 'a'; }
+
+  // ---------- слоты выбора ----------
+  function build(el) {
+    return { el: el, picker: el.querySelector('.cmp-picker'), input: el.querySelector('.cmp-search'),
+      results: el.querySelector('.cmp-results'), card: el.querySelector('.cmp-card'), id: '', active: -1, list: [] };
+  }
+  var slots = { a: build(document.getElementById('cmpSlotA')), b: build(document.getElementById('cmpSlotB')) };
+
+  function find(q, excludeId) {
+    q = String(q || '').trim().toLowerCase();
+    var list = players.filter(function (p) {
+      if (String(p.id) === excludeId) return false;
+      if (!q) return true;
+      return String(p.nick || '').toLowerCase().indexOf(q) >= 0 || String(p.tag || '').toLowerCase().indexOf(q) >= 0;
+    });
+    list.sort(function (x, y) {
+      var xn = String(x.nick || '').toLowerCase(), yn = String(y.nick || '').toLowerCase();
+      var xs = q && xn.indexOf(q) === 0 ? 0 : 1, ys = q && yn.indexOf(q) === 0 ? 0 : 1;
+      return xs - ys || xn.localeCompare(yn);
+    });
+    return list.slice(0, 8);
+  }
+  function mark(s) {
+    Array.prototype.forEach.call(s.results.querySelectorAll('.cmp-option'), function (b, i) {
+      b.classList.toggle('is-active', i === s.active);
+      if (i === s.active && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
     });
   }
-  function num(v) { return parseFloat(String(v).replace('%', '').replace(',', '.')) || 0; }
-  function link(id) { return 'player-' + id + '.html'; }
-  function esc(s) { var e = document.createElement('div'); e.textContent = s; return e.innerHTML; }
-
-  function render(a, b) {
-    var rows = a.stats.map(function (sa, i) {
-      var sb = b.stats[i] || { val: '—' };
-      var x = num(sa.val), y = num(sb.val), low = LOWER_IS_BETTER.indexOf(sa.label) >= 0;
-      var aBetter = x !== y && (low ? x < y : x > y), bBetter = x !== y && (low ? y < x : y > x);
-      return '<div class="cmp-row"><div class="cmp-val' + (aBetter ? ' is-better' : '') + '">' + esc(sa.val) + '</div>' +
-             '<div class="cmp-label">' + esc(sa.label) + '</div>' +
-             '<div class="cmp-val is-right' + (bBetter ? ' is-better' : '') + '">' + esc(sb.val) + '</div></div>';
-    }).join('');
-    out.innerHTML = '<div class="panel"><div class="cmp-head">' +
-      '<a class="cmp-side" href="' + link(a.id) + '"><span class="cmp-nick">' + esc(a.nick) + '</span><span class="cmp-team">' + esc(a.team) + '</span></a>' +
-      '<span class="cmp-mid">VS</span>' +
-      '<a class="cmp-side is-right" href="' + link(b.id) + '"><span class="cmp-nick">' + esc(b.nick) + '</span><span class="cmp-team">' + esc(b.team) + '</span></a>' +
-      '</div><div class="cmp-rows">' + rows + '</div></div>';
+  function renderResults(k) {
+    var s = slots[k];
+    s.list = find(s.input.value, slots[other(k)].id);
+    s.active = s.list.length ? 0 : -1;
+    if (!players.length) s.results.innerHTML = '<div class="cmp-empty">База игроков пуста</div>';
+    else if (!s.list.length) s.results.innerHTML = '<div class="cmp-empty">Никого не найдено</div>';
+    else {
+      s.results.innerHTML = s.list.map(function (p, i) {
+        return '<button class="cmp-option' + (i === s.active ? ' is-active' : '') + '" data-id="' + esc(p.id) + '" role="option" type="button">' +
+          avatarHtml(p, false) + '<span class="cmp-opt-main">' + flagHtml(p) + '<b>' + esc(p.nick) + '</b>' +
+          (p.tag ? '<span class="cmp-opt-tag">' + esc(p.tag) + '</span>' : '') + '</span>' + roleHtml(p, true) + '</button>';
+      }).join('');
+    }
+    show(s.results, true);
   }
+  function paint(k) {
+    var s = slots[k], p = s.id ? byId[s.id] : null;
+    if (!p) { show(s.card, false); show(s.picker, true); return; }
+    s.card.innerHTML = '<div class="cmp-card-top">' + avatarHtml(p, true) + '<div class="cmp-card-info">' +
+      '<a class="cmp-nick" href="player-' + esc(p.id) + '.html">' + flagHtml(p) + ' ' + esc(p.nick) + '</a>' +
+      '<span class="cmp-team">' + esc(teamText(p)) + '</span></div>' +
+      '<button aria-label="Сбросить игрока" class="cmp-clear" title="Сбросить" type="button">×</button></div>' +
+      '<div class="cmp-card-roles">' + roleHtml(p, false) + '</div>';
+    show(s.card, true);
+    show(s.picker, false);
+  }
+  function choose(k, id) {
+    if (!byId[id] || slots[other(k)].id === id) return;
+    var s = slots[k];
+    s.id = id; s.input.value = '';
+    show(s.results, false);
+    paint(k); changed();
+  }
+  function clear(k) {
+    slots[k].id = '';
+    paint(k); changed();
+    slots[k].input.focus();
+  }
+  Object.keys(slots).forEach(function (k) {
+    var s = slots[k];
+    s.input.addEventListener('input', function () { renderResults(k); });
+    s.input.addEventListener('focus', function () { renderResults(k); });
+    s.input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!s.list.length) return;
+        s.active = (s.active + (e.key === 'ArrowDown' ? 1 : -1) + s.list.length) % s.list.length;
+        mark(s);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (s.list[s.active]) choose(k, String(s.list[s.active].id));
+      } else if (e.key === 'Escape') { show(s.results, false); }
+    });
+    s.results.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    s.results.addEventListener('click', function (e) {
+      var b = e.target.closest('.cmp-option');
+      if (b) choose(k, b.getAttribute('data-id'));
+    });
+    s.card.addEventListener('click', function (e) { if (e.target.closest('.cmp-clear')) clear(k); });
+  });
+  document.addEventListener('click', function (e) {
+    Object.keys(slots).forEach(function (k) { if (!slots[k].picker.contains(e.target)) show(slots[k].results, false); });
+  });
+  document.getElementById('cmpSwap').addEventListener('click', function () {
+    var t = slots.a.id; slots.a.id = slots.b.id; slots.b.id = t;
+    paint('a'); paint('b'); changed();
+  });
+
+  // ---------- загрузка профилей ----------
+  var cache = {};
+  function norm(s) { return String(s || '').toLowerCase().replace(/[\s.]/g, ''); }
+  function num(v) {
+    var m = String(v == null ? '' : v).replace(',', '.').match(/-?\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : null;
+  }
+  function decimals(v) { var m = String(v || '').match(/\.(\d+)/); return m ? m[1].length : 0; }
+
+  function parse(txt) {
+    var d = new DOMParser().parseFromString(txt, 'text/html');
+    var t = d.querySelector('.pp-team'), nameEl = d.querySelector('.pp-name');
+    var stats = {};
+    Array.prototype.forEach.call(d.querySelectorAll('.pp-stat'), function (s) {
+      var l = s.querySelector('span'), v = s.querySelector('b');
+      if (!l || !v) return;
+      var key = norm(l.textContent);
+      if (!(key in stats)) stats[key] = v.textContent.trim();
+    });
+    var form = [];
+    function addPill(el) {
+      var cls = String(el.className || ''), txt = el.textContent.trim().toUpperCase(), res = '';
+      if (/is-win|(^|[\s-])win([\s-]|$)/i.test(cls) || txt === 'W' || txt === 'В') res = 'W';
+      else if (/is-loss|(^|[\s-])(loss|lose)([\s-]|$)/i.test(cls) || txt === 'L' || txt === 'П') res = 'L';
+      if (res) form.push({ res: res, href: el.getAttribute('href') || '', title: el.getAttribute('title') || '' });
+    }
+    var pills = d.querySelectorAll('.pform .form-pill');
+    if (pills.length) Array.prototype.forEach.call(pills, addPill);
+    else {
+      Array.prototype.forEach.call(d.querySelectorAll('.pform *'), function (el) { if (!el.children.length) addPill(el); });
+    }
+    var tn = t ? t.querySelector('span') : null, tl = t ? t.querySelector('img') : null;
+    return {
+      nick: nameEl ? nameEl.textContent.trim() : '',
+      team: t ? { name: tn ? tn.textContent.trim() : '', logo: tl ? (tl.getAttribute('src') || '') : '' } : null,
+      stats: stats, form: form.slice(-5)
+    };
+  }
+  function load(id) {
+    if (!cache[id]) {
+      cache[id] = fetch('player-' + id + '.html').then(function (r) {
+        if (!r.ok) throw new Error('нет страницы игрока ' + id);
+        return r.text();
+      }).then(parse);
+      cache[id].catch(function () { delete cache[id]; });
+    }
+    return cache[id];
+  }
+
+  // ---------- метрики ----------
+  var METRICS = [
+    { label: 'Rating 3.0', alias: ['Rating', 'Rating 3.0', 'Rating 2.0'], simple: true },
+    { label: 'K/D', alias: ['K/D'], simple: true },
+    { label: 'ADR', alias: ['ADR'], simple: true },
+    { label: 'DPR', alias: ['DPR'], simple: true, low: true },
+    { label: 'KPR', alias: ['KPR'] },
+    { label: 'APR', alias: ['APR'] },
+    { label: 'Impact', alias: ['Impact'] },
+    { label: 'KAST%', alias: ['KAST', 'KAST%'], simple: true },
+    { label: 'Убийств/матч', alias: ['Убийств/матч', 'Киллов/матч', 'Kills/матч', 'Kills/match'] },
+    { label: 'Смертей/матч', alias: ['Смертей/матч', 'Deaths/матч', 'Deaths/match'], low: true }
+  ];
+  function stat(prof, m) {
+    for (var i = 0; i < m.alias.length; i++) {
+      var k = norm(m.alias[i]);
+      if (k in prof.stats) return prof.stats[k];
+    }
+    return null;
+  }
+
+  var runId = 0, mode = 'simple', current = null;
   function msg(t) { out.innerHTML = '<div class="panel"><div class="ev-empty">' + t + '</div></div>'; }
 
-  function run() {
-    var a = selA.value, b = selB.value;
-    history.replaceState(null, '', a || b ? '?a=' + a + '&b=' + b : location.pathname);
-    if (!a || !b) { out.innerHTML = ''; return; }
-    if (a === b) { msg('Выберите двух разных игроков'); return; }
-    msg('Загрузка…');
-    Promise.all([load(a), load(b)]).then(function (r) { render(r[0], r[1]); })
-      .catch(function () { msg('У одного из игроков нет страницы профиля — сравнить нельзя'); });
+  function pills(list) {
+    if (!list.length) return '<span class="cmp-none">нет данных</span>';
+    return list.map(function (x) {
+      var cls = 'form-pill ' + (x.res === 'W' ? 'is-win' : 'is-loss'), t = x.title ? ' title="' + esc(x.title) + '"' : '';
+      return x.href ? '<a class="' + cls + '" href="' + esc(x.href) + '"' + t + '>' + x.res + '</a>'
+                    : '<span class="' + cls + '"' + t + '>' + x.res + '</span>';
+    }).join('');
   }
-  form.addEventListener('submit', function (e) { e.preventDefault(); run(); });
-  selA.addEventListener('change', run);
-  selB.addEventListener('change', run);
-  var q = new URLSearchParams(location.search);
-  if (q.get('a')) selA.value = q.get('a');
-  if (q.get('b')) selB.value = q.get('b');
-  if (selA.value && selB.value) run();
+  function side(k, prof, right) {
+    var p = byId[slots[k].id];
+    var team = prof.team && prof.team.name
+      ? '<span class="cmp-team">' + (prof.team.logo ? '<img alt="" src="' + esc(prof.team.logo) + '" style="width:20px;height:20px;object-fit:contain;vertical-align:middle;border-radius:3px;margin-right:6px"/>' : '') + esc(prof.team.name) + '</span>'
+      : '<span class="cmp-team">Свободный агент</span>';
+    return '<a class="cmp-side' + (right ? ' is-right' : '') + '" href="player-' + esc(p.id) + '.html">' + avatarHtml(p, true) +
+      '<span class="cmp-nick">' + flagHtml(p) + ' ' + esc(p.nick) + '</span>' + team +
+      '<span class="cmp-roles">' + roleHtml(p, false) + '</span></a>';
+  }
+  function render() {
+    if (!current) return;
+    var A = current.a, B = current.b, aw = 0, bw = 0;
+    var rows = METRICS.filter(function (m) { return mode === 'full' || m.simple; }).map(function (m) {
+      var sa = stat(A, m), sb = stat(B, m), x = num(sa), y = num(sb);
+      var both = x !== null && y !== null && x !== y;
+      var aWin = both && (m.low ? x < y : x > y), bWin = both && (m.low ? y < x : y > x);
+      if (aWin) aw++; if (bWin) bw++;
+      var max = Math.max(x || 0, y || 0);
+      function w(v) { return v !== null && max > 0 ? Math.round(v / max * 100) : 0; }
+      var diff = '';
+      if (x !== null && y !== null) {
+        diff = x === y ? '=' : 'Δ ' + Math.abs(x - y).toFixed(Math.max(decimals(sa), decimals(sb)));
+        diff = '<small class="cmp-diff">' + diff + '</small>';
+      }
+      return '<div class="cmp-metric"><span class="cmp-val' + (aWin ? ' win' : '') + '">' + esc(sa == null ? '—' : sa) + '</span>' +
+        '<span class="cmp-bar left' + (aWin ? ' win' : '') + '"><i style="width:' + w(x) + '%"></i></span>' +
+        '<span class="cmp-label">' + esc(m.label) + diff + '</span>' +
+        '<span class="cmp-bar' + (bWin ? ' win' : '') + '"><i style="width:' + w(y) + '%"></i></span>' +
+        '<span class="cmp-val is-right' + (bWin ? ' win' : '') + '">' + esc(sb == null ? '—' : sb) + '</span></div>';
+    }).join('');
+    function btn(m, t) { return '<button class="' + (mode === m ? 'active' : '') + '" data-cmp-mode="' + m + '" type="button">' + t + '</button>'; }
+    out.innerHTML = '<div class="panel cmp-panel"><div class="cmp-head">' + side('a', A, false) + '<span class="cmp-mid">VS</span>' + side('b', B, true) + '</div>' +
+      '<div class="cmp-toolbar"><div class="stats-switch">' + btn('simple', 'Поверхностная') + btn('full', 'Подробная') + '</div>' +
+      '<span class="cmp-tally">Преимущество по метрикам: <b>' + esc(byId[slots.a.id].nick) + ' ' + aw + '</b> : <b>' + bw + ' ' + esc(byId[slots.b.id].nick) + '</b></span></div>' +
+      '<div class="cmp-rows">' + rows + '</div></div>' +
+      '<div class="panel cmp-formpanel"><div class="panel-head">Форма: последние 5 матчей</div><div class="panel-body cmp-form">' +
+      '<div class="cmp-form-side">' + pills(A.form) + '</div><span class="cmp-label">Форма</span><div class="cmp-form-side is-right">' + pills(B.form) + '</div></div></div>';
+  }
+  out.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cmp-mode]');
+    if (b) { mode = b.getAttribute('data-cmp-mode'); render(); }
+  });
+
+  function run() {
+    var a = slots.a.id, b = slots.b.id, my = ++runId;
+    current = null;
+    if (!a || !b) { out.innerHTML = a || b ? '<div class="panel"><div class="ev-empty">Выберите второго игрока для сравнения</div></div>' : ''; return; }
+    msg('Загрузка…');
+    Promise.all([load(a), load(b)]).then(function (r) {
+      if (my !== runId) return;
+      current = { a: r[0], b: r[1] };
+      render();
+    }).catch(function () {
+      if (my !== runId) return;
+      msg('У одного из игроков нет страницы профиля — сравнить нельзя');
+    });
+  }
+  function changed() {
+    var a = slots.a.id, b = slots.b.id;
+    try { history.replaceState(null, '', a || b ? '?a=' + encodeURIComponent(a) + '&b=' + encodeURIComponent(b) : location.pathname); } catch (e) {}
+    run();
+  }
+
+  // ---------- старт ----------
+  if (!players.length) {
+    note.textContent = 'База игроков пока пуста. Администратору: запустите «Миграция v2» в админке, чтобы заполнить data/players.json.';
+  }
+  var q = new URLSearchParams(location.search), qa = q.get('a') || '', qb = q.get('b') || '';
+  if (byId[qa]) slots.a.id = qa;
+  if (byId[qb] && qb !== slots.a.id) slots.b.id = qb;
+  paint('a'); paint('b');
+  if (slots.a.id || slots.b.id) run();
 })();
 </script>
-
