@@ -88,6 +88,28 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
 .cab-maptab.active { background: rgba(34,211,238,.10); border-color: rgba(34,211,238,.5); color: var(--cyan); }
 .cab-search { max-width: 260px; }
 @media (max-width: 720px) { .cab-bar { top: 56px; } .cab-actions { margin-left: 0; width: 100%; } .cab-step { padding: 9px 11px; } }
+/* ===== Роли, подроли, лимиты K/D/A, рейтинг (Шаг 5) ===== */
+.p-subs, #trNewSubs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; padding: 8px 10px; background: var(--surface); border: 1px dashed var(--border-hi); border-radius: 4px; }
+.p-subs > span, #trNewSubs > span { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; color: var(--dim); margin-right: 4px; }
+.p-subs .adm-check, #trNewSubs .adm-check { padding: 4px 9px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 3px; font-size: 11px; font-weight: 600; transition: border-color .15s, background .15s; }
+.p-subs .adm-check:hover, #trNewSubs .adm-check:hover { border-color: var(--border-hi); }
+.p-subs .adm-check:has(input:checked), #trNewSubs .adm-check:has(input:checked) { background: rgba(220,38,38,.14); border-color: var(--red); color: #fff; }
+.adm-help { margin-bottom: 14px; background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--cyan); border-radius: 4px; }
+.adm-help > summary { cursor: pointer; padding: 10px 14px; font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #fff; list-style: none; }
+.adm-help > summary::-webkit-details-marker { display: none; }
+.adm-help > summary::after { content: "▾"; float: right; color: var(--dim); }
+.adm-help[open] > summary::after { content: "▴"; }
+.adm-help-body { padding: 0 14px 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px 18px; }
+.adm-help-item { font-size: 12px; line-height: 1.5; color: var(--text); }
+.adm-help-item b { color: #fff; }
+.adm-help-note { grid-column: 1 / -1; font-size: 11px; line-height: 1.5; color: var(--dim); }
+#mStatsBox .adm-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+#mStatsBox .adm-grid > .adm-box { grid-column: 1 / -1; margin-bottom: 0; }
+#bmMsg { font-size: 12px; color: var(--dim); margin-top: 10px; line-height: 1.5; }
+#bmPreview { margin-top: 10px; }
+#bmPreview table { width: 100%; font-size: 12px; }
+#bmPreview th, #bmPreview td { padding: 6px 8px; font-variant-numeric: tabular-nums; }
+.bm-warn { margin-top: 4px; }
 #ghNetBanner { display: none; position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 9999; max-width: min(92vw, 560px); padding: 10px 14px; border-radius: 4px; font-size: 13px; font-weight: 700; line-height: 1.4; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
 #ghNetBanner.err { display: block; background: #2a1215; border: 1px solid rgba(239,68,68,.6); color: #f87171; }
 #ghNetBanner.wait { display: block; background: #0f1a2e; border: 1px solid rgba(59,130,246,.6); color: #93c5fd; }
@@ -134,6 +156,27 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     <div class="adm-status" id="testStatus"></div>
   </div>
 </div>
+
+<!-- ==================== СПРАВКА: РОЛИ И ПОДРОЛИ ==================== -->
+<details class="adm-help" id="roleHelp">
+  <summary>Справка: роли и подроли игроков (CS2)</summary>
+  <div class="adm-help-body">
+      <div class="adm-help-item"><span class="role-badge role-entry">Entry Fragger</span> Энтри-фрагер: первый номер атаки, открывает точку и делает первый фраг.</div>
+      <div class="adm-help-item"><span class="role-badge role-awp">AWPer</span> Снайпер: основной снайпер команды.</div>
+      <div class="adm-help-item"><span class="role-badge role-lurker">Lurker</span> Люркер: игрок обхода, контролирует фланги, режет ротации и заходит в спину.</div>
+      <div class="adm-help-item"><span class="role-badge role-support">Support</span> Саппорт: поддержка, размен тиммейтов, гранаты и закрытие слабых зон.</div>
+      <div class="adm-help-item"><span class="role-badge role-igl">IGL</span> Капитан: координатор команды, задаёт тактику и коллы.</div>
+      <div class="adm-help-item"><span class="role-badge role-hybrid">Hybrid</span> Гибрид: универсал, второй снайпер и стрелок.</div>
+      <div class="adm-help-item"><span class="role-badge role-rifler">Rifler</span> Рифлер: универсальный стрелок (для старых профилей).</div>
+      <div class="adm-help-item"><b>Опорник</b> — держит плент в защите до конца, принимает выход соперника.</div>
+      <div class="adm-help-item"><b>Ротатор</b> — играет на миде и быстрой перетяжке, помогает плентам.</div>
+      <div class="adm-help-item"><b>Клатчер</b> — доигрывает ситуации 1vX в концовке раунда.</div>
+      <div class="adm-help-item"><b>Плеймейкер</b> — агрессивные поджимы, создание моментов и инициатива.</div>
+      <div class="adm-help-item"><b>Спейс-криэйтор</b> — отвлекает внимание и создаёт пространство команде.</div>
+      <div class="adm-help-item"><b>Второй AWP</b> — берёт вторую снайперку на двойных сетапах.</div>
+      <div class="adm-help-note">Главная роль одна. Чекбокс «Капитан» работает отдельно: можно выбрать, например, AWPer + Капитан. При выборе роли IGL капитан ставится автоматически. Подролей можно выбрать до двух (необязательно).</div>
+  </div>
+</details>
 
 <!-- ==================== ГЛАВНОЕ МЕНЮ АДМИНКИ ==================== -->
 <div class="panel" id="mainNavPanel">
@@ -212,7 +255,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
             <div class="adm-row" style="justify-content:space-between">
               <div>
                 <div style="font-weight:700;color:#fff;font-size:13px">Построить состав из файла или текста</div>
-                <div style="font-size:11px;color:var(--dim);margin-top:2px">Формат: JSON или строки вида <code>- Ник | роль | флаг | возраст | имя | @tg</code></div>
+                <div style="font-size:11px;color:var(--dim);margin-top:2px">Формат: JSON или строки вида <code>- Ник | роль | подроль | флаг | возраст | имя | @tg | капитан</code>. После ника значения можно писать в любом порядке, подролей до двух</div>
               </div>
               <div class="adm-row">
                 <button class="btn-default" id="eCopyPromptBtn" style="padding:5px 10px;font-size:10px" type="button">Промпт для ИИ</button>
@@ -222,7 +265,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
                 </label>
               </div>
             </div>
-            <textarea class="input adm-import-ta" id="eImportText" placeholder="- Player1 | IGL | ru | 19 | Иван | @p1&#10;- Player2 | AWPer | kz | 18"></textarea>
+            <textarea class="input adm-import-ta" id="eImportText" placeholder="- Player1 | IGL | Клатчер | ru | 19 | Иван | @p1&#10;- Player2 | AWPer | Второй AWP | kz | 18 | запас"></textarea>
             <div class="adm-row" style="margin-top:10px">
               <button class="btn-primary" id="eImportReplaceFaBtn" type="button">Заменить весь состав (прежних → в FA)</button>
               <button class="btn-danger" id="eImportReplaceDelBtn" type="button">Заменить весь состав (прежних → удалить)</button>
@@ -384,11 +427,13 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
           <div class="adm-field">
             <label>Роль</label>
             <select class="input" id="trNewRole">
-              <option value="Rifler">Rifler</option>
+              <option value="Entry Fragger">Entry Fragger</option>
               <option value="AWPer">AWPer</option>
+              <option value="Lurker">Lurker</option>
+              <option value="Support">Support</option>
               <option value="IGL">IGL</option>
               <option value="Hybrid">Hybrid</option>
-              <option value="Support">Support</option>
+              <option value="Rifler" selected>Rifler</option>
             </select>
           </div>
           <div class="adm-field"><label>Возраст</label><input class="input" id="trNewAge" placeholder="18" type="number"/></div>
@@ -656,8 +701,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
 
 
     <!-- Шаг 4. Матчи и статистика -->
-            <!-- 4. Матчи турнира -->
-          <div class="adm-evpane" id="evpane-matches">
+    <div class="adm-evpane" id="evpane-matches">
             <div class="adm-box">
               <div class="adm-row" style="justify-content:space-between;margin-bottom:10px">
                 <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--dim)">Матчи турнира</span>
@@ -731,7 +775,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
                 <div id="mStatsBox" style="display:none">
                   <div class="cab-maptabs" id="mStatTabs"></div>
                   <div class="adm-row" style="margin-bottom:8px"><button class="btn-default" id="mCopyMapBtn" style="padding:4px 10px;font-size:10px" type="button">Скопировать состав с Карты 1</button></div>
-                  <div class="cab-hint" style="margin:0 0 10px">Вводите только K, D, A по каждой карте — +/-, K/D, KAST и Rating считаются автоматически. Вкладка «Общая» — сумма карт.</div>
+                  <div class="cab-hint" style="margin:0 0 10px">Вводите только K, D, A по каждой карте. +/-, K/D, ADR, KPR, DPR, APR, Impact, KAST и Rating считаются автоматически по раундам карты. Формат 5v5 / 4v4 и живые лимиты K / D / A показаны ниже, предупреждения не блокируют ввод. Вкладка «Общая» — сумма карт.</div>
                   <div class="adm-grid">
                     <div>
                       <div class="adm-row" style="justify-content:space-between;margin-bottom:6px">
@@ -802,9 +846,10 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
   <div class="panel">
     <div class="panel-head">
       <span>Порядок и очки команд в рейтинге</span>
-      <button class="btn-primary" id="saveRankBtn" style="padding:5px 12px;font-size:11px" type="button">Сохранить рейтинг</button>
+      <button class="btn-primary" id="saveRankBtn" style="padding:5px 12px;font-size:11px" type="button">Сохранить порядок вручную</button>
     </div>
     <div class="panel-body">
+      <div class="cab-hint" style="margin:0 0 12px">Рейтинг 0–1000 pts = Form (до 250) + Events (до 500) + Maps (до 250) + ручной бонус. Кнопка «Пересчитать рейтинг…» ниже только показывает предпросмотр, в репозиторий ничего не пишется, пока вы не нажмёте «Сохранить рейтинг» в этом блоке. «Миграция v2» пересобирает все страницы одним коммитом: перед запуском сделайте копию репозитория или отдельную ветку.</div>
       <div id="rankEditorList"><div style="color:var(--dim);font-size:13px">Нажмите «Обновить данные с сайта» вверху.</div></div>
       <div class="adm-status" id="rankStatus"></div>
     </div>
