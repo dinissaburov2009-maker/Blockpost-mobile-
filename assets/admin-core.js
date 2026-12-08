@@ -104,6 +104,17 @@
     return String(v || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
   }
   function cleanToken(v) { return String(v || '').replace(/[\s\r\n]+/g, ''); }
+  // Telegram: '@nick', 'nick', 't.me/nick', 'https://t.me/t.me/nick' -> 'https://t.me/nick'
+  function normTgUrl(v) {
+    var s = String(v || '').trim();
+    if (!s) return '';
+    var low = s.toLowerCase();
+    if (/^https?:\/\//.test(low) && !/^https?:\/\/(www\.)?(t\.me|telegram\.me)\//.test(low)) return s;
+    s = s.replace(/^https?:\/\//i, '').replace(/^www\./i, '');
+    while (/^(t\.me|telegram\.me)\//i.test(s)) s = s.replace(/^(t\.me|telegram\.me)\//i, '').replace(/^https?:\/\//i, '').replace(/^www\./i, '');
+    s = s.replace(/^@+/, '').replace(/^\/+/, '');
+    return s ? 'https://' + 't.me/' + s : '';
+  }
   function normFlag(v, fallback) {
     var s = String(v || '').trim().toLowerCase();
     if (!s) return fallback || 'ru';
@@ -394,15 +405,24 @@
       if (it.sha === null) { delete map[id]; return; }
       var p = parsePlayerHtml(it.content, id), old = map[id] || {};
       var team = p.teamId ? teamById(p.teamId) : null;
+      var tag = '';
+      if (p.teamId) {
+        tag = state.teamTags[String(p.teamId)] || (team ? teamTag(team) : '') ||
+          (String(old.teamId) === String(p.teamId) ? (old.tag || '') : '');
+      }
       map[id] = { id: id, nick: p.nick, flag: p.flag, role: p.role, cap: p.cap, subroles: p.subroles,
-        teamId: p.teamId, tag: team ? teamTag(team) : '', avatar: p.avatarPath,
+        teamId: p.teamId, tag: tag, avatar: p.avatarPath,
         status: p.teamId ? (status[id] || old.status || 'main') : 'free' };
     });
     items.push({ path: path, mode: '100644', type: 'blob',
       content: JSON.stringify(Object.keys(map).map(function (k) { return map[k]; }), null, 1) + '\n' });
   }
 
-  async function commitTree(c, snap, treeItems, message) {
+  // opts.teamTags — точные теги команд {teamId: tag}, введённые в админке (попадают в data/players.json)
+  async function commitTree(c, snap, treeItems, message, opts) {
+    if (opts && opts.teamTags) {
+      Object.keys(opts.teamTags).forEach(function (tid) { if (opts.teamTags[tid]) state.teamTags[String(tid)] = String(opts.teamTags[tid]); });
+    }
     await syncPlayersJson(c, snap, treeItems);
     var filtered = treeItems.filter(function (it) {
       return it.sha !== null || Boolean(snap.blobMap[it.path]);
@@ -512,8 +532,8 @@
 
   function buildPlayerPage(p, teamOrNull) {
     var socials = '';
-    if (p.tg) {
-      var tgUrl = p.tg.indexOf('http') === 0 ? p.tg : 'https://' + 't.me/' + p.tg.replace(/^@/, '');
+    var tgUrl = normTgUrl(p.tg);
+    if (tgUrl) {
       socials += '<a class="sico is-tg" ' + H(tgUrl) + ' rel="noopener" target="_blank" title="Telegram"><img alt="Telegram" ' + S('assets/brand/telegram.svg') + '/></a>\n';
     }
     if (p.ytHtml) socials += p.ytHtml;
@@ -530,8 +550,20 @@
     if (p.age) chips += '<span class="pp-chip">' + esc(p.age) + ' лет</span> ';
     if (p.real) chips += '<span class="pp-chip">' + esc(p.real) + '</span> ';
 
-    var stats = p.statsHtml || '<div class="pp-stats">' + evPlayerStatsHtml(null) + '</div>';
-    var detail = String(p.tailHtml || '').indexOf('pp-detail') >= 0 ? '' : playerDetailHtml(null);
+    var pst = null;
+    try { pst = evAggPlayerStats(state.events || [])[String(p.id)] || null; } catch (e0) { pst = null; }
+    var stats = p.statsHtml || '<div class="pp-stats">' + evPlayerStatsHtml(pst) + '</div>';
+    var tail = String(p.tailHtml || '');
+    var detail = tail.indexOf('pp-detail') >= 0 ? '' : playerDetailHtml(pst);
+    // Блок .hl-stats «Показатели за всё время»: всегда после .pp-detail и перед формой/наградами
+    if (tail.indexOf('hl-stats') < 0) {
+      var hlHtml = playerHlHtml(pst);
+      if (detail) detail += hlHtml;
+      else {
+        var dEnd = tail.indexOf('</details>');
+        tail = dEnd >= 0 ? tail.slice(0, dEnd + 10) + '\n' + hlHtml + tail.slice(dEnd + 10) : hlHtml + tail;
+      }
+    }
     var views = '<span class="views-badge" title="Просмотры профиля">' + SVG_EYE + esc(p.views || '0') + '</span> ';
     var copyBtn = '<button class="share-btn is-copy" data-url="player-' + p.id + '.html" onclick="olCopyShare(this)" type="button"><span>Копировать ссылку</span></button>';
 
@@ -544,7 +576,7 @@
       '<div class="pp-name">\n' + flagImg(p.flag) + ' ' + esc(p.nick) + '</div>\n' +
       '<div class="pp-meta">\n' + teamHtml + chips + '</div>\n' + stats + '\n</div>\n' +
       '<div class="pp-share">\n' + views + '<div class="share-bar"><span class="share-cap">Поделиться</span>' + copyBtn + '</div>\n</div>\n' +
-      '</div>\n' + detail + (p.tailHtml ? p.tailHtml + '\n' : '');
+      '</div>\n' + detail + (tail ? tail + '\n' : '');
   }
 
   function parseTeamHtml(rawText, tid) {
@@ -611,8 +643,8 @@
     var main = players.filter(function (p) { return p.status === 'main'; });
     var res = players.filter(function (p) { return p.status === 'reserve'; });
     var tgHtml = '';
-    if (team.tg) {
-      var tgU = team.tg.indexOf('http') === 0 ? team.tg : 'https://' + 't.me/' + team.tg.replace(/^@/, '');
+    var tgU = normTgUrl(team.tg);
+    if (tgU) {
       tgHtml = '<a class="sico is-tg" ' + H(tgU) + ' rel="noopener" target="_blank" title="Telegram"><img alt="Telegram" ' + S('assets/brand/telegram.svg') + '/></a>\n';
     }
 
@@ -819,21 +851,11 @@
       '</div>\n<script>\n' + TEAMS_TOGGLE_JS + '\n</' + 'script>\n';
   }
 
-  function updateCompareHtml(oldCmpHtml, updates, removedIds) {
-    var doc = new DOMParser().parseFromString(oldCmpHtml, 'text/html');
-    var map = {};
-    doc.querySelectorAll('select[name="a"] option').forEach(function (o) {
-      if (o.value) map[o.value] = o.textContent.trim();
-    });
-    Object.keys(updates || {}).forEach(function (id) { map[id] = updates[id]; });
-    (removedIds || []).forEach(function (id) { delete map[id]; });
-    var opts = '<option value="">— выбери игрока —</option>\n' +
-      Object.keys(map).sort(function (a, b) {
-        return map[a].toLowerCase().localeCompare(map[b].toLowerCase());
-      }).map(function (id) {
-        return '<option value="' + id + '">' + esc(map[id]) + '</option>\n';
-      }).join('');
-    return oldCmpHtml.replace(/(<select class="cmp-select" name="[ab]">)[\s\S]*?(<\/select>)/g, '$1\n' + opts + '$2');
+  // compare.html больше не содержит <select>: список игроков для сравнения берётся из data/players.json
+  // (обновляется в syncPlayersJson) и подставляется в {{players_json}} при сборке tools/build.py.
+  // Функция оставлена для совместимости и возвращает файл без изменений.
+  function updateCompareHtml(oldCmpHtml) {
+    return oldCmpHtml;
   }
 
   function guessTagByTeamId(tid, teamName, allPlayers) {
@@ -848,8 +870,40 @@
   // ==================== ГЛОБАЛЬНОЕ СОСТОЯНИЕ ====================
   var state = {
     snap: null, ranking: [], transfers: [], news: [], events: [],
-    teamsHtml: '', cmpHtml: '', allPlayers: {}, teamPts: {}, currentTeam: null
+    teamsHtml: '', cmpHtml: '', allPlayers: {}, playerFlags: {}, playerTeam: {}, teamTags: {}, teamPts: {}, currentTeam: null
   };
+
+  // ==================== БАЗА ИГРОКОВ (data/players.json) ====================
+  // Заполняет state.allPlayers ("Ник (TAG)"), state.playerFlags, state.playerTeam и state.teamTags.
+  function applyPlayersIndex(list, reset) {
+    if (reset) { state.allPlayers = {}; state.playerFlags = {}; state.playerTeam = {}; }
+    (Array.isArray(list) ? list : []).forEach(function (p) {
+      if (!p || p.id === undefined || p.id === null || p.id === '') return;
+      var pid = String(p.id), nick = String(p.nick || '').trim() || ('Player' + pid);
+      var tid = p.teamId ? String(p.teamId) : '';
+      var tag = String(p.tag || '').trim();
+      if (tid && tag) state.teamTags[tid] = tag;
+      state.allPlayers[pid] = nick + (tag && tid ? ' (' + tag + ')' : '');
+      if (p.flag) state.playerFlags[pid] = String(p.flag).toLowerCase();
+      if (tid) state.playerTeam[pid] = tid; else delete state.playerTeam[pid];
+    });
+  }
+  // Фоллбэк: игроки из разобранных player-*.html ({pid: parsePlayerHtml(...)}); тег — по команде
+  function applyParsedPlayers(parsed, onlyMissing) {
+    Object.keys(parsed || {}).forEach(function (pid) {
+      var p = parsed[pid];
+      if (!p || (onlyMissing && state.allPlayers[String(pid)])) return;
+      var tid = p.teamId ? String(p.teamId) : '';
+      var team = tid ? teamById(tid) : null;
+      var tag = tid ? (state.teamTags[tid] || (team ? teamTag(team) : '')) : '';
+      state.allPlayers[String(pid)] = p.nick + (tag ? ' (' + tag + ')' : '');
+      state.playerFlags[String(pid)] = p.flag || 'ru';
+      if (tid) state.playerTeam[String(pid)] = tid; else delete state.playerTeam[String(pid)];
+    });
+  }
+  function parsePlayersJsonText(txt) {
+    try { var v = JSON.parse(txt || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
   var removedPlayers = [];
   var deletedPlayers = [];
 
@@ -1041,7 +1095,7 @@
       var nTxt = await readBlobText(c, snap, 'data/news.json');
       var eTxt = await readBlobText(c, snap, 'data/events.json');
       var tTxt = await readBlobText(c, snap, 'src/pages/main/teams.html');
-      var cTxt = await readBlobText(c, snap, 'src/pages/main/compare.html');
+      var pjTxt = await readBlobText(c, snap, 'data/players.json');
 
       state.snap = snap;
       state.ranking = JSON.parse(rTxt || '[]');
@@ -1049,14 +1103,30 @@
       state.news = JSON.parse(nTxt || '[]');
       state.events = JSON.parse(eTxt || '[]');
       state.teamsHtml = tTxt;
-      state.cmpHtml = cTxt;
       state.teamPts = parseTeamPointsMap(tTxt);
 
-      var doc = new DOMParser().parseFromString(cTxt, 'text/html');
-      state.allPlayers = {};
-      doc.querySelectorAll('select[name="a"] option').forEach(function (o) {
-        if (o.value) state.allPlayers[o.value] = o.textContent.trim();
-      });
+      // Игроки: data/players.json -> (фоллбэк) старые <select> в compare.html -> (фоллбэк) player-*.html
+      state.allPlayers = {}; state.playerFlags = {}; state.playerTeam = {}; state.teamTags = {};
+      applyPlayersIndex(parsePlayersJsonText(pjTxt), true);
+      if (!Object.keys(state.allPlayers).length) {
+        var cTxt = await readBlobText(c, snap, 'src/pages/main/compare.html');
+        state.cmpHtml = cTxt;
+        var cdoc = new DOMParser().parseFromString(cTxt || '', 'text/html');
+        cdoc.querySelectorAll('select[name="a"] option').forEach(function (o) {
+          if (o.value) state.allPlayers[o.value] = o.textContent.trim();
+        });
+      }
+      var pPaths = Object.keys(snap.blobMap).filter(function (x) { return /^src\/pages\/players\/player-\d+\.html$/.test(x); });
+      var missing = pPaths.filter(function (x) { return !state.allPlayers[x.match(/player-(\d+)\.html$/)[1]]; });
+      if (missing.length && (!Object.keys(state.allPlayers).length || missing.length <= 40)) {
+        setMsg(testEl, 'wait', 'База игроков неполная — читаю профили игроков (' + missing.length + ')…');
+        var rawP = await evReadMany(c, snap, missing), parsedP = {};
+        missing.forEach(function (path) {
+          var pid = path.match(/player-(\d+)\.html$/)[1];
+          if (rawP[path]) parsedP[pid] = parsePlayerHtml(rawP[path], pid);
+        });
+        applyParsedPlayers(parsedP, true);
+      }
 
       populateGlobalSelects();
       renderRankEditor();
@@ -1067,8 +1137,10 @@
       setMsg(testEl, 'ok',
         'Загружено: команд — <b>' + state.ranking.length + '</b>, игроков — <b>' + Object.keys(state.allPlayers).length +
         '</b>, новостей — <b>' + state.news.length + '</b>, турниров — <b>' + state.events.length + '</b>.');
+      return true;
     } catch (e) {
       setMsg(testEl, 'err', 'Ошибка загрузки: ' + esc(e.message));
+      return false;
     }
   }
   document.getElementById('syncBtn').addEventListener('click', syncSiteData);
@@ -1101,8 +1173,8 @@
         return p;
       }));
 
-      var guessedTag = '';
-      for (var i = 0; i < loadedPlayers.length; i++) {
+      var guessedTag = state.teamTags[String(tid)] || '';
+      for (var i = 0; !guessedTag && i < loadedPlayers.length; i++) {
         var lbl = state.allPlayers[loadedPlayers[i].id] || '';
         var m = lbl.match(/\(([^)]+)\)$/);
         if (m) { guessedTag = m[1]; break; }
@@ -1260,10 +1332,10 @@
       var ranking = JSON.parse((await readBlobText(c, snap, 'data/ranking.json')) || '[]');
       var transfers = JSON.parse((await readBlobText(c, snap, 'data/transfers.json')) || '[]');
       var teamsHtml = await readBlobText(c, snap, 'src/pages/main/teams.html');
-      var cmpHtml = await readBlobText(c, snap, 'src/pages/main/compare.html');
       var ptsMap = parseTeamPointsMap(teamsHtml);
 
       var tid = state.currentTeam.id, ts = Date.now(), treeItems = [];
+      state.teamTags[String(tid)] = tag;
       var logoPath = state.currentTeam.logo, newLogo = eLogoInput.files[0];
       if (newLogo) {
         var compLogo = await compressImage(newLogo, 512);
@@ -1273,7 +1345,7 @@
       }
       var team = Object.assign({}, state.currentTeam, { name: name, tag: tag, flag: eFlag.value, logo: logoPath, tg: document.getElementById('eTg').value.trim() });
 
-      var nextPid = snap.maxPid, finalPlayers = [], cmpUpdates = {}, cmpRemoved = [], touchedOtherTeams = {}, today = todayStr();
+      var nextPid = snap.maxPid, finalPlayers = [], touchedOtherTeams = {}, today = todayStr();
 
       setMsg(editSaveEl, 'wait', 'Обрабатываю игроков…');
       for (var i = 0; i < cards.length; i++) {
@@ -1296,7 +1368,6 @@
           statsHtml: meta.statsHtml || '', banHtml: meta.banHtml || '', tailHtml: meta.tailHtml || ''
         };
         finalPlayers.push(p);
-        cmpUpdates[String(pid)] = nick + ' (' + tag + ')';
         treeItems.push({ path: 'src/pages/players/player-' + pid + '.html', mode: '100644', type: 'blob', content: buildPlayerPage(p, team) });
 
         if (meta.fromTeamId) {
@@ -1316,13 +1387,11 @@
         var rp = removedPlayers[r];
         var pm = Object.assign({}, rp.meta, { id: rp.id, nick: rp.nick, real: rp.meta.real_name || rp.meta.real || '' });
         treeItems.push({ path: 'src/pages/players/player-' + rp.id + '.html', mode: '100644', type: 'blob', content: buildPlayerPage(pm, null) });
-        cmpUpdates[String(rp.id)] = rp.nick;
         if (logTr) transfers.unshift({ player_id: parseInt(rp.id, 10), nick: rp.nick, date: today, from: { team: team.name, logo: team.logo }, to: { icon: 'free_agent' } });
       }
       for (var d = 0; d < deletedPlayers.length; d++) {
         var dp = deletedPlayers[d];
         treeItems.push({ path: 'src/pages/players/player-' + dp.id + '.html', mode: '100644', type: 'blob', sha: null });
-        cmpRemoved.push(String(dp.id));
       }
 
       var overrideMap = {};
@@ -1348,12 +1417,12 @@
         { path: 'src/pages/teams/team-' + tid + '.html', mode: '100644', type: 'blob', content: buildTeamPage(team, finalPlayers) },
         { path: 'data/ranking.json', mode: '100644', type: 'blob', content: '[\n' + ranking.map(function (x) { return ' ' + JSON.stringify(x); }).join(',\n') + '\n]\n' },
         { path: 'data/transfers.json', mode: '100644', type: 'blob', content: JSON.stringify(transfers, null, 1) + '\n' },
-        { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, overrideMap, null) },
-        { path: 'src/pages/main/compare.html', mode: '100644', type: 'blob', content: updateCompareHtml(cmpHtml, cmpUpdates, cmpRemoved) }
+        { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, overrideMap, null) }
       );
 
       setMsg(editSaveEl, 'wait', 'Сохраняю коммит в GitHub…');
-      await commitTree(c, snap, treeItems, 'Update team: ' + team.name);
+      var saveTags = {}; saveTags[tid] = tag;
+      await commitTree(c, snap, treeItems, 'Update team: ' + team.name, { teamTags: saveTags });
       removedPlayers = []; deletedPlayers = []; refreshQueueBar();
       setMsg(editSaveEl, 'ok', 'Команда <b>' + esc(team.name) + '</b> сохранена! Сайт обновится через 1–2 минуты.');
       await syncSiteData();
@@ -1373,23 +1442,21 @@
       var snap = await loadSnapshot(c);
       var ranking = JSON.parse((await readBlobText(c, snap, 'data/ranking.json')) || '[]').filter(function (x) { return x.id !== tid; });
       var teamsHtml = await readBlobText(c, snap, 'src/pages/main/teams.html');
-      var cmpHtml = await readBlobText(c, snap, 'src/pages/main/compare.html');
       var allIds = state.currentTeam.mainIds.concat(state.currentTeam.resIds);
-      var cmpUpdates = {}, treeItems = [{ path: 'src/pages/teams/team-' + tid + '.html', mode: '100644', type: 'blob', sha: null }];
+      var treeItems = [{ path: 'src/pages/teams/team-' + tid + '.html', mode: '100644', type: 'blob', sha: null }];
       for (var i = 0; i < allIds.length; i++) {
         var pid = allIds[i];
         var rawP = await readBlobText(c, snap, 'src/pages/players/player-' + pid + '.html');
         if (!rawP) continue;
         var p = parsePlayerHtml(rawP, pid); p.real = p.real_name;
-        cmpUpdates[String(pid)] = p.nick;
         treeItems.push({ path: 'src/pages/players/player-' + pid + '.html', mode: '100644', type: 'blob', content: buildPlayerPage(p, null) });
       }
       treeItems.push(
         { path: 'data/ranking.json', mode: '100644', type: 'blob', content: '[\n' + ranking.map(function (x) { return ' ' + JSON.stringify(x); }).join(',\n') + '\n]\n' },
-        { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, null, null) },
-        { path: 'src/pages/main/compare.html', mode: '100644', type: 'blob', content: updateCompareHtml(cmpHtml, cmpUpdates, []) }
+        { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, null, null) }
       );
       await commitTree(c, snap, treeItems, 'Delete team: ' + state.currentTeam.name);
+      delete state.teamTags[String(tid)];
       document.getElementById('editArea').style.display = 'none';
       state.currentTeam = null;
       setMsg(editSaveEl, 'ok', 'Команда удалена, игроки переведены в свободные агенты.');
@@ -1439,8 +1506,13 @@
   var SAMPLE_JSON = {
     name: 'Example Team', tag: 'EXT', flag: 'ru', tg: 'https://t.me/example',
     players: [
-      { nick: 'Player1', flag: 'ru', role: 'IGL', captain: true, status: 'main', age: '19', real_name: 'Иван', tg: '@p1', faceit: '' },
-      { nick: 'Player2', flag: 'ru', role: 'AWPer', captain: false, status: 'main', age: '18', real_name: '', tg: '', faceit: '' }
+      { nick: 'Player1', flag: 'ru', role: 'IGL', captain: true, subroles: ['Плеймейкер'], status: 'main', age: '19', real_name: 'Иван', tg: '@p1', faceit: '' },
+      { nick: 'Player2', flag: 'ru', role: 'AWPer', captain: false, subroles: ['Клатчер'], status: 'main', age: '18', real_name: '', tg: '', faceit: '' },
+      { nick: 'Player3', flag: 'kz', role: 'Entry Fragger', captain: false, subroles: ['Спейс-криэйтор'], status: 'main', age: '20', real_name: '', tg: '', faceit: '' },
+      { nick: 'Player4', flag: 'ru', role: 'Lurker', captain: false, subroles: ['Ротатор'], status: 'main', age: '', real_name: '', tg: '', faceit: '' },
+      { nick: 'Player5', flag: 'ua', role: 'Support', captain: false, subroles: ['Опорник'], status: 'main', age: '', real_name: '', tg: '', faceit: '' },
+      { nick: 'Player6', flag: 'by', role: 'Hybrid', captain: false, subroles: ['Второй AWP'], status: 'reserve', age: '', real_name: '', tg: '', faceit: '' },
+      { nick: 'Player7', flag: 'ru', role: 'Rifler', captain: false, subroles: [], status: 'reserve', age: '', real_name: '', tg: '', faceit: '' }
     ]
   };
   document.getElementById('dlSampleBtn').addEventListener('click', function () {
@@ -1448,7 +1520,16 @@
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'team-template.json'; a.click();
   });
   document.getElementById('copyPromptBtn').addEventListener('click', function () {
-    var prompt = 'Преобразуй информацию о команде в чистый JSON без лишнего текста:\n' + JSON.stringify(SAMPLE_JSON, null, 2) + '\nВот данные:\n';
+    var prompt = 'Преобразуй информацию о команде в чистый JSON без лишнего текста и без ```-блоков, строго по образцу:\n' +
+      JSON.stringify(SAMPLE_JSON, null, 2) + '\n' +
+      'Правила:\n' +
+      '- name — название команды, tag — короткий тег (2–5 символов, как его пишет команда), flag — код страны (ru, ua, by, kz, tr и т.д.), tg — ссылка https://t.me/...\n' +
+      '- role — ровно одна из 7 ролей: ' + ROLES.join(', ') + '.\n' +
+      '- captain — true только у капитана (у IGL обычно true); капитаном может быть игрок любой роли (например AWPer + captain: true).\n' +
+      '- subroles — массив из 0–2 подролей, только из списка: ' + Object.keys(SUBROLES).join(', ') + '. Если не указано — [].\n' +
+      '- status — "main" для основы, "reserve" для запаса.\n' +
+      '- age — возраст числом в строке, real_name — настоящее имя, tg игрока — @username, faceit — ссылка; неизвестные поля оставь пустой строкой.\n' +
+      'Вот данные:\n';
     navigator.clipboard.writeText(prompt).then(function () { importMsg.textContent = 'Промпт скопирован!'; importMsg.style.color = '#4ade80'; });
   });
 
@@ -1483,7 +1564,8 @@
       var lb = await gh(c.repo, c.token, '/git/blobs', { method: 'POST', body: { content: compLogo.b64, encoding: 'base64' } });
       treeItems.push({ path: logoPath, mode: '100644', type: 'blob', sha: lb.sha });
 
-      var players = [], cmpUpdates = {};
+      var players = [];
+      state.teamTags[String(tid)] = tTag;
       for (var i = 0; i < rawPlayers.length; i++) {
         var p = Object.assign({ id: ++nextPid, avatarPath: '' }, rawPlayers[i]);
         if (p.avatarFile) {
@@ -1494,23 +1576,21 @@
           p.avatarPath = ap;
         }
         players.push(p);
-        cmpUpdates[String(p.id)] = p.nick + ' (' + team.tag + ')';
         treeItems.push({ path: 'src/pages/players/player-' + p.id + '.html', mode: '100644', type: 'blob', content: buildPlayerPage(p, team) });
       }
 
       var ranking = JSON.parse((await readBlobText(c, snap, 'data/ranking.json')) || '[]');
-      ranking.push({ id: team.id, name: team.name, flag: team.flag, logo: team.logo });
+      ranking.push({ id: team.id, name: team.name, flag: team.flag, logo: team.logo, pts: 0, prev_rank: 0, bonus: 0, w: 0, l: 0, weeks: 0, breakdown: { form: 0, events: 0, maps: 0 } });
       var teamsHtml = await readBlobText(c, snap, 'src/pages/main/teams.html');
-      var cmpHtml = await readBlobText(c, snap, 'src/pages/main/compare.html');
       var ov = {}; ov[tid] = { main: players.filter(function (p) { return p.status === 'main'; }), pts: '0' };
 
       treeItems.push(
         { path: 'src/pages/teams/team-' + tid + '.html', mode: '100644', type: 'blob', content: buildTeamPage(team, players) },
         { path: 'data/ranking.json', mode: '100644', type: 'blob', content: '[\n' + ranking.map(function (r) { return ' ' + JSON.stringify(r); }).join(',\n') + '\n]\n' },
-        { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, ov, null) },
-        { path: 'src/pages/main/compare.html', mode: '100644', type: 'blob', content: updateCompareHtml(cmpHtml, cmpUpdates, []) }
+        { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, ov, null) }
       );
-      await commitTree(c, snap, treeItems, 'Add team: ' + team.name);
+      var newTags = {}; newTags[tid] = tTag;
+      await commitTree(c, snap, treeItems, 'Add team: ' + team.name, { teamTags: newTags });
       setMsg(stEl, 'ok', 'Готово! Команда <b>' + esc(team.name) + '</b> добавлена.');
       await syncSiteData();
     } catch (e) { setMsg(stEl, 'err', 'Ошибка: ' + esc(e.message)); }
@@ -1590,9 +1670,8 @@
       var ranking = JSON.parse((await readBlobText(c, snap, 'data/ranking.json')) || '[]');
       var transfers = JSON.parse((await readBlobText(c, snap, 'data/transfers.json')) || '[]');
       var teamsHtml = await readBlobText(c, snap, 'src/pages/main/teams.html');
-      var cmpHtml = await readBlobText(c, snap, 'src/pages/main/compare.html');
       var ptsMap = parseTeamPointsMap(teamsHtml);
-      var treeItems = [], ts = Date.now();
+      var treeItems = [], ts = Date.now(), trTags = {};
 
       function slotObj(val) {
         if (val.indexOf('icon:') === 0) return { icon: val.slice(5) };
@@ -1635,15 +1714,13 @@
       if (syncRosters) {
         var targetTeamId = toVal.indexOf('team:') === 0 ? parseInt(toVal.slice(5), 10) : (toVal === 'icon:bench' ? (oldTeamId || (fromVal.indexOf('team:') === 0 ? parseInt(fromVal.slice(5), 10) : 0)) : 0);
         var targetTeam = targetTeamId ? ranking.find(function (x) { return x.id === targetTeamId; }) : null;
-        var overrideMap = {}, cmpUpdates = {};
+        var overrideMap = {};
 
-        // Обновить страницу игрока
+        // Обновить страницу игрока (тег целевой команды — точный, из state.teamTags)
         if (targetTeam) {
-          var tagMatch = (state.allPlayers[String(pid)] || '').match(/\(([^)]+)\)$/);
-          var guessT = tagMatch ? tagMatch[1] : targetTeam.name.replace(/[^A-Za-zА-Яа-я0-9]/g, '').slice(0, 4).toUpperCase();
-          cmpUpdates[String(pid)] = pObj.nick + ' (' + guessT + ')';
-        } else {
-          cmpUpdates[String(pid)] = pObj.nick;
+          var tTagTr = teamTag(targetTeam);
+          state.teamTags[String(targetTeamId)] = tTagTr;
+          trTags[targetTeamId] = tTagTr;
         }
         treeItems.push({ path: 'src/pages/players/player-' + pid + '.html', mode: '100644', type: 'blob', content: buildPlayerPage(pObj, targetTeam) });
 
@@ -1683,17 +1760,15 @@
           }
         }
         treeItems.push(
-          { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, overrideMap, null) },
-          { path: 'src/pages/main/compare.html', mode: '100644', type: 'blob', content: updateCompareHtml(cmpHtml, cmpUpdates, []) }
+          { path: 'src/pages/main/teams.html', mode: '100644', type: 'blob', content: rebuildTeamsHtml(teamsHtml, ranking, overrideMap, null) }
         );
       } else if (trMode === 'new') {
         treeItems.push(
-          { path: 'src/pages/players/player-' + pid + '.html', mode: '100644', type: 'blob', content: buildPlayerPage(pObj, null) },
-          { path: 'src/pages/main/compare.html', mode: '100644', type: 'blob', content: updateCompareHtml(cmpHtml, (function(){ var o={}; o[String(pid)]=pObj.nick; return o; })(), []) }
+          { path: 'src/pages/players/player-' + pid + '.html', mode: '100644', type: 'blob', content: buildPlayerPage(pObj, null) }
         );
       }
 
-      await commitTree(c, snap, treeItems, 'Transfer: ' + pObj.nick);
+      await commitTree(c, snap, treeItems, 'Transfer: ' + pObj.nick, { teamTags: trTags });
       setMsg(trSt, 'ok', 'Трансфер <b>' + esc(pObj.nick) + '</b> опубликован!');
       await syncSiteData();
     } catch (e) { setMsg(trSt, 'err', 'Ошибка трансфера: ' + esc(e.message)); }
@@ -1960,20 +2035,30 @@
   function teamById(id) {
     return state.ranking.find(function (t) { return String(t.id) === String(id); }) || null;
   }
+  // Тег команды: точный тег (state.teamTags / t.tag) -> игроки этой команды в базе -> известные команды -> сокращение
   function teamTag(t) {
     if (!t) return 'TBD';
-    for (var pid in state.allPlayers) {
-      var lbl = state.allPlayers[pid] || '';
-      var mm = lbl.match(/\(([^)]+)\)$/);
-      if (mm) {
-        var words = t.name.toUpperCase().split(/\s+/);
-        var initials = words.map(function (w) { return w[0] || ''; }).join('');
-        if (mm[1].toUpperCase() === initials) return mm[1];
+    var tid = String(t.id);
+    if (state.teamTags && state.teamTags[tid]) return state.teamTags[tid];
+    if (t.tag) return String(t.tag);
+    var pid, lbl, mm;
+    for (pid in state.allPlayers) {
+      if (state.playerTeam && state.playerTeam[pid] === tid) {
+        lbl = state.allPlayers[pid] || '';
+        mm = lbl.match(/\(([^)]+)\)$/);
+        if (mm) return mm[1];
       }
+    }
+    var words = String(t.name || '').toUpperCase().split(/\s+/);
+    var initials = words.map(function (w) { return w[0] || ''; }).join('');
+    for (pid in state.allPlayers) {
+      lbl = state.allPlayers[pid] || '';
+      mm = lbl.match(/\(([^)]+)\)$/);
+      if (mm && initials && mm[1].toUpperCase() === initials) return mm[1];
     }
     var known = { 1: 'HN', 2: 'AFK', 3: 'OPLT', 4: 'AVCN', 5: 'L96', 6: 'LS', 15: 'RFLS', 16: 'EG', 17: 'ENQ', 18: 'HCLN', 19: '9DK' };
     if (known[t.id]) return known[t.id];
-    var clean = t.name.replace(/[^A-Za-zА-Яа-я0-9]/g, '').toUpperCase();
+    var clean = String(t.name || '').replace(/[^A-Za-zА-Яа-я0-9]/g, '').toUpperCase();
     return clean.slice(0, 4) || ('T' + t.id);
   }
   function playerNick(pid) {
@@ -2454,6 +2539,7 @@
     async function json(path) { return snap.blobMap[path] ? JSON.parse(await readBlobText(c, snap, path)) : []; }
     var events = await json('data/events.json');
     var ranking = newRanking || await json('data/ranking.json');
+    var pIndex = parsePlayersJsonText(snap.blobMap['data/players.json'] ? await readBlobText(c, snap, 'data/players.json') : '[]');
     state.events = events; state.ranking = ranking;
     var paths = Object.keys(snap.blobMap).filter(function (x) { return /^src\/pages\/(teams\/team|players\/player)-\d+\.html$/.test(x); });
     report('Читаю профили (' + paths.length + ')…');
@@ -2471,6 +2557,11 @@
       rosters[tid] = t.mainIds;
       t.resIds.forEach(function (id) { status[id] = 'reserve'; });
     });
+    // База игроков ДО сборки страниц: точные теги из data/players.json, ники и флаги — из профилей
+    state.allPlayers = {}; state.playerFlags = {}; state.playerTeam = {};
+    applyPlayersIndex(pIndex.filter(function (x) { return x && players[String(x.id)]; }), true);
+    applyParsedPlayers(players, false);
+    report('База игроков: ' + Object.keys(state.allPlayers).length + ', тегов команд: ' + Object.keys(state.teamTags).length + '…');
     var pAw = evAwardsByPlayer(events, evEventTeamPlayers(events), function (t) { return rosters[String(t)] || []; });
     Object.keys(players).forEach(function (id) {
       var pl = players[id];
@@ -2499,11 +2590,14 @@
     }
     report('Сохраняю ' + items.length + ' файлов…');
     await commitTree(c, snap, items, newRanking ? 'Пересчёт рейтинга команд' : 'Миграция v2');
+    report('Обновляю данные админки…');
+    try { await syncSiteData(); } catch (e) { /* интерфейс обновится по кнопке «Обновить данные с сайта» */ }
     report('Готово. Сайт обновится через 1-2 минуты.');
   }
 
   window.BM = {
     rebuildAll: rebuildAll,
+    refresh: function () { return syncSiteData(); },
     data: async function () {
       var c = getGhCreds();
       var snap = await loadSnapshot(c);
@@ -3084,31 +3178,20 @@
     if (sched) out += '<div class="panel">\n<div class="panel-head">Расписание туров</div>\n' + sched + '\n</div>\n';
     return out;
   }
+  // Топ игроков турнира: та же модель, что в players.html и профилях (collectStatEntries -> calcPlayerStat,
+  // средневзвешенно по раундам карт), поэтому Rating/KAST/ADR/Impact совпадают везде.
   function evTopPlayersPanel(ev) {
-    var acc = {};
-    (ev.matches || []).forEach(function (m) {
-      if (m.status !== 'finished' || !m.stats) return;
-      var rounds = matchRoundsOf(m);
-      ['teamA', 'teamB'].forEach(function (side) {
-        (m.stats[side] || []).forEach(function (s) {
-          if (!s.pid) return;
-          var k = parseFloat(s.k) || 0, d = parseFloat(s.d) || 0, a = parseFloat(s.a) || 0, rt = parseFloat(s.rating) || 0;
-          if (k + d + a === 0 && !rt) return;
-          var p = acc[s.pid] || (acc[s.pid] = { pid: String(s.pid), k: 0, d: 0, a: 0, rw: 0, kastW: 0, ratW: 0 });
-          p.k += k; p.d += d; p.a += a; p.rw += rounds;
-          p.kastW += (parseFloat(String(s.kast == null ? '' : s.kast).replace('%', '')) || 0) * rounds; p.ratW += rt * rounds;
-        });
-      });
-    });
-    var list = Object.keys(acc).map(function (k) { return acc[k]; });
+    var agg = evAggPlayerStats([ev]);
+    var list = Object.keys(agg).map(function (k) { return agg[k]; }).filter(function (p) { return p.matches > 0 && (p.k + p.d + p.a > 0 || p.rating > 0); });
     if (!list.length) return '';
     var defs = [
-      ['Rating 3.0', function (p) { return p.ratW / p.rw; }, function (v) { return v.toFixed(2); }, function () { return 'is-green'; }],
+      ['Rating 3.0', function (p) { return p.rating; }, function (v) { return v.toFixed(2); }, function () { return 'is-green'; }],
+      ['ADR', function (p) { return p.adr; }, function (v) { return v.toFixed(1); }, function () { return 'is-green'; }],
       ['K-D Diff', function (p) { return p.k - p.d; }, function (v) { return (v > 0 ? '+' : '') + Math.round(v); }, function () { return 'is-cyan'; }],
       ['Total kills', function (p) { return p.k; }, function (v) { return String(Math.round(v)); }, function () { return 'is-cyan'; }],
-      ['K/D', function (p) { return p.d > 0 ? p.k / p.d : p.k; }, function (v) { return v.toFixed(2); }, function () { return 'is-cyan'; }],
-      ['KAST', function (p) { return p.kastW / p.rw; }, function (v) { return v.toFixed(1) + '%'; }, function () { return 'is-cyan'; }],
-      ['Impact', function (p) { var rr = Math.max(1, p.rw); return 0.9 * (p.k / rr) + 0.2 * (p.a / rr); }, function (v) { return v.toFixed(2); }, function () { return 'is-green'; }]
+      ['K/D', function (p) { return p.kd; }, function (v) { return v.toFixed(2); }, function () { return 'is-cyan'; }],
+      ['KAST', function (p) { return p.kast; }, function (v) { return v.toFixed(1) + '%'; }, function () { return 'is-cyan'; }],
+      ['Impact', function (p) { return p.impact; }, function (v) { return v.toFixed(2); }, function () { return 'is-green'; }]
     ];
     var cards = defs.map(function (df) {
       var top = list.slice().sort(function (x, y) { return df[1](y) - df[1](x); }).slice(0, 5);
@@ -3118,6 +3201,23 @@
       }).join('') + '</div>\n';
     }).join('');
     return '<div class="panel">\n<div class="panel-head">Топ игроков турнира</div>\n<div class="panel-body">\n<div class="tt-grid">\n' + cards + '</div>\n</div>\n</div>\n';
+  }
+  // Страховка разметки: убирает лишние </div> (которые закрыли бы .main-content раньше времени)
+  // и дописывает недостающие. Содержимое <script>, <style> и комментариев не трогается.
+  function balanceDivs(page) {
+    var sp = splitFront(page), body = sp.body;
+    var re = /<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<!--[\s\S]*?-->|<div\b[^>]*>|<\/div\s*>/gi;
+    var depth = 0, out = '', last = 0, m;
+    while ((m = re.exec(body))) {
+      var tok = m[0];
+      if (/^<\/div/i.test(tok)) {
+        if (depth === 0) { out += body.slice(last, m.index); last = m.index + tok.length; continue; }
+        depth--;
+      } else if (/^<div/i.test(tok)) depth++;
+    }
+    out += body.slice(last);
+    while (depth-- > 0) out += '</div>\n';
+    return sp.front + out;
   }
   function evAssembleTabs(ev, awards, prizes, stage, matchesHtml, hasMatches, stats) {
     var stLabel = ev.format === 'round_robin' ? 'Лига' : (ev.format === 'swiss_only' ? 'Швейцарка' : (ev.format === 'swiss_playoff' ? 'Швейцарка и сетка' : 'Сетка и группы'));
@@ -3458,7 +3558,7 @@
   }
 
   function buildEventPage(ev) {
-    if (ev.format === 'aim_1v1') return buildAimEventPage(ev);
+    if (ev.format === 'aim_1v1') return balanceDivs(buildAimEventPage(ev));
     var dates = [ev.dateStart, ev.dateEnd].filter(Boolean).join(' — ');
     var mCount = (ev.matches || []).length;
     var tCount = (ev.teams || []).length;
@@ -3583,7 +3683,7 @@
       matchesHtml = '<div class="panel">\n<div class="panel-head">Матчи турнира</div>\n' + mRows + '</div>\n';
     }
 
-    return '---\nog_url: https://' + 'open-league.online/index.php?page=event&amp;id=' + ev.id + '\nactive: events.html\n---\n' +
+    return balanceDivs('---\nog_url: https://' + 'open-league.online/index.php?page=event&amp;id=' + ev.id + '\nactive: events.html\n---\n' +
       '<div style="margin-bottom:16px"><a ' + H('events.html') + ' style="color:var(--red-hi);font-size:13px;text-decoration:none">← К списку турниров</a></div>\n' +
       '<div class="panel" style="border-radius:4px;margin-bottom:20px;overflow:hidden">\n' + heroImg +
       '<div class="ev-hero-info">\n<div class="status-' + esc(ev.status) + '" style="margin-bottom:12px"><span class="event-status-badge">' + esc(evStatusLabel(ev.status)) + '</span> ' + evFormatChipHtml(ev) + '</div>\n' +
@@ -3593,7 +3693,7 @@
       '<div><div class="ev-label">Матчей</div><b style="color:#fff">' + mCount + '</b></div>\n' +
       '<div><div class="ev-label">Участников</div><b style="color:#fff">' + tCount + '</b></div>\n</div>\n' + winnerBox +
       '</div>\n</div>\n' + evAssembleTabs(ev, awardsHtml, prizesHtml, evSwissPanel(ev) + evLeaguePanel(ev) + groupsHtml + bracketHtml + standingsHtml, matchesHtml, mCount > 0, evTopPlayersPanel(ev)) + SHARE_STYLE_EV +
-      shareBlockHtml('event-' + ev.id + '.html', 'https://' + 'open-league.online/index.php?page=event&id=' + ev.id, ev.name);
+      shareBlockHtml('event-' + ev.id + '.html', 'https://' + 'open-league.online/index.php?page=event&id=' + ev.id, ev.name));
   }
 
   function buildMatchPage(m, ev, allEvents) {
@@ -3659,42 +3759,79 @@
     }
 
     var stA = (m.stats && m.stats.teamA) || [], stB = (m.stats && m.stats.teamB) || [];
+    var hasMapStats = cabMapHasStats(m), hasStats = Boolean(stA.length || stB.length || hasMapStats);
+    // Строка игрока: KPR/DPR/APR/ADR/Impact/KAST/Rating всегда по calcPlayerStat (а не устаревшие s.kast / s.rating);
+    // s._x — готовые агрегированные показатели (вкладка «Общая» при по-картной статистике).
     function statsTableHtml(tLogo, tName, rows, rounds) {
       var R = rounds || matchRoundsOf(m);
       var trs = rows.map(function (s) {
         var k = parseInt(s.k, 10) || 0, d = parseInt(s.d, 10) || 0, a = parseInt(s.a, 10) || 0;
-        var x = calcPlayerStat(k, d, a, R);
+        var x = s._x || calcPlayerStat(k, d, a, R);
         var diff = k - d, kd = d > 0 ? (k / d).toFixed(2) : k.toFixed(2);
-        var rat = parseFloat(s.rating) || 1.0, rCls = rat >= 1.15 ? 'r-high' : (rat >= 0.96 ? 'r-mid' : 'r-low');
+        var rat = parseFloat(x.rating) || 0, rCls = rat >= 1.15 ? 'r-high' : (rat >= 0.96 ? 'r-mid' : 'r-low');
         return '<tr><td class="l"><a ' + H('player-' + s.pid + '.html') + ' style="color:#fff;font-weight:600;">' + esc(playerNick(s.pid)) + '</a></td>' +
           '<td>' + k + '</td><td>' + d + '</td><td style="color:' + (diff >= 0 ? '#22c55e' : '#dc2626') + '">' + (diff > 0 ? '+' : '') + diff + '</td>' +
-          '<td>' + a + '</td><td>' + kd + '</td><td class="col-full">' + x.kpr + '</td><td class="col-full">' + x.dpr + '</td><td class="col-full">' + x.apr + '</td><td>' + x.adr + '</td><td class="col-full">' + x.impact + '</td><td>' + esc(String(s.kast || '0').replace('%', '')) + '%</td>' +
+          '<td>' + a + '</td><td>' + kd + '</td><td class="col-full">' + x.kpr + '</td><td class="col-full">' + x.dpr + '</td><td class="col-full">' + x.apr + '</td><td>' + x.adr + '</td><td class="col-full">' + x.impact + '</td><td>' + x.kast + '%</td>' +
           '<td><span class="rating-badge ' + rCls + '">' + rat.toFixed(2) + '</span></td></tr>\n';
       }).join('');
       return '<div class="stat-table-side">\n<div class="panel-head" style="background:var(--surface-2);border-bottom:none;font-size:14px;">' +
         (tLogo ? '<img ' + S(tLogo) + ' style="width:24px;height:24px;object-fit:contain;vertical-align:middle;border-radius:3px"/> ' : '') + esc(tName) + '</div>\n' +
         '<div class="table-scroll"><table><thead><tr><th class="l">Player</th><th>K</th><th>D</th><th>+/-</th><th>A</th><th>K/D</th><th class="col-full">KPR</th><th class="col-full">DPR</th><th class="col-full">APR</th><th>ADR</th><th class="col-full">Impact</th><th>KAST</th><th>Rating</th></tr></thead><tbody>\n' + trs + '</tbody></table></div>\n</div>\n';
     }
-    var sbHtml = (stA.length || stB.length)
-      ? '<div class="panel-head">Scoreboard</div>\n<div class="stat-content" id="tab-overall" style="display:block;padding:20px;"><div class="match-stats-cols">\n' +
-        statsTableHtml(logoA, nameA, stA) + statsTableHtml(logoB, nameB, stB) + '</div>\n</div>\n'
-      : '<div class="panel-body" style="color:var(--dim);padding:24px;text-align:center">Подробная статистика игроков не добавлена</div>\n';
-
-    if (cabMapHasStats(m)) sbHtml = cabMatchTabsHtml(m, logoA, nameA, logoB, nameB, statsTableHtml, stA, stB);
-    if (sbHtml) {
-      var sw = function (mode, label, cls) {
-        return '<button type="button" class="' + cls + '" onclick="var w=this.closest(\'[data-stats]\');w.setAttribute(\'data-stats\',\'' + mode + '\');this.parentNode.querySelectorAll(\'button\').forEach(function(b){b.classList.toggle(\'active\',b===event.currentTarget)})">' + label + '</button>';
-      };
-      sbHtml = '<div data-stats="simple">\n<div class="stats-switch">' + sw('simple', 'Поверхностная', 'active') + sw('full', 'Подробная', '') + '</div>\n' + sbHtml + '</div>\n';
+    // Вкладка «Общая» при по-картной статистике: K/D/A/R суммируются по картам, KPR/DPR/APR — по сумме,
+    // ADR/KAST/Impact/Rating — средневзвешенные по раундам карт (как в collectStatEntries / evAggPlayerStats).
+    function overallRows(side) {
+      var order = [], acc = {};
+      function slot(pid) {
+        pid = String(pid);
+        if (!acc[pid]) { acc[pid] = { pid: pid, k: 0, d: 0, a: 0, r: 0, w: 0, adr: 0, kast: 0, impact: 0, rating: 0, base: null }; order.push(pid); }
+        return acc[pid];
+      }
+      ((m.stats && m.stats[side]) || []).forEach(function (s) { if (s.pid) slot(s.pid).base = s; });
+      (m.maps || []).forEach(function (mp) {
+        var r = (parseInt(mp.scoreA, 10) || 0) + (parseInt(mp.scoreB, 10) || 0);
+        ((mp.stats && mp.stats[side]) || []).forEach(function (s) {
+          if (!s.pid) return;
+          var e = slot(s.pid), k = parseInt(s.k, 10) || 0, d = parseInt(s.d, 10) || 0, a = parseInt(s.a, 10) || 0;
+          if (!r || !(k || d || a)) return;
+          var x = calcPlayerStat(k, d, a, r);
+          e.k += k; e.d += d; e.a += a; e.r += r; e.w += r;
+          ['adr', 'kast', 'impact', 'rating'].forEach(function (key) { e[key] += parseFloat(x[key]) * r; });
+        });
+      });
+      return order.map(function (pid) {
+        var e = acc[pid];
+        if (!e.w) return e.base || { pid: pid, k: 0, d: 0, a: 0 };
+        var R = Math.max(1, e.r);
+        return { pid: pid, k: e.k, d: e.d, a: e.a, _x: {
+          kpr: (e.k / R).toFixed(2), dpr: (e.d / R).toFixed(2), apr: (e.a / R).toFixed(2),
+          adr: (e.adr / e.w).toFixed(1), kast: (e.kast / e.w).toFixed(1), impact: (e.impact / e.w).toFixed(2), rating: (e.rating / e.w).toFixed(2)
+        } };
+      });
     }
-    return '---\nog_url: https://' + 'open-league.online/index.php?page=match&amp;id=' + m.id + '\nactive: \n---\n' +
+    var SB_HEAD = '<div class="panel-head">Scoreboard</div>\n';
+    var sbHtml = (stA.length || stB.length)
+      ? SB_HEAD + '<div class="stat-content" id="tab-overall" style="display:block;padding:20px;"><div class="match-stats-cols">\n' +
+        statsTableHtml(logoA, nameA, stA) + statsTableHtml(logoB, nameB, stB) + '</div>\n</div>\n'
+      : SB_HEAD + '<div class="panel-body" style="color:var(--dim);padding:24px;text-align:center">Подробная статистика игроков не добавлена</div>\n';
+
+    if (hasMapStats) sbHtml = cabMatchTabsHtml(m, logoA, nameA, logoB, nameB, statsTableHtml, overallRows('teamA'), overallRows('teamB'));
+    if (hasStats) {
+      var sw = function (mode, label, cls) {
+        return '<button type="button" class="' + cls + '" onclick="var me=this,w=this.closest(\'[data-stats]\');if(w)w.setAttribute(\'data-stats\',\'' + mode + '\');this.parentNode.querySelectorAll(\'button\').forEach(function(b){b.classList.toggle(\'active\',b===me)})">' + label + '</button>';
+      };
+      var swBar = '<div class="stats-switch-bar"><div class="stats-switch">' + sw('simple', 'Поверхностная', 'active') + sw('full', 'Подробная', '') + '</div></div>\n';
+      sbHtml = sbHtml.indexOf(SB_HEAD) === 0 ? SB_HEAD + swBar + sbHtml.slice(SB_HEAD.length) : swBar + sbHtml;
+    }
+    return balanceDivs('---\nog_url: https://' + 'open-league.online/index.php?page=match&amp;id=' + m.id + '\nactive: \n---\n' +
       '<div style="margin-bottom:16px"><a ' + H('event-' + ev.id + '.html') + ' style="color:var(--red-hi);font-size:13px;text-decoration:none">← ' + esc(ev.name) + '</a></div>\n' +
       '<div class="panel mh">\n' + bgHtml + '<div class="mh-shade"></div>\n<div class="mh-grid">\n' +
       '<div class="mh-team">' + (logoA ? '<img ' + S(logoA) + ' style="width:80px;height:80px;object-fit:contain;vertical-align:middle;border-radius:3px"/> ' : '') + '<h2 class="mh-name">' + esc(nameA) + '</h2></div>\n' +
       '<div class="mh-center"><div class="mh-result">' + resHtml + '</div><div class="mh-format">' + esc(m.format) + ' · ' + esc(m.stage) + '</div>\n' + autoHtml + '</div>\n' +
       '<div class="mh-team">' + (logoB ? '<img ' + S(logoB) + ' style="width:80px;height:80px;object-fit:contain;vertical-align:middle;border-radius:3px"/> ' : '') + '<h2 class="mh-name">' + esc(nameB) + '</h2></div>\n' +
-      '</div>\n</div>\n' + mapsHtml + vetoHtml + '<div class="panel">\n' + h2hHtml + sbHtml + '</div>\n' +
-      shareBlockHtml('match-' + m.id + '.html', 'https://' + 'open-league.online/index.php?page=match&id=' + m.id, tagA + ' vs ' + tagB);
+      '</div>\n</div>\n' + mapsHtml + vetoHtml + h2hHtml +
+      '<div class="panel"' + (hasStats ? ' data-stats="simple"' : '') + '>\n' + sbHtml + '</div>\n' +
+      shareBlockHtml('match-' + m.id + '.html', 'https://' + 'open-league.online/index.php?page=match&id=' + m.id, tagA + ' vs ' + tagB));
   }
 
   function buildMatchesListPage(allEvents) {
@@ -4163,6 +4300,25 @@
         ['Матчи', n('matches', 0)], ['Раунды', n('rounds', 0)]]) +
       '</div>\n</details>\n';
   }
+  // Блок «Показатели за всё время» (.hl-stats, 5 цветных полос). Скрыт, пока у игрока 0 матчей.
+  var HL_DEFS = [
+    ['Rating 3.0', 'rating', 2, 2, function (v) { return v >= 1.1 ? 'g' : (v >= 0.9 ? 'm' : 'l'); }],
+    ['K/D', 'kd', 2, 2, function (v) { return v >= 1.1 ? 'g' : (v >= 0.9 ? 'm' : 'l'); }],
+    ['KAST%', 'kast', 100, 1, function (v) { return v >= 70 ? 'g' : (v >= 60 ? 'm' : 'l'); }],
+    ['Убийств/матч', 'kpm', 30, 1, function (v) { return v >= 18 ? 'g' : (v >= 14 ? 'm' : 'l'); }],
+    ['Смертей/матч', 'dpm', 30, 1, function (v) { return v <= 14 ? 'g' : (v <= 18 ? 'm' : 'l'); }]
+  ];
+  var HL_CLR = { g: '#4ade80', m: '#fbbf24', l: '#dc2626' };
+  function playerHlHtml(st) {
+    var has = Boolean(st && st.matches > 0);
+    var rows = HL_DEFS.map(function (df) {
+      var v = has ? (Number(st[df[1]]) || 0) : 0;
+      var pct = has && df[2] > 0 ? Math.max(2, Math.min(100, Math.round(v / df[2] * 100))) : 2;
+      var clr = has ? HL_CLR[df[4](v)] : '#3a4150';
+      return '<div class="hl-row"><span class="hl-label">' + df[0] + '</span><div class="hl-bar"><i style="width:' + pct + '%;background:' + clr + '"></i></div><span class="hl-val">' + v.toFixed(df[3]) + '</span></div>\n';
+    }).join('');
+    return '<div class="panel"' + (has ? '' : ' style="display:none"') + '>\n<div class="panel-head">Показатели за всё время</div>\n<div class="hl-stats">\n' + rows + '</div>\n</div>\n';
+  }
   function evPatchPlayerPage(raw, st, log, awards) {
     var sp = splitFront(raw);
     var doc = new DOMParser().parseFromString(sp.body, 'text/html');
@@ -4171,9 +4327,26 @@
     statsEl.innerHTML = evPlayerStatsHtml(st);
 
     var hl = doc.querySelector('.hl-stats'), hlPanel = hl ? hl.closest('.panel') : null;
+    var has = Boolean(st && st.matches);
+    if (hl && hlPanel && hl.querySelectorAll('.hl-row').length < 5) {
+      // битый/неполный блок — заменяем свежим
+      hlPanel.insertAdjacentHTML('beforebegin', playerHlHtml(st));
+      var fresh = hlPanel.previousElementSibling;
+      evRemoveWithGap(hlPanel);
+      hlPanel = fresh; hl = fresh ? fresh.querySelector('.hl-stats') : null;
+    }
+    if (!hl || !hlPanel) {
+      // у профиля (новые player-290+ или старые без блока) нет .hl-stats — добавляем после героя
+      // (.pp-detail ниже вставляется сразу после героя, поэтому итоговый порядок: герой → pp-detail → hl-stats → форма/награды)
+      var heroEl = doc.querySelector('.pp-hero');
+      if (heroEl) {
+        heroEl.insertAdjacentHTML('afterend', '\n' + playerHlHtml(st));
+        hl = doc.querySelector('.hl-stats');
+        hlPanel = hl ? hl.closest('.panel') : null;
+      }
+    }
     if (hl && hlPanel) {
       var rows = hl.querySelectorAll('.hl-row');
-      var has = Boolean(st && st.matches);
       if (has && rows.length >= 5) {
         var good = '#4ade80', mid = '#fbbf24', low = '#dc2626';
         evHlBar(rows[0], st.rating, 2, st.rating >= 1.1 ? good : (st.rating >= 0.9 ? mid : low), st.rating.toFixed(2));
