@@ -88,7 +88,12 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
 .cab-maptab.active { background: rgba(34,211,238,.10); border-color: rgba(34,211,238,.5); color: var(--cyan); }
 .cab-search { max-width: 260px; }
 @media (max-width: 720px) { .cab-bar { top: 56px; } .cab-actions { margin-left: 0; width: 100%; } .cab-step { padding: 9px 11px; } }
+#ghNetBanner { display: none; position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 9999; max-width: min(92vw, 560px); padding: 10px 14px; border-radius: 4px; font-size: 13px; font-weight: 700; line-height: 1.4; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+#ghNetBanner.err { display: block; background: #2a1215; border: 1px solid rgba(239,68,68,.6); color: #f87171; }
+#ghNetBanner.wait { display: block; background: #0f1a2e; border: 1px solid rgba(59,130,246,.6); color: #93c5fd; }
+#ghNetBanner.ok { display: block; background: #0f2418; border: 1px solid rgba(34,197,94,.6); color: #4ade80; }
 </style>
+<div id="ghNetBanner" role="status"></div>
 
 <!-- ==================== ПОДКЛЮЧЕНИЕ К GITHUB ==================== -->
 <div class="panel" id="ghPanel">
@@ -1018,7 +1023,9 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
   }
   function compressImage(file, maxSide) {
     maxSide = maxSide || 512;
-    return new Promise(function (resolve) {
+    return new Promise(function (resolve0) {
+      var settled = false;
+      var resolve = function (v) { if (settled) return; settled = true; resolve0(v); };
       var img = new Image();
       var url = URL.createObjectURL(file);
       img.onload = function () {
@@ -1041,18 +1048,72 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
         fileToB64(file).then(function (b64) { resolve({ b64: b64, ext: extOf(file) }); });
       };
       img.src = url;
+      setTimeout(function () {
+        if (!settled) fileToB64(file).then(function (b64) { resolve({ b64: b64, ext: extOf(file) }); });
+      }, 20000);
     });
   }
+  var ghBannerEl = document.getElementById('ghNetBanner'), ghBannerTimer = 0;
+  function ghBanner(text, kind, autoHideMs) {
+    if (!ghBannerEl) return;
+    clearTimeout(ghBannerTimer);
+    ghBannerEl.className = kind;
+    ghBannerEl.textContent = text;
+    if (autoHideMs) ghBannerTimer = setTimeout(function () { ghBannerEl.className = ''; }, autoHideMs);
+  }
+  function ghBannerHide() { if (ghBannerEl && ghBannerEl.className === 'wait') { clearTimeout(ghBannerTimer); ghBannerEl.className = ''; } }
+  window.addEventListener('offline', function () {
+    ghBanner('Связь потеряна: нет подключения к интернету. Пока она не вернётся, сохранение не пройдёт.', 'err');
+  });
+  window.addEventListener('online', function () { ghBanner('Связь восстановлена — можно повторить действие.', 'ok', 4000); });
+  function ghSleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function ghApiError(msg) { var e = new Error(msg); e.ghApi = true; return e; }
+
   async function gh(repo, token, path, opt) {
     opt = opt || {};
+    var method = opt.method || 'GET';
     var headers = { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' };
     if (opt.body) headers['Content-Type'] = 'application/json';
-    var res = await fetch('https://' + 'api.github.com/repos/' + repo + path, {
-      method: opt.method || 'GET', headers: headers, body: opt.body ? JSON.stringify(opt.body) : undefined
-    });
-    var data = await res.json();
-    if (!res.ok) throw new Error(data.message || ('GitHub API ' + res.status));
-    return data;
+    var timeoutMs = method === 'GET' ? 45000 : 90000, tries = 3, timedOut = false;
+    for (var attempt = 1; attempt <= tries; attempt++) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        ghBanner('Связь потеряна: нет подключения к интернету. Пока она не вернётся, сохранение не пройдёт.', 'err');
+        throw new Error('Связь потеряна: нет подключения к интернету. Проверьте Wi‑Fi или мобильную сеть и повторите. Данные в форме не потеряны, повторное сохранение безопасно.');
+      }
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { timedOut = true; ctrl.abort(); }, timeoutMs) : 0;
+      try {
+        timedOut = false;
+        var res = await fetch('https://' + 'api.github.com/repos/' + repo + path, {
+          method: method, headers: headers, body: opt.body ? JSON.stringify(opt.body) : undefined, signal: ctrl ? ctrl.signal : undefined
+        });
+        if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < tries) {
+          clearTimeout(timer);
+          ghBanner('GitHub временно не отвечает, повторяю запрос (' + (attempt + 1) + ' из ' + tries + ')…', 'wait');
+          await ghSleep(1500 * attempt);
+          continue;
+        }
+        var data = {};
+        try { data = await res.json(); } catch (e0) { data = {}; }
+        clearTimeout(timer);
+        if (!res.ok) throw ghApiError(data.message || ('GitHub API ' + res.status));
+        ghBannerHide();
+        return data;
+      } catch (e) {
+        clearTimeout(timer);
+        if (e && e.ghApi) { ghBannerHide(); throw e; }
+        if (attempt < tries) {
+          ghBanner('Связь нестабильна, повторяю запрос (' + (attempt + 1) + ' из ' + tries + ')…', 'wait');
+          await ghSleep(1500 * attempt);
+          continue;
+        }
+      }
+    }
+    ghBanner(timedOut ? 'GitHub не отвечает — связь потеряна или слишком медленная.' : 'Не удалось связаться с GitHub — связь потеряна.', 'err', 8000);
+    throw new Error((timedOut
+      ? 'Нет ответа от GitHub за ' + Math.round(timeoutMs / 1000) + ' с (3 попытки). '
+      : 'Не удалось связаться с GitHub (3 попытки). ') +
+      'Связь потеряна или очень медленная — проверьте интернет и нажмите кнопку ещё раз. Данные в форме не потеряны, повторное сохранение безопасно.');
   }
   async function loadSnapshot(c) {
     var ref = await gh(c.repo, c.token, '/git/ref/heads/' + encodeURIComponent(c.branch));
@@ -4325,6 +4386,8 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       return setMsg(evMsgEl, 'err', 'Для нового турнира обязательно загрузите баннер / фотку!');
     }
 
+    var saveBtn = document.getElementById('evSaveAllBtn');
+    saveBtn.disabled = true;
     try {
       setMsg(evMsgEl, 'wait', 'Сохраняю турнир, матчи и календарь…');
       var snap = await loadSnapshot(c);
@@ -4397,6 +4460,8 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       if (saved) openEventEditor(saved);
     } catch (e) {
       setMsg(evMsgEl, 'err', 'Ошибка сохранения турнира: ' + esc(e.message));
+    } finally {
+      saveBtn.disabled = false;
     }
   });
 
