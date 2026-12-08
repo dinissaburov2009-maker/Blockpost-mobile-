@@ -664,65 +664,159 @@
       resHtml + (team.tailHtml ? team.tailHtml + '\n' : '');
   }
 
+  // ---- Склонение и компонент пустого состояния (шаг 7b) ----
+  function ruN(n, one, few, many) {
+    var a = Math.abs(Number(n) || 0) % 100, b = a % 10;
+    return (a > 10 && a < 20) ? many : (b > 1 && b < 5) ? few : (b === 1) ? one : many;
+  }
+  var ES_SVG = function (d) { return '<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24">' + d + '</svg>'; };
+  var ES_ICO = {
+    news: ES_SVG('<path d="M4 5h13v14H6a2 2 0 0 1-2-2V5Z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 12h5M8 15h3"/>'),
+    events: ES_SVG('<path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.5 4M17 6h2.5a2.5 2.5 0 0 1-2.5 4M12 14v4M8.5 20h7"/>'),
+    matches: ES_SVG('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),
+    calendar: ES_SVG('<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+    teams: ES_SVG('<circle cx="9" cy="8" r="3.2"/><path d="M3 20v-1.5A4.5 4.5 0 0 1 7.5 14h3A4.5 4.5 0 0 1 15 18.5V20"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18.5 14.4A4.5 4.5 0 0 1 21 18.5V20"/>'),
+    live: ES_SVG('<circle cx="12" cy="12" r="2.4"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>')
+  };
+  function emptyState(icon, title, hint, cta) {
+    return '<div class="empty-state">\n<div class="empty-state-ico">' + icon + '</div>\n<div class="empty-state-title">' + esc(title) + '</div>\n' +
+      (hint ? '<div class="empty-state-sub">' + esc(hint) + '</div>\n' : '') +
+      (cta ? '<a class="btn-primary empty-state-cta" ' + H(cta[0]) + '>' + esc(cta[1]) + '</a>\n' : '') + '</div>\n';
+  }
+
+  // ==================== СТРАНИЦА teams.html (Team Ranking, HLTV-style) ====================
+  // Строки .rk-row (место, дельта, команда, pts, W-L, бары) + раскрывающийся ростер .team-roster.
+  // Запасные стили лежат в @layer rk-fallback: любые правила из site.css сильнее них.
+  var RK_MAX = { form: 250, events: 500, maps: 250 };
+  var TEAMS_RK_CSS = '@layer rk-fallback{' +
+    '.rk-cap{margin-left:8px;font-size:10px;font-weight:600;letter-spacing:.5px;color:var(--dim);text-transform:none}' +
+    '.rk-head{display:grid;grid-template-columns:44px 44px 1fr 90px 70px 150px;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase}' +
+    '.rk-row{cursor:pointer;background:var(--surface-2);font-variant-numeric:tabular-nums;transition:background .15s}' +
+    '.rk-row:hover,.rk-row[aria-expanded="true"]{background:var(--surface-3)}' +
+    '.rk-pos{text-align:center}' +
+    '.rk-delta{font-size:12px;font-weight:700;color:var(--dim)}.rk-delta.up{color:var(--green)}.rk-delta.down{color:var(--red-hi)}.rk-delta.new{color:var(--cyan)}' +
+    '.rk-team{display:flex;align-items:center;gap:10px;min-width:0}' +
+    '.rk-logo{width:36px;height:36px;object-fit:contain;border-radius:3px;flex-shrink:0}' +
+    '.rk-logo--empty{display:inline-flex;align-items:center;justify-content:center;background:var(--surface-3);color:var(--dim);font-size:12px;font-weight:800}' +
+    '.rk-name{min-width:0;font-size:16px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.rk-pts b{display:block;font-size:16px;color:var(--red-hi)}.rk-pts span,.rk-wl span{display:block;font-size:10px;font-weight:600;color:var(--dim)}' +
+    '.rk-wl{font-size:13px;font-weight:700;color:var(--dim)}.rk-wl .w{color:var(--green)}.rk-wl .l{color:var(--red-hi)}' +
+    '.hltv-player-role{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:6px 6px 0}' +
+    '.hltv-player-rating{display:flex;flex-direction:column;align-items:center;padding:6px 0 8px}' +
+    '.hltv-player-rating b{font-size:15px;font-weight:800;color:#fff}.hltv-player-rating b.is-good{color:var(--green)}.hltv-player-rating b.is-mid{color:var(--gold)}.hltv-player-rating b.is-low{color:var(--red-hi)}' +
+    '.hltv-player-rating span{font-size:10px;color:var(--dim);text-transform:uppercase}' +
+    '.rk-team-link{grid-column:1/-1;justify-self:end;font-size:12px;font-weight:700;color:var(--red-hi);text-decoration:none}' +
+    '@media(max-width:860px){.rk-head{display:none}}' +
+    '}';
+  var TEAMS_TOGGLE_JS = 'function toggleRoster(id){var row=document.getElementById(\'roster-\'+id);if(!row)return;var open=row.classList.contains(\'active\');' +
+    'document.querySelectorAll(\'.team-roster\').forEach(function(el){el.classList.remove(\'active\')});' +
+    'document.querySelectorAll(\'.rk-row\').forEach(function(el){el.setAttribute(\'aria-expanded\',\'false\')});' +
+    'if(!open){row.classList.add(\'active\');var hd=row.previousElementSibling;if(hd)hd.setAttribute(\'aria-expanded\',\'true\')}}';
+
+  function rkNum(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function rkDelta(place, prev) {
+    if (prev === undefined || prev === null || prev === '') return { cls: 'same', txt: '—' };
+    var p = Number(prev);
+    if (isNaN(p)) return { cls: 'same', txt: '—' };
+    if (!p) return { cls: 'new', txt: 'NEW' };
+    if (p > place) return { cls: 'up', txt: '▲ +' + (p - place) };
+    if (p < place) return { cls: 'down', txt: '▼ -' + (place - p) };
+    return { cls: 'same', txt: '—' };
+  }
+  function rkBlockId(bl) {
+    var id = bl.getAttribute('data-team-id');
+    if (id) return id;
+    var hd = bl.querySelector('.team-header, .rk-row');
+    var m = hd && (hd.getAttribute('onclick') || '').match(/toggleRoster\((\d+)\)/);
+    return m ? m[1] : '';
+  }
   function parseTeamPointsMap(teamsHtml) {
     var map = {};
     var doc = new DOMParser().parseFromString(teamsHtml || '', 'text/html');
-    doc.querySelectorAll('.team-list > .team-block').forEach(function (bl) {
+    doc.querySelectorAll('.team-list .team-block').forEach(function (bl) {
+      var id = rkBlockId(bl);
+      if (!id) return;
+      var dp = bl.getAttribute('data-pts');
+      if (dp !== null && dp !== '') { map[id] = String(parseInt(dp, 10) || 0); return; }
       var hd = bl.querySelector('.team-header');
-      var m = hd && (hd.getAttribute('onclick') || '').match(/toggleRoster\((\d+)\)/);
-      if (!m) return;
-      var ptsDiv = hd.children[2];
+      var ptsDiv = hd && hd.children[2];
       var pm = ptsDiv && ptsDiv.textContent.trim().match(/^(\d+)/);
-      map[m[1]] = pm ? pm[1] : '0';
+      map[id] = pm ? pm[1] : '0';
     });
     return map;
   }
 
-  function buildTeamsListBlock(team, rank, mainPlayers, pts) {
-    var col = rank === 1 ? 'var(--gold)' : rank === 2 ? 'var(--silver)' : rank === 3 ? 'var(--bronze)' : 'var(--dim)';
-    var cards = mainPlayers.map(function (p) {
-      var photo = p.avatarPath
-        ? '<div class="hltv-player-photo" style="background-image: url(\'' + p.avatarPath + '\');"></div>'
-        : '<div class="hltv-player-photo">' + SVG_USER + '</div>';
-      return '<a class="hltv-player-card" ' + H('player-' + p.id + '.html') + '>\n' + photo + '\n' +
-        '<div class="hltv-player-info">\n' + flagImg(p.flag) + ' <span>' + esc(p.nick) + '</span>\n</div>\n</a>\n';
-    }).join('');
-    return '<div class="team-block">\n' +
-      '<div class="team-header" onclick="toggleRoster(' + team.id + ')">\n' +
-      '<div style="width: 50px; text-align: center; font-size: 18px; font-weight: 700; color: ' + col + ';">#' + rank + '</div>\n' +
-      '<div style="flex: 1; display: flex; align-items: center; gap: 12px; overflow: hidden;">\n' +
-      flagImg(team.flag) + ' <img ' + S(team.logo) + ' style="width:36px;height:36px;object-fit:contain;vertical-align:middle;border-radius:3px"/> ' +
-      '<span style="font-size: 18px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">' + esc(team.name) + '</span>\n</div>\n' +
-      '<div style="width: 100px; text-align: right; font-size: 14px; font-weight: 700; color: var(--red-hi); flex-shrink: 0;">' + esc(pts || '0') + ' <span style="font-size: 11px; color: var(--dim); font-weight: normal;">pts</span></div>\n</div>\n' +
-      '<div class="team-roster" id="roster-' + team.id + '">\n' + cards + '</div>\n</div>\n';
+  // Карточка игрока в раскрытом ростере: флаг, ник, роль + подроли, Rating
+  function rkPlayerCard(p, agg) {
+    var photo = p.avatarPath
+      ? '<div class="hltv-player-photo" style="background-image: url(\'' + p.avatarPath + '\');"></div>'
+      : '<div class="hltv-player-photo">' + SVG_USER + '</div>';
+    var a = agg && agg[p.id];
+    var rt = a && a.matches ? '<b class="' + evRatingCls(a.rating) + '">' + a.rating.toFixed(2) + '</b>' : '<b>—</b>';
+    return '<a class="hltv-player-card" ' + H('player-' + p.id + '.html') + '>\n' + photo + '\n' +
+      '<div class="hltv-player-info">\n' + flagImg(p.flag) + ' <span>' + esc(p.nick) + '</span>\n</div>\n' +
+      (p.role ? '<div class="hltv-player-role">' + roleBadge(p) + subrolesHtml(p) + '</div>\n' : '') +
+      '<div class="hltv-player-rating">' + rt + '<span>Rating</span></div>\n</a>\n';
+  }
+
+  // team — запись рейтинга ({id, name, flag, logo, pts, prev_rank, w, l, breakdown}); недостающие поля = 0
+  function buildTeamsListBlock(team, rank, mainPlayers, pts, cardsHtml, agg) {
+    var nm = String(team.name || '').trim() || ('Команда ' + team.id);
+    var b = team.breakdown || {}, w = rkNum(team.w), l = rkNum(team.l), d = rkDelta(rank, team.prev_rank);
+    var wr = w + l ? Math.round(100 * w / (w + l)) : 0;
+    var shown = Math.round(rkNum(pts));
+    function bar(cls, v, max, cap) {
+      var pc = Math.max(0, Math.min(100, Math.round(100 * rkNum(v) / max)));
+      return '<span class="rk-bar' + (cls ? ' ' + cls : '') + '" title="' + cap + ' ' + Math.round(rkNum(v)) + ' / ' + max + '"><i style="width:' + pc + '%"></i></span>';
+    }
+    var logo = team.logo
+      ? '<img class="rk-logo" ' + S(team.logo) + ' alt=""/>'
+      : '<span class="rk-logo rk-logo--empty">' + esc(nm.slice(0, 2).toUpperCase()) + '</span>';
+    var cards = cardsHtml !== undefined && cardsHtml !== null
+      ? cardsHtml
+      : (mainPlayers || []).map(function (p) { return rkPlayerCard(p, agg); }).join('');
+    return '<div class="team-block" data-team-id="' + team.id + '" data-pts="' + shown + '">\n' +
+      '<div class="rk-row' + (rank <= 3 ? ' top-' + rank : '') + '" onclick="toggleRoster(' + team.id + ')" ' +
+      'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();toggleRoster(' + team.id + ')}" role="button" tabindex="0" aria-expanded="false">\n' +
+      '<div class="rk-pos">#' + rank + '</div>\n' +
+      '<div class="rk-delta ' + d.cls + '">' + d.txt + '</div>\n' +
+      '<div class="rk-team">' + flagImg(team.flag) + ' ' + logo + ' <span class="rk-name">' + esc(nm) + '</span></div>\n' +
+      '<div class="rk-pts"><b>' + shown + '</b><span>pts / 1000</span></div>\n' +
+      '<div class="rk-wl"><b class="w">' + w + '</b>–<b class="l">' + l + '</b><span>' + wr + '%</span></div>\n' +
+      '<div class="rk-bars">' + bar('', b.form, RK_MAX.form, 'Form') + bar('events', b.events, RK_MAX.events, 'Events') + bar('maps', b.maps, RK_MAX.maps, 'Maps') + '</div>\n' +
+      '</div>\n' +
+      '<div class="team-roster" id="roster-' + team.id + '">\n' + cards +
+      '<a class="rk-team-link" ' + H('team-' + team.id + '.html') + '>Профиль команды →</a>\n</div>\n</div>\n';
   }
 
   function rebuildTeamsHtml(oldTeamsHtml, ranking, overrideMap, ptsOverrideMap) {
-    var doc = new DOMParser().parseFromString(oldTeamsHtml, 'text/html');
-    var blocksById = {};
-    doc.querySelectorAll('.team-list > .team-block').forEach(function (bl) {
-      var hd = bl.querySelector('.team-header');
-      var m = hd && (hd.getAttribute('onclick') || '').match(/toggleRoster\((\d+)\)/);
-      if (m) blocksById[m[1]] = bl;
+    var doc = new DOMParser().parseFromString(oldTeamsHtml || '', 'text/html');
+    var oldCards = {};
+    doc.querySelectorAll('.team-list .team-block').forEach(function (bl) {
+      var id = rkBlockId(bl);
+      if (!id) return;
+      oldCards[id] = Array.from(bl.querySelectorAll('.team-roster .hltv-player-card')).map(function (a) { return a.outerHTML + '\n'; }).join('');
     });
-    var curPts = parseTeamPointsMap(oldTeamsHtml);
-    var listHtml = ranking.map(function (t, i) {
-      var rank = i + 1;
-      var pts = (ptsOverrideMap && ptsOverrideMap[t.id] !== undefined) ? ptsOverrideMap[t.id] : (curPts[t.id] || '0');
-      if (overrideMap && overrideMap[t.id]) {
-        return buildTeamsListBlock(t, rank, overrideMap[t.id].main, overrideMap[t.id].pts !== undefined ? overrideMap[t.id].pts : pts);
-      }
-      var bl = blocksById[t.id];
-      if (!bl) return buildTeamsListBlock(t, rank, [], pts);
-      var col = rank === 1 ? 'var(--gold)' : rank === 2 ? 'var(--silver)' : rank === 3 ? 'var(--bronze)' : 'var(--dim)';
-      var rankDiv = bl.querySelector('.team-header > div');
-      if (rankDiv) { rankDiv.textContent = '#' + rank; rankDiv.style.color = col; }
-      if (ptsOverrideMap && ptsOverrideMap[t.id] !== undefined && bl.querySelector('.team-header').children[2]) {
-        bl.querySelector('.team-header').children[2].innerHTML = esc(ptsOverrideMap[t.id]) + ' <span style="font-size: 11px; color: var(--dim); font-weight: normal;">pts</span>';
-      }
-      return bl.outerHTML + '\n';
+    var curPts = parseTeamPointsMap(oldTeamsHtml || '');
+    var agg = {};
+    if (overrideMap) { try { agg = evAggPlayerStats(state.events || []); } catch (e) { agg = {}; } }
+    var listHtml = (ranking || []).map(function (t, i) {
+      var rank = i + 1, pts;
+      if (ptsOverrideMap && ptsOverrideMap[t.id] !== undefined) pts = ptsOverrideMap[t.id];
+      else if (overrideMap && overrideMap[t.id] && overrideMap[t.id].pts !== undefined) pts = overrideMap[t.id].pts;
+      else if (t.pts !== undefined && t.pts !== null && t.pts !== '') pts = t.pts;
+      else pts = curPts[t.id] !== undefined ? curPts[t.id] : '0';
+      if (overrideMap && overrideMap[t.id]) return buildTeamsListBlock(t, rank, overrideMap[t.id].main, pts, null, agg);
+      return buildTeamsListBlock(t, rank, [], pts, oldCards[t.id] !== undefined ? oldCards[t.id] : '', agg);
     }).join('');
-    return oldTeamsHtml.replace(/(<div class="team-list">\s*)[\s\S]*?(<\/div>\s*<\/div>\s*<script>)/, '$1' + listHtml + '$2');
+    var sp = splitFront(oldTeamsHtml || '');
+    var front = sp.front || ('---\nog_url: https://' + 'open-league.online/?page=teams\nactive: teams.html\n---\n');
+    var head = '<div class="rk-head"><span>#</span><span></span><span>Team</span><span>Points</span><span>W-L</span><span>Form · Events · Maps</span></div>\n';
+    return front +
+      '<style>' + TEAMS_RK_CSS + '</style>\n' +
+      '<div class="panel rk-panel">\n<div class="panel-head">Team Ranking<span class="rk-cap">0–1000 pts · форма, турниры, карты</span></div>\n' +
+      (listHtml ? head + '<div class="team-list rk-list">\n' + listHtml + '</div>\n' : emptyState(ES_ICO.teams, 'Команд пока нет', 'Рейтинг появится после добавления команд в админке.')) +
+      '</div>\n<script>\n' + TEAMS_TOGGLE_JS + '\n</' + 'script>\n';
   }
 
   function updateCompareHtml(oldCmpHtml, updates, removedIds) {
@@ -1242,7 +1336,7 @@
         overrideMap[otherTid] = { main: otPlayers.filter(function (p) { return p.status === 'main'; }), pts: ptsMap[otherTid] || '0' };
       }
 
-      ranking = ranking.map(function (rt) { return rt.id === tid ? { id: tid, name: team.name, flag: team.flag, logo: team.logo } : rt; });
+      ranking = ranking.map(function (rt) { return rt.id === tid ? Object.assign({}, rt, { id: tid, name: team.name, flag: team.flag, logo: team.logo }) : rt; });
       treeItems.push(
         { path: 'src/pages/teams/team-' + tid + '.html', mode: '100644', type: 'blob', content: buildTeamPage(team, finalPlayers) },
         { path: 'data/ranking.json', mode: '100644', type: 'blob', content: '[\n' + ranking.map(function (x) { return ' ' + JSON.stringify(x); }).join(',\n') + '\n]\n' },
@@ -1644,7 +1738,7 @@
   function buildNewsListPage(newsArr, ogUrl) {
     var itemsHtml = '';
     if (!newsArr.length) {
-      itemsHtml = '<div class="ev-empty">Новостей пока нет</div>\n';
+      itemsHtml = emptyState(ES_ICO.news, 'Новостей пока нет', 'Следи за обновлениями Blockpost mobile HLTV: новости появятся здесь.');
     } else {
       itemsHtml = newsArr.map(function (n) {
         var preview = String(n.text || '').replace(/\s+/g, ' ').trim();
@@ -1662,14 +1756,12 @@
     }
     return '---\nog_url: ' + ogUrl + '\nactive: news.html\n---\n' +
       '<div class="panel">\n<div class="panel-head">Latest News</div>\n' + itemsHtml + '</div>\n' +
-      '<style>\n.news-item { position: relative; }\n' +
-      '.news-share { position: absolute; right: 12px; bottom: 12px; z-index: 3; font-size: 15px; line-height: 1; padding: 6px 8px; border-radius: 4px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); color: #cfd6e4; cursor: pointer; transition: all .15s ease; }\n' +
-      '.news-share:hover { background: rgba(226,12,24,.18); border-color: rgba(226,12,24,.5); color: #fff; }\n' +
-      '.news-share.copied { background: rgba(34,197,94,.2); border-color: rgba(34,197,94,.5); color: #4ade80; }\n</style>\n' +
+      (newsArr.length ?
       '<script>\nfunction olCopyUrl(el){\n  var url = el.getAttribute("data-url");\n' +
       '  var done = function(ok){ el.textContent = ok ? "✓" : "✗"; el.classList.add("copied"); setTimeout(function(){ el.textContent = "🔗"; el.classList.remove("copied"); }, 1500); };\n' +
       '  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function(){done(true);}).catch(function(){done(false);});\n' +
-      '  else { var t=document.createElement("textarea"); t.value=url; document.body.appendChild(t); t.select(); try{document.execCommand("copy");done(true);}catch(e){done(false);} document.body.removeChild(t); }\n}\n</' + 'script>\n';
+      '  else { var t=document.createElement("textarea"); t.value=url; document.body.appendChild(t); t.select(); try{document.execCommand("copy");done(true);}catch(e){done(false);} document.body.removeChild(t); }\n}\n</' + 'script>\n'
+      : '');
   }
 
   function buildNewsItemPage(n, allNews) {
@@ -1820,7 +1912,10 @@
       setMsg(rankStEl, 'wait', 'Сохраняю рейтинг…');
       var snap = await loadSnapshot(c);
       var teamsHtml = await readBlobText(c, snap, 'src/pages/main/teams.html');
-      var ranking = rankWork.map(function (t) { return { id: t.id, name: t.name, flag: t.flag, logo: t.logo }; });
+      var ranking = rankWork.map(function (t) {
+        var prevRec = state.ranking.filter(function (x) { return String(x.id) === String(t.id); })[0] || {};
+        return Object.assign({}, prevRec, { id: t.id, name: t.name, flag: t.flag, logo: t.logo, pts: parseInt(t.pts, 10) || 0 });
+      });
       var ptsMap = {}; rankWork.forEach(function (t) { ptsMap[t.id] = String(parseInt(t.pts, 10) || 0); });
       var treeItems = [
         { path: 'data/ranking.json', mode: '100644', type: 'blob', content: '[\n' + ranking.map(function (x) { return ' ' + JSON.stringify(x); }).join(',\n') + '\n]\n' },
@@ -3288,7 +3383,7 @@
 
     if (!cntAll) {
       return '---\nog_url: https://' + 'open-league.online/index.php?page=events\nactive: events.html\n---\n' +
-        '<div class="panel">\n<div class="panel-head">Events</div>\n<div class="ev-empty">Турниров пока нет</div>\n</div>\n';
+        '<div class="panel">\n<div class="panel-head">Events</div>\n' + emptyState(ES_ICO.events, 'Турниров пока нет', 'Анонсы и результаты турниров появятся здесь.', ['calendar.html', 'Календарь матчей']) + '</div>\n';
     }
 
     var cards = eventsArr.map(function (ev) {
@@ -3297,11 +3392,11 @@
       var isAim = ev.format === 'aim_1v1';
       var tCount = isAim ? (ev.players || []).length : (ev.teams || []).length;
       var facts = [];
-      if (mCount) facts.push('<span>' + mCount + ' матчей</span>');
+      if (mCount) facts.push('<span>' + mCount + ' ' + ruN(mCount, 'матч', 'матча', 'матчей') + '</span>');
       if (tCount) {
         var pl10 = tCount % 10, pl100 = tCount % 100;
         var plWord = (pl10 === 1 && pl100 !== 11) ? 'игрок' : ((pl10 >= 2 && pl10 <= 4 && (pl100 < 12 || pl100 > 14)) ? 'игрока' : 'игроков');
-        facts.push('<span>' + tCount + ' ' + (isAim ? plWord : 'команд') + '</span>');
+        facts.push('<span>' + tCount + ' ' + (isAim ? plWord : ruN(tCount, 'команда', 'команды', 'команд')) + '</span>');
       }
       if (dates) facts.push('<span>' + esc(dates) + '</span>');
       if (!mCount && !tCount) facts.push('<span>Матчи ещё не начались</span>');
@@ -3328,7 +3423,7 @@
     }).join('');
 
     return '---\nog_url: https://' + 'open-league.online/index.php?page=events\nactive: events.html\n---\n' +
-      '<div class="panel">\n<div class="panel-head">\nEvents\n<span style="font-size:11px;font-weight:600;text-transform:none;color:var(--dim)">' + cntAll + ' турниров</span>\n</div>\n' +
+      '<div class="panel">\n<div class="panel-head">\nEvents\n<span style="font-size:11px;font-weight:600;text-transform:none;color:var(--dim)">' + cntAll + ' ' + ruN(cntAll, 'турнир', 'турнира', 'турниров') + '</span>\n</div>\n' +
       '<div class="panel-body">\n<div class="ev-tabs">\n' +
       '<button class="ev-tab active" data-filter="all">Все <span>' + cntAll + '</span></button>\n' +
       (cntOn ? '<button class="ev-tab" data-filter="ongoing">Идут <span>' + cntOn + '</span></button>\n' : '') +
@@ -3605,7 +3700,7 @@
     list.sort(function (x, y) { return parseRuDate(y.m.date) - parseRuDate(x.m.date) || (y.m.id - x.m.id); });
     if (!list.length) {
       return '---\nog_url: https://' + 'open-league.online/index.php?page=matches\nactive: matches.html\n---\n' +
-        '<div class="panel">\n<div class="panel-head">Matches</div>\n<div class="ev-empty">Матчей пока нет</div>\n</div>\n';
+        '<div class="panel">\n<div class="panel-head">Matches</div>\n' + emptyState(ES_ICO.matches, 'Сыгранных матчей пока нет', 'Результаты появятся здесь после первых игр.', ['calendar.html', 'Календарь матчей']) + '</div>\n';
     }
     var cards = list.map(function (item) {
       var m = item.m, ev = item.ev, tA = teamById(m.teamA), tB = teamById(m.teamB);
@@ -3636,7 +3731,7 @@
     });
     if (!items.length) {
       return '---\nog_url: ' + og + '\nactive: calendar.html\n---\n' +
-        '<div class="panel">\n<div class="panel-head">Календарь матчей\n' + tabs + '</div>\n<div class="ev-empty">Матчей в календаре пока нет</div>\n</div>\n';
+        '<div class="panel">\n<div class="panel-head">Календарь матчей\n' + tabs + '</div>\n' + emptyState(ES_ICO.calendar, 'Матчей в календаре пока нет', 'Расписание появится, когда матчи будут добавлены в турнир.', ['events.html', 'Турниры']) + '</div>\n';
     }
     function calMin(t) {
       var mm = String(t || '').match(/(\d{1,2})\s*[:.]\s*(\d{2})/);
@@ -3679,21 +3774,22 @@
   function buildPlayersPage(allEvents) {
     var ents = collectStatEntries(allEvents), agg = {};
     ents.forEach(function (e) {
-      var p = agg[e.pid] || (agg[e.pid] = { pid: e.pid, k: 0, d: 0, a: 0, rounds: 0, matches: 0, kastW: 0, ratW: 0 });
+      var p = agg[e.pid] || (agg[e.pid] = { pid: e.pid, k: 0, d: 0, a: 0, rounds: 0, matches: 0, kastW: 0, ratW: 0, impW: 0, adrW: 0 });
       p.k += e.k; p.d += e.d; p.a += e.a; p.rounds += e.rounds; p.matches++;
       p.kastW += e.kast * e.rounds; p.ratW += e.rating * e.rounds;
+      p.impW += (e.impact || 0) * e.rounds; p.adrW += (e.adr || 0) * e.rounds;
     });
     var list = Object.keys(agg).map(function (pid) {
       var p = agg[pid], r = Math.max(1, p.rounds);
       p.kpr = p.k / r; p.dpr = p.d / r; p.apr = p.a / r;
       p.kast = p.kastW / r; p.rating = p.ratW / r;
-      p.impact = 0.9 * p.kpr + 0.2 * p.apr;
+      p.impact = p.impW / r; p.adr = p.adrW / r;
       p.diff = p.k - p.d;
       return p;
     });
     var defs = [
       { title: 'Rating 3.0', val: function (p) { return p.rating; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-green' },
-      { title: 'ADR', val: function (p) { return p.rounds ? Math.min(200, (p.k * 95 + p.a * 42) / p.rounds) : 0; }, fmt: function (v) { return v.toFixed(1); }, cls: 'lb-right-green' },
+      { title: 'ADR', val: function (p) { return p.adr; }, fmt: function (v) { return v.toFixed(1); }, cls: 'lb-right-green' },
       { title: 'K-D Diff', val: function (p) { return p.diff; }, fmt: function (v) { return (v > 0 ? '+' : '') + v; }, cls: 'lb-right-green' },
       { title: 'Total kills', val: function (p) { return p.k; }, fmt: function (v) { return String(v); }, cls: 'lb-right-cyan' },
       { title: 'Kills per round', val: function (p) { return p.kpr; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-cyan' },

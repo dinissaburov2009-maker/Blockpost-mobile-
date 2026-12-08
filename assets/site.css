@@ -1491,3 +1491,33 @@ tbody tr.is-leader{box-shadow:inset 3px 0 0 var(--gold)}
   .cmp-metric{grid-template-columns:48px 1fr 70px 1fr 48px;gap:5px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* шаг 7b: пустые состояния, кнопка «поделиться» у новостей, страница трансляции */
+.empty-state{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:46px 20px;background:radial-gradient(420px 180px at 50% 0,rgba(220,38,38,.12),transparent 70%)}
+.empty-state-ico{width:58px;height:58px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--border-hi);background:var(--surface-2);color:var(--dim);margin-bottom:8px}
+.empty-state-ico svg{width:26px;height:26px}
+.empty-state-title{font-size:17px;font-weight:800;color:var(--text-white)}
+.empty-state-sub{max-width:420px;font-size:13px;line-height:1.5;color:var(--dim)}
+.empty-state-cta{margin-top:14px}
+
+.news-item{position:relative}
+.news-share{position:absolute;right:12px;bottom:12px;z-index:3;font-size:15px;line-height:1;padding:6px 8px;border-radius:4px;background:rgba(255,255,255,.06);border:1px solid var(--border-hi);color:#cfd6e4;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.news-share:hover{background:rgba(220,38,38,.18);border-color:rgba(220,38,38,.5);color:#fff}
+.news-share.copied{background:rgba(34,197,94,.2);border-color:rgba(34,197,94,.5);color:#4ade80}
+
+.stream-wrap{padding:18px}
+.stream-title{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:15px;font-weight:700;color:#fff}
+.stream-frame{position:relative;width:100%;aspect-ratio:16/9;background:#05070b;border-radius:6px;overflow:hidden;border:1px solid var(--border)}
+.stream-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.stream-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.stream-live-dot{font-size:9px;font-weight:800;letter-spacing:1px;color:#fff;background:var(--red);padding:2px 7px;border-radius:2px;animation:pulse 1.6s infinite}
+.stream-fallback,.stream-offline{text-align:center;padding:50px 20px;border-radius:6px}
+.stream-fallback{background:radial-gradient(circle at 50% 30%,rgba(220,38,38,.14),transparent 65%);border:1px solid var(--border)}
+.stream-fallback-ico{font-size:46px;color:var(--red-hi)}
+.stream-fallback-title,.stream-offline-title{margin-top:8px;font-size:18px;font-weight:800;color:#fff}
+.stream-fallback-sub,.stream-offline-sub{margin:8px 0 18px;font-size:13px;color:var(--dim)}
+.stream-offline-ico{font-size:44px;color:rgba(255,255,255,.14)}
+@media (max-width:560px){
+  .stream-wrap{padding:12px}
+  .empty-state{padding:34px 14px}
+}
