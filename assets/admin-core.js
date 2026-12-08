@@ -2316,7 +2316,8 @@
     }
     var sA = parseInt(document.getElementById('mScoreA').value, 10) || 0;
     var sB = parseInt(document.getElementById('mScoreB').value, 10) || 0;
-    return Math.max(1, (sA + sB) * 24 || 24);
+    var manual = document.getElementById('bmRounds');
+    return (manual && parseInt(manual.value, 10)) || Math.max(1, (sA + sB) * 24 || 24);
   }
 
   function calcPlayerStat(k, d, a, rounds) {
@@ -2337,6 +2338,87 @@
     };
   }
 
+  function statBadge(res, kast, rating) {
+    var parts = [['K/D', res.kd], ['ADR', res.adr], ['DPR', res.dpr], ['KPR', res.kpr], ['APR', res.apr],
+      ['Impact', res.impact], ['KAST', (parseFloat(kast) || 0).toFixed(1) + '%'], ['Rating', (parseFloat(rating) || 0).toFixed(2)]];
+    return '<span style="color:' + (res.diff >= 0 ? '#22c55e' : '#dc2626') + ';font-weight:700">' + (res.diff > 0 ? '+' : '') + res.diff + '</span>' +
+      parts.map(function (x) { return ' · ' + x[0] + ' <b style="color:#fff">' + x[1] + '</b>'; }).join('');
+  }
+  async function rebuildAll(newRanking, report) {
+    var c = getGhCreds();
+    if (!c.repo || !c.token) throw new Error('Сначала впиши репозиторий и токен.');
+    report('Читаю репозиторий…');
+    var snap = await loadSnapshot(c);
+    async function json(path) { return snap.blobMap[path] ? JSON.parse(await readBlobText(c, snap, path)) : []; }
+    var events = await json('data/events.json');
+    var ranking = newRanking || await json('data/ranking.json');
+    state.events = events; state.ranking = ranking;
+    var paths = Object.keys(snap.blobMap).filter(function (x) { return /^src\/pages\/(teams\/team|players\/player)-\d+\.html$/.test(x); });
+    report('Читаю профили (' + paths.length + ')…');
+    var raw = await evReadMany(c, snap, paths);
+    var agg = evAggPlayerStats(events), pLog = evPlayerMatchLog(events), tLog = evTeamMatchLog(events), tAw = evAwardsByTeam(events);
+    var teams = {}, players = {}, items = [], status = {}, rosters = {}, override = {};
+    function put(path, content) { items.push({ path: path, mode: '100644', type: 'blob', content: content }); }
+    paths.forEach(function (path) {
+      var m = path.match(/(team|player)-(\d+)\.html$/);
+      if (m[1] === 'team') teams[m[2]] = parseTeamHtml(raw[path], m[2]);
+      else players[m[2]] = parsePlayerHtml(raw[path], m[2]);
+    });
+    Object.keys(teams).forEach(function (tid) {
+      var t = teams[tid];
+      rosters[tid] = t.mainIds;
+      t.resIds.forEach(function (id) { status[id] = 'reserve'; });
+    });
+    var pAw = evAwardsByPlayer(events, evEventTeamPlayers(events), function (t) { return rosters[String(t)] || []; });
+    Object.keys(players).forEach(function (id) {
+      var pl = players[id];
+      var page = buildPlayerPage(pl, pl.teamId ? teamById(pl.teamId) : null);
+      put('src/pages/players/player-' + id + '.html', evPatchPlayerPage(page, agg[id] || null, pLog[id] || [], pAw[id] || []));
+    });
+    Object.keys(teams).forEach(function (tid) {
+      var t = teams[tid];
+      var list = t.mainIds.concat(t.resIds).filter(function (id) { return players[id]; }).map(function (id) {
+        players[id].status = status[id] || 'main';
+        return players[id];
+      });
+      var page = evPatchTeamPage(buildTeamPage(t, list), tLog[tid] || [], tAw[tid] || [], agg);
+      put('src/pages/teams/team-' + tid + '.html', page);
+      var entry = ranking.filter(function (r) { return String(r.id) === tid; })[0];
+      override[tid] = { main: list.filter(function (x) { return x.status === 'main'; }), pts: String((entry && entry.pts) || 0) };
+    });
+    events.forEach(function (ev) {
+      put('src/pages/events/event-' + ev.id + '.html', buildEventPage(ev));
+      (ev.matches || []).forEach(function (m) { put('src/pages/matches/match-' + m.id + '.html', buildMatchPage(m, ev, events)); });
+    });
+    buildEventSharedPages(events, items);
+    put('data/ranking.json', JSON.stringify(ranking, null, 1) + '\n');
+    if (snap.blobMap['src/pages/main/teams.html']) {
+      put('src/pages/main/teams.html', rebuildTeamsHtml(await readBlobText(c, snap, 'src/pages/main/teams.html'), ranking, override));
+    }
+    report('Сохраняю ' + items.length + ' файлов…');
+    await commitTree(c, snap, items, newRanking ? 'Пересчёт рейтинга команд' : 'Миграция v2');
+    report('Готово. Сайт обновится через 1-2 минуты.');
+  }
+
+  window.BM = {
+    rebuildAll: rebuildAll,
+    data: async function () {
+      var c = getGhCreds();
+      var snap = await loadSnapshot(c);
+      var out = { events: JSON.parse(await readBlobText(c, snap, 'data/events.json')), ranking: JSON.parse(await readBlobText(c, snap, 'data/ranking.json')), roster: {} };
+      for (var i = 0; i < out.ranking.length; i++) {
+        var path = 'src/pages/teams/team-' + out.ranking[i].id + '.html';
+        if (snap.blobMap[path]) out.roster[out.ranking[i].id] = parseTeamHtml(await readBlobText(c, snap, path), out.ranking[i].id).mainIds.length;
+      }
+      return out;
+    },
+    score: function () {
+      var maps = mStatTab !== 'all' && mDraftMaps[mStatTab] ? [mDraftMaps[mStatTab]] : (mDraftMaps || []);
+      return maps.reduce(function (s, m) { return [s[0] + (parseInt(m.scoreA, 10) || 0), s[1] + (parseInt(m.scoreB, 10) || 0)]; }, [0, 0]);
+    },
+    recalc: function () { recalcAllDraftStats(); }
+  };
+
   function hasStatInput(st) {
     return ['k', 'd', 'a'].some(function (x) { return String(st[x] == null ? '' : st[x]).trim() !== ''; });
   }
@@ -2353,11 +2435,7 @@
     st.kast = res.kast; st.rating = res.rating;
     row.querySelector('.st-kast').value = res.kast;
     row.querySelector('.st-rat').value = res.rating;
-    badge.innerHTML =
-      '<span style="color:' + (res.diff >= 0 ? '#22c55e' : '#dc2626') + ';font-weight:700">' + (res.diff > 0 ? '+' : '') + res.diff + '</span>' +
-      ' · K/D <b style="color:#fff">' + res.kd + '</b>' +
-      ' · KAST <b style="color:#fff">' + res.kast + '%</b>' +
-      ' · Rating <b style="color:#fff">' + res.rating + '</b>';
+    badge.innerHTML = statBadge(res, res.kast, res.rating);
   }
   function recalcAllDraftStats() {
     var rounds = calcMatchRounds();
@@ -2457,11 +2535,7 @@
       var badge = row.querySelector('.st-badge');
       if (hasStatInput(st)) {
         var res = calcPlayerStat(st.k, st.d, st.a, calcMatchRounds());
-        badge.innerHTML =
-          '<span style="color:' + (res.diff >= 0 ? '#22c55e' : '#dc2626') + ';font-weight:700">' + (res.diff > 0 ? '+' : '') + res.diff + '</span>' +
-          ' · K/D <b style="color:#fff">' + res.kd + '</b>' +
-          ' · KAST <b style="color:#fff">' + (parseFloat(st.kast) || 0).toFixed(1) + '%</b>' +
-          ' · Rating <b style="color:#fff">' + (parseFloat(st.rating) || 0).toFixed(2) + '</b>';
+        badge.innerHTML = statBadge(res, st.kast, st.rating);
       } else {
         badge.innerHTML = 'введите K / D / A — остальное посчитается само';
       }
@@ -3033,7 +3107,7 @@
     var names = maps.map(function (mp) { return String(mp.map || '').trim().toLowerCase(); });
     var tabs = '<button class="tab-btn active" onclick="showStatTab(\'tab-overall\', this)">Общая</button>\n';
     var panes = '<!-- Вкладка ОБЩАЯ -->\n<div class="stat-content" id="tab-overall" style="display:block; padding: 20px;">\n<div class="match-stats-cols">\n' + tableFn(logoA, nameA, stA) + tableFn(logoB, nameB, stB) + '</div>\n</div>\n<!-- Вкладки ПО КАРТАМ -->\n';
-    function mapSide(logo, name, rows) { return tableFn(logo, name, rows).split('background:var(--surface-2)').join('background:rgba(31, 34, 41, 0.9)'); }
+    function mapSide(logo, name, rows, rounds) { return tableFn(logo, name, rows, rounds).split('background:var(--surface-2)').join('background:rgba(31, 34, 41, 0.9)'); }
     maps.forEach(function (mp, i) {
       var id = 'tab-map-' + (i + 1);
       var sa = (mp.stats && mp.stats.teamA) || [], sb = (mp.stats && mp.stats.teamB) || [];
@@ -3041,7 +3115,7 @@
       tabs += '<button class="tab-btn" onclick="showStatTab(\'' + id + '\', this)">' + esc(mp.map) + (dup ? ' ' + (i + 1) : '') + '</button>\n';
       panes += '<div class="stat-content" id="' + id + '" style="display:none; padding: 20px; position: relative; background-image: url(\'' + mapImgOf(mp.map) + '\'); background-size: cover; background-position: center; border-radius: 0 0 4px 4px;">\n' +
         '<div style="position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(15,17,21,0.75); z-index:1;"></div>\n' +
-        '<div class="match-stats-cols" style="position: relative; z-index:2;">\n' + mapSide(logoA, nameA, sa) + mapSide(logoB, nameB, sb) + '</div>\n</div>\n';
+        '<div class="match-stats-cols" style="position: relative; z-index:2;">\n' + mapSide(logoA, nameA, sa, (parseInt(mp.scoreA, 10) || 0) + (parseInt(mp.scoreB, 10) || 0)) + mapSide(logoB, nameB, sb, (parseInt(mp.scoreA, 10) || 0) + (parseInt(mp.scoreB, 10) || 0)) + '</div>\n</div>\n';
     });
     return '<div class="panel-head">Scoreboard</div>\n<div class="tabs-nav">\n' + tabs + '</div>\n' + panes +
       '<script>\nfunction showStatTab(id, btn) {\n  document.querySelectorAll(".stat-content").forEach(function (el) { el.style.display = "none"; });\n  document.getElementById(id).style.display = "block";\n  document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });\n  btn.classList.add("active");\n}\n<' + '/script>\n';
@@ -3065,6 +3139,20 @@
               rating: parseFloat(s.rating) || 0
             };
             if (e.k + e.d + e.a === 0 && !e.rating) return;
+            var parts = !mapName && cabMapHasStats(m) ? m.maps : null;
+            var sum = { rating: 0, kast: 0, adr: 0, impact: 0 }, weight = 0;
+            function add(k, d, a, r) {
+              var x = calcPlayerStat(k, d, a, r);
+              Object.keys(sum).forEach(function (key) { sum[key] += parseFloat(x[key]) * r; });
+              weight += r;
+            }
+            (parts || []).forEach(function (mp) {
+              var r = (parseInt(mp.scoreA, 10) || 0) + (parseInt(mp.scoreB, 10) || 0);
+              var row = mp.stats && (mp.stats.teamA || []).concat(mp.stats.teamB || []).filter(function (z) { return String(z.pid) === e.pid; })[0];
+              if (row && r && (+row.k || +row.d || +row.a)) add(row.k, row.d, row.a, r);
+            });
+            if (!weight && e.k + e.d + e.a > 0) add(e.k, e.d, e.a, rounds);
+            if (weight) Object.keys(sum).forEach(function (key) { e[key] = sum[key] / weight; });
             out.push(e);
           });
         }
@@ -3095,6 +3183,7 @@
     var ents = collectStatEntries(allEvents, { perMap: true, tourId: tourId });
     var defs = [
       { title: 'Лучший рейтинг за карту', val: function (e) { return e.rating; }, fmt: function (v) { return v.toFixed(2); }, cls: 'is-green' },
+      { title: 'Лучший ADR за карту', val: function (e) { return e.adr || 0; }, fmt: function (v) { return v.toFixed(1); }, cls: 'is-green' },
       { title: 'Больше всех фрагов за карту', val: function (e) { return e.k; }, fmt: function (v) { return String(v); }, cls: 'is-red' },
       { title: 'Лучший K/D за карту', val: function (e) { return e.d > 0 ? e.k / e.d : e.k; }, fmt: function (v) { return v.toFixed(2); }, cls: 'is-cyan' },
       { title: 'Больше всех ассистов за карту', val: function (e) { return e.a; }, fmt: function (v) { return String(v); }, cls: 'is-gold' }
@@ -3468,19 +3557,21 @@
     }
 
     var stA = (m.stats && m.stats.teamA) || [], stB = (m.stats && m.stats.teamB) || [];
-    function statsTableHtml(tLogo, tName, rows) {
+    function statsTableHtml(tLogo, tName, rows, rounds) {
+      var R = rounds || matchRoundsOf(m);
       var trs = rows.map(function (s) {
         var k = parseInt(s.k, 10) || 0, d = parseInt(s.d, 10) || 0, a = parseInt(s.a, 10) || 0;
+        var x = calcPlayerStat(k, d, a, R);
         var diff = k - d, kd = d > 0 ? (k / d).toFixed(2) : k.toFixed(2);
         var rat = parseFloat(s.rating) || 1.0, rCls = rat >= 1.15 ? 'r-high' : (rat >= 0.96 ? 'r-mid' : 'r-low');
         return '<tr><td class="l"><a ' + H('player-' + s.pid + '.html') + ' style="color:#fff;font-weight:600;">' + esc(playerNick(s.pid)) + '</a></td>' +
           '<td>' + k + '</td><td>' + d + '</td><td style="color:' + (diff >= 0 ? '#22c55e' : '#dc2626') + '">' + (diff > 0 ? '+' : '') + diff + '</td>' +
-          '<td>' + a + '</td><td>' + kd + '</td><td>' + esc(String(s.kast || '0').replace('%', '')) + '%</td>' +
+          '<td>' + a + '</td><td>' + kd + '</td><td class="col-full">' + x.kpr + '</td><td class="col-full">' + x.dpr + '</td><td class="col-full">' + x.apr + '</td><td>' + x.adr + '</td><td class="col-full">' + x.impact + '</td><td>' + esc(String(s.kast || '0').replace('%', '')) + '%</td>' +
           '<td><span class="rating-badge ' + rCls + '">' + rat.toFixed(2) + '</span></td></tr>\n';
       }).join('');
       return '<div class="stat-table-side">\n<div class="panel-head" style="background:var(--surface-2);border-bottom:none;font-size:14px;">' +
         (tLogo ? '<img ' + S(tLogo) + ' style="width:24px;height:24px;object-fit:contain;vertical-align:middle;border-radius:3px"/> ' : '') + esc(tName) + '</div>\n' +
-        '<table><thead><tr><th class="l">Player</th><th>K</th><th>D</th><th>+/-</th><th>A</th><th>K/D</th><th>KAST</th><th>Rating</th></tr></thead><tbody>\n' + trs + '</tbody></table>\n</div>\n';
+        '<div class="table-scroll"><table><thead><tr><th class="l">Player</th><th>K</th><th>D</th><th>+/-</th><th>A</th><th>K/D</th><th class="col-full">KPR</th><th class="col-full">DPR</th><th class="col-full">APR</th><th>ADR</th><th class="col-full">Impact</th><th>KAST</th><th>Rating</th></tr></thead><tbody>\n' + trs + '</tbody></table></div>\n</div>\n';
     }
     var sbHtml = (stA.length || stB.length)
       ? '<div class="panel-head">Scoreboard</div>\n<div class="stat-content" id="tab-overall" style="display:block;padding:20px;"><div class="match-stats-cols">\n' +
@@ -3488,6 +3579,12 @@
       : '<div class="panel-body" style="color:var(--dim);padding:24px;text-align:center">Подробная статистика игроков не добавлена</div>\n';
 
     if (cabMapHasStats(m)) sbHtml = cabMatchTabsHtml(m, logoA, nameA, logoB, nameB, statsTableHtml, stA, stB);
+    if (sbHtml) {
+      var sw = function (mode, label, cls) {
+        return '<button type="button" class="' + cls + '" onclick="var w=this.closest(\'[data-stats]\');w.setAttribute(\'data-stats\',\'' + mode + '\');this.parentNode.querySelectorAll(\'button\').forEach(function(b){b.classList.toggle(\'active\',b===event.currentTarget)})">' + label + '</button>';
+      };
+      sbHtml = '<div data-stats="simple">\n<div class="stats-switch">' + sw('simple', 'Поверхностная', 'active') + sw('full', 'Подробная', '') + '</div>\n' + sbHtml + '</div>\n';
+    }
     return '---\nog_url: https://' + 'open-league.online/index.php?page=match&amp;id=' + m.id + '\nactive: \n---\n' +
       '<div style="margin-bottom:16px"><a ' + H('event-' + ev.id + '.html') + ' style="color:var(--red-hi);font-size:13px;text-decoration:none">← ' + esc(ev.name) + '</a></div>\n' +
       '<div class="panel mh">\n' + bgHtml + '<div class="mh-shade"></div>\n<div class="mh-grid">\n' +
@@ -3596,6 +3693,7 @@
     });
     var defs = [
       { title: 'Rating 3.0', val: function (p) { return p.rating; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-green' },
+      { title: 'ADR', val: function (p) { return p.rounds ? Math.min(200, (p.k * 95 + p.a * 42) / p.rounds) : 0; }, fmt: function (v) { return v.toFixed(1); }, cls: 'lb-right-green' },
       { title: 'K-D Diff', val: function (p) { return p.diff; }, fmt: function (v) { return (v > 0 ? '+' : '') + v; }, cls: 'lb-right-green' },
       { title: 'Total kills', val: function (p) { return p.k; }, fmt: function (v) { return String(v); }, cls: 'lb-right-cyan' },
       { title: 'Kills per round', val: function (p) { return p.kpr; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-cyan' },
@@ -3760,9 +3858,8 @@
       var p = agg[e.pid] || (agg[e.pid] = { pid: e.pid, k: 0, d: 0, a: 0, matches: 0, rounds: 0, w: 0, rating: 0, kast: 0, adr: 0, impact: 0 });
       p.k += e.k; p.d += e.d; p.a += e.a; p.matches++; p.rounds += e.rounds;
       if (e.k + e.d + e.a > 0) {
-        var s = calcPlayerStat(e.k, e.d, e.a, e.rounds);
         p.w += e.rounds;
-        ['rating', 'kast', 'adr', 'impact'].forEach(function (key) { p[key] += parseFloat(s[key]) * e.rounds; });
+        ['rating', 'kast', 'adr', 'impact'].forEach(function (key) { p[key] += (e[key] || 0) * e.rounds; });
       }
     });
     Object.keys(agg).forEach(function (pid) {
