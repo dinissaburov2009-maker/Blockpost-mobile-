@@ -520,12 +520,12 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
         <span class="cab-status" id="evBarStatus">Скоро</span>
       </div>
       <div class="cab-actions">
-        <label class="adm-check" title="Пересобрать страницы player-*.html и team-*.html"><input id="evUpdateProfiles" type="checkbox"/> Обновить профили игроков и команд</label>
+        <label class="adm-check" title="Пересобрать страницы player-*.html и team-*.html"><input id="evUpdateProfiles" type="checkbox" disabled/> Профили игроков и команд (скоро)</label>
         <button class="btn-primary" id="evSaveAllBtn" style="padding:8px 16px;font-size:11px" type="button">Сохранить и опубликовать на сайт</button>
       </div>
     </div>
     <div class="adm-status" id="evSaveStatus" style="margin:0 0 12px"></div>
-    <div class="cab-steps" id="evSubTabs"><button class="cab-step active" data-evtab="info" type="button">Паспорт и баннер</button><button class="cab-step" data-evtab="teams" type="button">Участники</button><button class="cab-step" data-evtab="stage" data-for="swiss_playoff swiss_only groups_playoff round_robin" type="button">Швейцарка / Группы / Лига</button><button class="cab-step" data-evtab="matches" type="button">Матчи и статистика</button><button class="cab-step" data-evtab="bracket" data-for="swiss_playoff groups_playoff playoff_only aim_1v1" type="button">Сетка плей-офф</button><button class="cab-step" data-evtab="awards" type="button">Итоги и MVP</button></div>
+    <div class="cab-steps" id="evSubTabs"><button class="cab-step active" data-evtab="info" type="button">Паспорт и баннер</button><button class="cab-step" data-evtab="teams" type="button">Участники</button><button class="cab-step" data-evtab="stage" data-for="swiss_playoff swiss_only groups_playoff round_robin" type="button">Швейцарка / Группы / Лига</button><button class="cab-step" data-evtab="matches" data-for="swiss_playoff swiss_only groups_playoff playoff_only round_robin" type="button">Матчи и статистика</button><button class="cab-step" data-evtab="bracket" data-for="swiss_playoff groups_playoff playoff_only aim_1v1" type="button">Сетка плей-офф</button><button class="cab-step" data-evtab="awards" type="button">Итоги и MVP</button></div>
 
 
     <!-- Шаг 1. Паспорт и баннер -->
@@ -2551,6 +2551,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     return MAP_IMG[String(name || '').trim().toLowerCase()] || 'assets/maps/Bloxbomb.png';
   }
   function teamOptionsHtml(selectedId, allowTbd, onlyParticipants) {
+    if (curEv && curEv.format === 'aim_1v1') return cabPlayerOptions(selectedId, allowTbd);
     var opts = '<option value="">' + (allowTbd ? 'TBD' : '— выберите —') + '</option>';
     function one(t) {
       return '<option value="' + t.id + '"' + (String(t.id) === String(selectedId) ? ' selected' : '') + '>' + esc(t.name) + ' (' + esc(teamTag(t)) + ')</option>';
@@ -2851,6 +2852,9 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
 
   // --- Редактор матчей турнира ---
   function calcMatchRounds() {
+    if (mStatTab !== 'all' && mDraftMaps[mStatTab]) {
+      return Math.max(1, (parseInt(mDraftMaps[mStatTab].scoreA, 10) || 0) + (parseInt(mDraftMaps[mStatTab].scoreB, 10) || 0));
+    }
     if (mDraftMaps && mDraftMaps.length) {
       var sum = mDraftMaps.reduce(function (acc, mp) {
         return acc + (parseInt(mp.scoreA, 10) || 0) + (parseInt(mp.scoreB, 10) || 0);
@@ -2918,7 +2922,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     document.getElementById('mScoreA').value = wa;
     document.getElementById('mScoreB').value = wb;
   }
-  function onMapsChanged() { syncSeriesScore(); recalcAllDraftStats(); }
+  function onMapsChanged() { syncSeriesScore(); recalcAllDraftStats(); cabRenderStatTabs(); }
 
   function renderDraftMaps() {
     var box = document.getElementById('mMapsBox');
@@ -2935,7 +2939,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
         '<span style="color:var(--dim)">:</span>' +
         '<input type="number" class="input mp-sb" style="width:70px;margin:0;height:34px" value="' + esc(mp.scoreB) + '" placeholder="9"/>' +
         '<button type="button" class="btn-danger mp-del" style="padding:4px 10px;font-size:11px">×</button>';
-      row.querySelector('.mp-name').addEventListener('change', function (e) { mp.map = e.target.value; });
+      row.querySelector('.mp-name').addEventListener('change', function (e) { mp.map = e.target.value; cabRenderStatTabs(); });
       row.querySelector('.mp-sa').addEventListener('input', function (e) { mp.scoreA = parseInt(e.target.value, 10) || 0; onMapsChanged(); });
       row.querySelector('.mp-sb').addEventListener('input', function (e) { mp.scoreB = parseInt(e.target.value, 10) || 0; onMapsChanged(); });
       row.querySelector('.mp-del').addEventListener('click', function () { mDraftMaps.splice(i, 1); renderDraftMaps(); onMapsChanged(); });
@@ -3169,6 +3173,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     renderDraftMaps(); renderDraftVeto();
     renderDraftStatsSide(document.getElementById('mStatsABox'), mDraftStatsA);
     renderDraftStatsSide(document.getElementById('mStatsBBox'), mDraftStatsB);
+    cabMatchOpened(m);
     box.style.display = 'block';
     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
@@ -3202,6 +3207,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
         teamB: mDraftStatsB.filter(function (s) { return Boolean(s.pid); })
       }
     };
+    cabFinalizeMatch(mObj);
     if (editingMatchIdx >= 0) curEv.matches[editingMatchIdx] = mObj;
     else curEv.matches.unshift(mObj);
 
@@ -3215,9 +3221,11 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
 
   function renderMatchesList() {
     var box = document.getElementById('evMatchesList');
+    setTimeout(function () { cabFillStageFilter(); cabRefreshStages(); }, 0);
     if (!curEv.matches.length) { box.innerHTML = '<div style="color:var(--dim);font-size:12px">Матчей пока нет.</div>'; return; }
     box.innerHTML = '';
     curEv.matches.forEach(function (m, idx) {
+      if (!cabMatchPass(m)) return;
       var tA = teamById(m.teamA), tB = teamById(m.teamB);
       var tagA = tA ? teamTag(tA) : ('T' + m.teamA), tagB = tB ? teamTag(tB) : ('T' + m.teamB);
       var sc = m.status === 'upcoming' ? 'vs' : (m.scoreA + ' : ' + m.scoreB);
@@ -3244,7 +3252,8 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       id: 0, name: '', status: 'upcoming', prize: '', dateStart: '', dateEnd: '', banner: '',
       prizes: { p1: '', p2: '', p3: '', mvp: '' },
       teams: [], groups: [], bracket: { upper: [], lower: [], final: null }, matches: [],
-      awards: { win1: '', win2: '', win3: '', mvp: '' }
+      awards: { win1: '', win2: '', win3: '', mvp: '' },
+      format: 'swiss_playoff', rules: {}, players: []
     };
     if (!curEv.prizes) curEv.prizes = { p1: '', p2: '', p3: '', mvp: '' };
     if (!curEv.awards) curEv.awards = { win1: '', win2: '', win3: '', mvp: '' };
@@ -3273,10 +3282,12 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
 
     document.getElementById('evMatchFormBox').style.display = 'none';
     renderTeamsChecklist(); renderGroupsEditor(); renderBracketEditor(); renderMatchesList();
+    cabLoadEvent();
     document.getElementById('evEditorWrap').style.display = 'block';
+    document.body.classList.add('cab-open');
     evMsgEl.className = 'adm-status';
     document.querySelector('[data-evtab="info"]').click();
-    document.getElementById('evEditorWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.scrollTo(0, 0);
   }
   document.getElementById('evNewBtn').addEventListener('click', function () { openEventEditor(null); });
 
@@ -3321,6 +3332,361 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       '<path d="M14 40h20" stroke="' + strokeCol + '" stroke-linecap="round" stroke-width="2.4"></path></svg>';
   }
 
+
+  // ==================== ГЕНЕРАТОРЫ СТРАНИЦ: ФОРМАТЫ, ВКЛАДКИ, ПО-КАРТНАЯ СТАТА (Шаг 4) ====================
+  var AIM_STYLE = "<style>\n.ev-hero { padding: 22px; }\n.ev-hero h1 { font-size: 28px; margin: 0 0 10px; color: #fff; letter-spacing: -.3px; }\n.ev-hero-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 12px; color: var(--dim); }\n.ev-badge { padding: 3px 9px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface-2); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }\n.ev-badge.is-done { color: #4ade80; border-color: rgba(74,222,128,.35); }\n.aim-champ { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 16px; border-radius: 6px;\n  background: linear-gradient(135deg, rgba(251,191,36,.14), rgba(251,191,36,.03)); border: 1px solid rgba(251,191,36,.35); width: fit-content; }\n.aim-champ-cup { font-size: 26px; }\n.aim-champ-cap { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #fbbf24; }\n.aim-champ-name { font-size: 20px; font-weight: 800; color: #fff; text-decoration: none; }\n.aim-champ-name:hover { color: #fbbf24; }\n\n.podium { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 12px; align-items: end; }\n.podium-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 12px; border-radius: 6px;\n  background: var(--surface-2); border: 1px solid var(--border); text-decoration: none; }\n.podium-card.gold { border-color: rgba(251,191,36,.5); background: linear-gradient(180deg, rgba(251,191,36,.12), transparent); padding-top: 24px; }\n.podium-card.silver { border-color: rgba(203,213,225,.4); }\n.podium-card.bronze { border-color: rgba(217,119,6,.4); }\n.podium-medal { font-size: 24px; }\n.podium-place { font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--dim); }\n.podium-nick { font-size: 16px; font-weight: 800; color: #fff; }\n.podium-team { font-size: 10px; letter-spacing: 1px; color: var(--dim); }\n\n.bracket-scroll { overflow-x: auto; padding: 6px 2px 14px; }\n.bracket { display: flex; gap: 34px; min-width: max-content; }\n.bracket-col { display: flex; flex-direction: column; gap: 10px; }\n.bracket-round { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #ef4444; font-weight: 700; }\n.bracket-matches { display: flex; flex-direction: column; justify-content: space-around; gap: 18px; flex: 1; }\n.bracket-match { display: flex; flex-direction: column; gap: 4px; position: relative; }\n.bracket-match::after { content: ''; position: absolute; left: 100%; top: 50%; width: 34px; height: 1px; background: rgba(255,255,255,.14); }\n.bracket-col:last-child .bracket-match::after { display: none; }\n.bb-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 3px; min-width: 210px;\n  background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid rgba(239,68,68,.55);\n  text-decoration: none; color: var(--dim); font-size: 12px; }\n.bb-row.is-win { color: #fff; border-left-color: #4ade80; background: rgba(74,222,128,.07); }\n.bb-ava { width: 20px; height: 20px; border-radius: 3px; object-fit: cover; background: #1a1f29; flex: 0 0 auto; }\n.bb-ava--txt { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; }\n.bb-nick { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.bb-team { font-size: 9px; letter-spacing: .6px; color: var(--dim); }\n@media (max-width: 700px) {\n  .podium { grid-template-columns: 1fr; }\n  .ev-hero h1 { font-size: 22px; }\n}\n\n.aim-theme .panel { background: linear-gradient(180deg, #17090b, #0c0607); border: 1px solid rgba(190,30,40,.34); box-shadow: 0 10px 26px rgba(0,0,0,.45); }\n.aim-theme .panel-head { background: linear-gradient(90deg, rgba(120,12,20,.95), rgba(40,6,9,.92)); border-bottom: 1px solid rgba(190,30,40,.4); color: #ffd6d9; }\n.aim-theme .ev-badge { border-color: rgba(190,30,40,.45); background: rgba(120,12,20,.25); color: #ffc2c7; }\n.aim-theme .ev-badge--prize { color: #ffd97a; border-color: rgba(251,191,36,.5); background: rgba(251,191,36,.10); }\n.aim-theme .ev-hero { background: radial-gradient(900px 220px at 12% 0%, rgba(190,20,35,.20), transparent 70%); }\n.aim-theme .ev-hero h1 { color: #fff; text-shadow: 0 6px 24px rgba(190,20,35,.45); }\n.aim-theme .aim-champ { background: linear-gradient(135deg, rgba(190,20,35,.20), rgba(120,8,16,.06)); border-color: rgba(220,40,55,.45); }\n.aim-theme .aim-champ-cap { color: #ff8f98; }\n.aim-theme .aim-champ-name { color: #fff; }\n.aim-theme .podium-card { background: linear-gradient(180deg, rgba(120,12,20,.22), rgba(20,8,10,.85)); border-color: rgba(190,30,40,.35); }\n.aim-theme .podium-card.gold { border-color: rgba(251,191,36,.55); background: linear-gradient(180deg, rgba(251,191,36,.14), rgba(120,12,20,.20)); }\n.aim-theme .podium-card.silver { border-color: rgba(203,213,225,.45); }\n.aim-theme .podium-card.bronze { border-color: rgba(217,119,6,.45); }\n.aim-theme .bracket-round { color: #ff5563; text-shadow: 0 0 14px rgba(239,68,68,.35); }\n.aim-theme .bb-row { background: rgba(120,12,20,.16); border-color: rgba(190,30,40,.28); border-left-color: rgba(255,70,85,.7); }\n.aim-theme .bb-row.is-win { background: rgba(34,197,94,.10); border-left-color: #4ade80; color: #fff; }\n.aim-theme .bracket-match::after { background: rgba(190,30,40,.4); }\n.aim-champ-medal { display: inline-flex; }\n.aim-champ-medal svg { width: 42px; height: 42px; }\n.podium-medal { display: inline-flex; }\n.podium-medal svg { width: 38px; height: 38px; }\n</style>";
+  function evFormatLabel(ev) {
+    var f = ev.format, r = ev.rules || {}, br = ev.bracket || {};
+    var hasLower = br.lower && br.lower.length;
+    if (f === 'swiss_playoff') return 'Swiss + Playoff';
+    if (f === 'swiss_only') return 'Swiss';
+    if (f === 'groups_playoff') return 'Groups + Playoff';
+    if (f === 'round_robin') return 'League';
+    if (f === 'aim_1v1') return '1v1 Aim Cup';
+    if (f === 'playoff_only') return (r.brType === 'single' || (!r.brType && !hasLower)) ? 'Single Elim' : 'Double Elim';
+    if (ev.groups && ev.groups.length) return 'Groups + Playoff';
+    if (hasLower) return 'Double Elim';
+    if (br.upper && br.upper.length) return 'Single Elim';
+    return '';
+  }
+  function evFormatChipHtml(ev) {
+    var l = evFormatLabel(ev); if (!l) return '';
+    var cls = (ev.format === 'swiss_playoff' || ev.format === 'swiss_only') ? ' fmt-chip--swiss' : (ev.format === 'round_robin' ? ' fmt-chip--league' : '');
+    return '<span class="fmt-chip' + cls + '">' + esc(l) + '</span>';
+  }
+  function evIsSwiss(ev) { return ev.format === 'swiss_playoff' || ev.format === 'swiss_only'; }
+  function evStandingsOf(ev, pw, pl) {
+    var tab = {};
+    (ev.teams || []).forEach(function (id) { tab[String(id)] = { id: String(id), w: 0, l: 0, diff: 0, played: 0, form: [] }; });
+    (ev.matches || []).filter(function (m) { return m.round; }).slice().reverse().forEach(function (m) {
+      var a = tab[String(m.teamA)], b = tab[String(m.teamB)];
+      if (m.status === 'upcoming' || !a || !b) return;
+      var sa = parseInt(m.scoreA, 10) || 0, sb = parseInt(m.scoreB, 10) || 0; if (sa === sb) return;
+      var d = 0;
+      if (m.maps && m.maps.length) m.maps.forEach(function (mp) { d += (parseInt(mp.scoreA, 10) || 0) - (parseInt(mp.scoreB, 10) || 0); }); else d = sa - sb;
+      a.played++; b.played++; a.diff += d; b.diff -= d;
+      if (sa > sb) { a.w++; b.l++; a.form.push('w'); b.form.push('l'); } else { b.w++; a.l++; a.form.push('l'); b.form.push('w'); }
+    });
+    return Object.keys(tab).map(function (k) {
+      var t = tab[k]; t.pts = t.w * (pw || 0) + t.l * (pl || 0);
+      var i = state.ranking.findIndex(function (x) { return String(x.id) === t.id; }); t.seed = i < 0 ? 999 : i; return t;
+    });
+  }
+  function evTeamRowHtml(t) {
+    var tm = teamById(t.id);
+    return '<span class="sw-team">' + (tm && tm.logo ? '<img alt="" ' + S(tm.logo) + '/>' : '') + '<b>' + esc(tm ? tm.name : ('Команда #' + t.id)) + '</b></span>';
+  }
+  function evRoundsHtml(ev, prefix) {
+    var by = {}, mx = 0;
+    (ev.matches || []).forEach(function (m) { var r = parseInt(m.round, 10); if (!r) return; (by[r] = by[r] || []).push(m); if (r > mx) mx = r; });
+    if (!mx) return '';
+    var h = '<div class="sw-rounds">';
+    for (var r = 1; r <= mx; r++) {
+      h += '<div class="sw-round' + (r === mx ? ' is-current' : '') + '"><div class="sw-round-title">' + prefix + ' ' + r + '</div>';
+      (by[r] || []).slice().reverse().forEach(function (m) {
+        var tA = teamById(m.teamA), tB = teamById(m.teamB), fin = m.status !== 'upcoming';
+        var sa = parseInt(m.scoreA, 10) || 0, sb = parseInt(m.scoreB, 10) || 0;
+        var ca = fin && sa > sb ? ' is-win' : (fin && sb > sa ? ' is-lose' : ''), cb = fin && sb > sa ? ' is-win' : (fin && sa > sb ? ' is-lose' : '');
+        function row(t, cls, sc) { return '<div class="sw-pair-row' + cls + '">' + (t && t.logo ? '<img alt="" ' + S(t.logo) + '/>' : '') + '<b>' + esc(t ? teamTag(t) : 'TBD') + '</b><i>' + (fin ? sc : '–') + '</i></div>'; }
+        h += '<a class="sw-pair" ' + H('match-' + m.id + '.html') + '>' + row(tA, ca, sa) + row(tB, cb, sb) + '</a>';
+      });
+      h += '</div>';
+    }
+    return h + '</div>';
+  }
+  function evSwissPanel(ev) {
+    if (!evIsSwiss(ev) || !(ev.teams || []).length) return '';
+    var r = ev.rules || {}, winsTo = parseInt(r.swWins, 10) || 3;
+    var t = evStandingsOf(ev, 0, 0).map(function (x) { x.status = x.w >= winsTo ? 'adv' : (x.l >= winsTo ? 'elim' : 'live'); return x; });
+    t.sort(function (x, y) { return (y.w - x.w) || (x.l - y.l) || (y.diff - x.diff) || (x.seed - y.seed); });
+    var h = '<div class="sw-table"><div class="sw-head"><span>#</span><span>Команда</span><span>В-П</span><span>Диф</span><span>И</span><span>Статус</span></div>';
+    t.forEach(function (x, i) {
+      var cls = x.status === 'adv' ? ' sw-row--adv' : (x.status === 'elim' ? ' sw-row--elim' : '');
+      var rc = x.status === 'adv' ? ' is-win' : (x.status === 'elim' ? ' is-loss' : '');
+      var badge = x.status === 'adv' ? '<span class="st-badge st-badge--adv">Выход</span>' : (x.status === 'elim' ? '<span class="st-badge st-badge--elim">Выбыла</span>' : '<span class="st-badge st-badge--live">В игре</span>');
+      h += '<a class="sw-row' + cls + '" ' + H('team-' + x.id + '.html') + '><span class="sw-pos">' + (i + 1) + '</span>' + evTeamRowHtml(x) +
+        '<span class="sw-num"><span class="sw-rec' + rc + '">' + x.w + '-' + x.l + '</span></span>' +
+        '<span class="sw-num sw-diff' + (x.diff > 0 ? ' is-pos' : (x.diff < 0 ? ' is-neg' : '')) + '">' + (x.diff > 0 ? '+' : '') + x.diff + '</span>' +
+        '<span class="sw-num">' + x.played + '</span><span class="sw-st">' + badge + '</span></a>';
+    });
+    h += '</div>';
+    var out = '<div class="panel">\n<div class="panel-head">Швейцарская система</div>\n' + h + '\n</div>\n';
+    var rounds = evRoundsHtml(ev, 'Round');
+    if (rounds) out += '<div class="panel">\n<div class="panel-head">Раунды</div>\n' + rounds + '\n</div>\n';
+    var buckets = {};
+    t.forEach(function (x) { var k = x.status === 'elim' ? 'out' : (x.w + '-' + x.l); (buckets[k] = buckets[k] || { st: x.status, list: [] }).list.push(x); });
+    var keys = Object.keys(buckets).sort(function (a, b) {
+      if (a === 'out') return 1; if (b === 'out') return -1;
+      var as = a.split('-'), bs = b.split('-'); return (parseInt(bs[0], 10) - parseInt(as[0], 10)) || (parseInt(as[1], 10) - parseInt(bs[1], 10));
+    });
+    if (t.some(function (x) { return x.played; })) {
+      out += '<div class="panel">\n<div class="panel-head">Группы по рекордам</div>\n<div class="sw-buckets">' + keys.map(function (k) {
+        var b = buckets[k], cls = b.st === 'adv' ? ' sw-bucket--adv' : (k === 'out' ? ' sw-bucket--elim' : ' sw-bucket--mid');
+        return '<div class="sw-bucket' + cls + '"><div class="sw-bucket-head">' + (k === 'out' ? 'Выбыли' : k) + '<span>' + b.list.length + '</span></div>' +
+          b.list.map(function (x) { var tm = teamById(x.id); return '<a class="sw-bucket-team" ' + H('team-' + x.id + '.html') + '>' + (tm && tm.logo ? '<img alt="" ' + S(tm.logo) + '/>' : '') + esc(tm ? teamTag(tm) : x.id) + '</a>'; }).join('') + '</div>';
+      }).join('') + '</div>\n</div>\n';
+    }
+    return out;
+  }
+  function evLeaguePanel(ev) {
+    if (ev.format !== 'round_robin' || !(ev.teams || []).length) return '';
+    var r = ev.rules || {}, pw = r.lgPtsWin === undefined ? 3 : parseInt(r.lgPtsWin, 10) || 0, pl = parseInt(r.lgPtsLoss, 10) || 0;
+    var prize = r.lgPrizeZone === undefined ? 3 : parseInt(r.lgPrizeZone, 10) || 0, rel = parseInt(r.lgRelZone, 10) || 0;
+    var t = evStandingsOf(ev, pw, pl);
+    t.sort(function (x, y) { return (y.pts - x.pts) || (y.diff - x.diff) || (x.seed - y.seed); });
+    var h = '<div class="sw-table"><div class="sw-head"><span>#</span><span>Команда</span><span>В-П</span><span>Раунды ±</span><span>Очки</span><span>Форма</span></div>';
+    t.forEach(function (x, i) {
+      var zone = i < prize ? ' sw-row--zone-top' : ((rel && i >= t.length - rel) ? ' sw-row--elim' : '');
+      var form = x.form.slice(-5).map(function (f) { return '<i class="' + f + '"></i>'; }).join('');
+      h += '<a class="sw-row' + zone + '" ' + H('team-' + x.id + '.html') + '><span class="sw-pos">' + (i + 1) + '</span>' + evTeamRowHtml(x) +
+        '<span class="sw-num"><span class="sw-rec">' + x.w + '-' + x.l + '</span></span>' +
+        '<span class="sw-num sw-diff' + (x.diff > 0 ? ' is-pos' : (x.diff < 0 ? ' is-neg' : '')) + '">' + (x.diff > 0 ? '+' : '') + x.diff + '</span>' +
+        '<span class="sw-num"><b>' + x.pts + '</b></span><span class="sw-st"><span class="lg-form">' + form + '</span></span></a>';
+    });
+    h += '</div>';
+    var out = '<div class="panel">\n<div class="panel-head">Турнирная таблица</div>\n' + h + '\n</div>\n';
+    var sched = evRoundsHtml(ev, 'Тур');
+    if (sched) out += '<div class="panel">\n<div class="panel-head">Расписание туров</div>\n' + sched + '\n</div>\n';
+    return out;
+  }
+  function evTopPlayersPanel(ev) {
+    var acc = {};
+    (ev.matches || []).forEach(function (m) {
+      if (m.status !== 'finished' || !m.stats) return;
+      var rounds = matchRoundsOf(m);
+      ['teamA', 'teamB'].forEach(function (side) {
+        (m.stats[side] || []).forEach(function (s) {
+          if (!s.pid) return;
+          var k = parseFloat(s.k) || 0, d = parseFloat(s.d) || 0, a = parseFloat(s.a) || 0, rt = parseFloat(s.rating) || 0;
+          if (k + d + a === 0 && !rt) return;
+          var p = acc[s.pid] || (acc[s.pid] = { pid: String(s.pid), k: 0, d: 0, a: 0, rw: 0, kastW: 0, ratW: 0 });
+          p.k += k; p.d += d; p.a += a; p.rw += rounds;
+          p.kastW += (parseFloat(String(s.kast == null ? '' : s.kast).replace('%', '')) || 0) * rounds; p.ratW += rt * rounds;
+        });
+      });
+    });
+    var list = Object.keys(acc).map(function (k) { return acc[k]; });
+    if (!list.length) return '';
+    var defs = [
+      ['Rating 3.0', function (p) { return p.ratW / p.rw; }, function (v) { return v.toFixed(2); }, function (v) { return v >= 1 ? 'is-green' : ''; }],
+      ['K-D Diff', function (p) { return p.k - p.d; }, function (v) { return (v > 0 ? '+' : '') + Math.round(v); }, function (v) { return v > 0 ? 'is-green' : (v < 0 ? 'is-red' : ''); }],
+      ['Kills', function (p) { return p.k; }, function (v) { return String(Math.round(v)); }, function () { return ''; }],
+      ['K/D', function (p) { return p.d > 0 ? p.k / p.d : p.k; }, function (v) { return v.toFixed(2); }, function (v) { return v >= 1 ? 'is-green' : 'is-red'; }],
+      ['KAST', function (p) { return p.kastW / p.rw; }, function (v) { return v.toFixed(1) + '%'; }, function () { return ''; }],
+      ['Assists', function (p) { return p.a; }, function (v) { return String(Math.round(v)); }, function () { return ''; }]
+    ];
+    var cards = defs.map(function (df) {
+      var top = list.slice().sort(function (x, y) { return df[1](y) - df[1](x); }).slice(0, 5);
+      return '<div class="tt-card">\n<div class="tt-head">' + df[0] + '</div>\n' + top.map(function (p, i) {
+        var v = df[1](p);
+        return '<a class="tt-row" ' + H('player-' + p.pid + '.html') + '>\n<span class="tt-pos">' + (i + 1) + '</span>\n<span class="tt-name">' + esc(playerNick(p.pid)) + '</span>\n<span class="tt-team">' + esc(playerTeamTag(p.pid)) + '</span>\n<span class="tt-val ' + df[3](v) + '">' + df[2](v) + '</span>\n</a>\n';
+      }).join('') + '</div>\n';
+    }).join('');
+    return '<div class="panel">\n<div class="panel-head">Топ игроков турнира</div>\n<div class="panel-body">\n<div class="tt-grid">\n' + cards + '</div>\n</div>\n</div>\n';
+  }
+  function evAssembleTabs(ev, awards, prizes, stage, matchesHtml, hasMatches, stats) {
+    var stLabel = ev.format === 'round_robin' ? 'Лига' : (ev.format === 'swiss_only' ? 'Швейцарка' : (ev.format === 'swiss_playoff' ? 'Швейцарка и сетка' : 'Сетка и группы'));
+    var tabs = [];
+    if (awards || prizes) tabs.push(['overview', 'Обзор', awards + prizes]);
+    if (stage) tabs.push(['stage', stLabel, stage]);
+    if (hasMatches) tabs.push(['matches', 'Матчи', matchesHtml]);
+    if (stats) tabs.push(['stats', 'Статистика игроков', stats]);
+    if (tabs.length < 2) return awards + prizes + stage + matchesHtml + stats;
+    return '<div class="evn" id="evn">\n' + tabs.map(function (t, i) { return '<button class="evn-tab' + (i === 0 ? ' active' : '') + '" data-t="' + t[0] + '" type="button">' + t[1] + '</button>\n'; }).join('') + '</div>\n' +
+      tabs.map(function (t, i) { return '<div class="evn-pane' + (i === 0 ? ' active' : '') + '" id="evn-' + t[0] + '">\n' + t[2] + '</div>\n'; }).join('') +
+      '<script>\n(function () {\n  var tabs = document.querySelectorAll("#evn .evn-tab"), panes = document.querySelectorAll(".evn-pane");\n' +
+      '  function show(id) {\n    tabs.forEach(function (t) { t.classList.toggle("active", t.getAttribute("data-t") === id); });\n    panes.forEach(function (p) { p.classList.toggle("active", p.id === "evn-" + id); });\n  }\n' +
+      '  tabs.forEach(function (t) { t.addEventListener("click", function () { show(t.getAttribute("data-t")); }); });\n' +
+      '  var h = (location.hash || "").slice(1);\n  if (h && document.getElementById("evn-" + h)) show(h);\n})();\n<\/script>\n';
+  }
+  function renderBracketMatchHtml(aId, sa, bId, sb, ev, key) {
+    var html = renderBracketMatchHtmlBase(aId, sa, bId, sb);
+    var lm = null;
+    if (ev && key) (ev.matches || []).forEach(function (m) { if (m.slot === key && m.id) lm = m; });
+    if (!lm) return html;
+    var when = lm.status === 'upcoming' ? (String(lm.date || '').slice(0, 5) + ' ' + (lm.time || '')).trim() : (String(lm.date || '').slice(0, 5) + ' · ' + (lm.format || '')).replace(/^ · /, '');
+    html = html.replace(/<a class="po-slot/g, '<span class="po-slot').replace(/<\/a>/g, '</span>').replace(new RegExp(' ?hr' + 'ef="team-[0-9]+\\.html"', 'g'), '');
+    return html.replace('<div class="po-match">', '<div class="po-match" style="cursor:pointer" onclick="location=\'match-' + lm.id + '.html\'">')
+      .replace(/<\/div><\/div>$/, '</div><a class="po-when' + (lm.status === 'upcoming' ? ' po-when--next' : '') + '" ' + H('match-' + lm.id + '.html') + '>' + esc(when) + '</a></div>');
+  }
+  function buildAimEventPage(ev) {
+    var dates = [ev.dateStart, ev.dateEnd].filter(Boolean).join(' — ');
+    var aw = ev.awards || {}, st = ev.status;
+    function pTag(pid) { return playerTeamTag(pid); }
+    var champ = aw.win1 ? '<div class="aim-champ">\n<span class="aim-champ-medal">' + shieldSvg(1, '#ffe89a', '#f5b301', '#a87400', '#f5b301') + '</span>\n<div>\n<div class="aim-champ-cap">Чемпион</div>\n<a class="aim-champ-name" ' + H('player-' + aw.win1 + '.html') + '>' + esc(playerNick(aw.win1)) + '</a>\n</div>\n</div>\n' : '';
+    var pod = '';
+    [[2, 'silver', aw.win2, ['#f1f5f9', '#cbd5e1', '#7c8794', '#cbd5e1']], [1, 'gold', aw.win1, ['#ffe89a', '#f5b301', '#a87400', '#f5b301']], [3, 'bronze', aw.win3, ['#f6c99a', '#c97a3a', '#7a4418', '#c97a3a']]].forEach(function (p) {
+      if (!p[2]) return;
+      pod += '<a class="podium-card ' + p[1] + '" ' + H('player-' + p[2] + '.html') + '>\n<span class="podium-medal">' + shieldSvg(p[0], p[3][0], p[3][1], p[3][2], p[3][3]) + '</span>\n<span class="podium-place">' + p[0] + ' место</span>\n<span class="podium-nick">' + esc(playerNick(p[2])) + '</span>\n<span class="podium-team">' + esc(pTag(p[2])) + '</span> </a>\n';
+    });
+    var podHtml = pod ? '<div class="panel">\n<div class="panel-head">Призовые места</div>\n<div class="panel-body">\n<div class="podium">\n' + pod + '</div>\n</div>\n</div>\n' : '';
+    var br = ev.bracket || { upper: [], lower: [], final: null };
+    var cols = (br.upper || []).map(function (r) { return { title: r.title, matches: r.matches || [] }; });
+    if (br.final) cols.push({ title: br.final.title || 'Гранд-финал', matches: [br.final] });
+    function bbRow(pid, win) {
+      if (!pid) return '<span class="bb-row"><span class="bb-nick">TBD</span></span>\n';
+      var n = playerNick(pid);
+      return '<a class="bb-row' + (win ? ' is-win' : '') + '" ' + H('player-' + pid + '.html') + '>\n<span class="bb-ava bb-ava--txt">' + esc(n.slice(0, 1).toUpperCase()) + '</span> <span class="bb-nick">' + esc(n) + '</span>\n' + (pTag(pid) ? '<span class="bb-team">' + esc(pTag(pid)) + '</span> ' : '') + '</a>\n';
+    }
+    var bracket = '';
+    if (cols.length) {
+      bracket = '<div class="panel">\n<div class="panel-head">Сетка турнира</div>\n<div class="panel-body">\n<div class="bracket-scroll">\n<div class="bracket" style="--rounds:' + cols.length + '">\n' +
+        cols.map(function (c) {
+          return '<div class="bracket-col">\n<div class="bracket-round">' + esc(c.title) + '</div>\n<div class="bracket-matches">\n' + c.matches.map(function (bm) {
+            var na = parseInt(bm.sa, 10), nb = parseInt(bm.sb, 10), has = !isNaN(na) && !isNaN(nb);
+            return '<div class="bracket-match">\n' + bbRow(bm.a, has && na > nb) + bbRow(bm.b, has && nb > na) + '</div>\n';
+          }).join('') + '</div>\n</div>\n';
+        }).join('') + '</div>\n</div>\n</div>\n</div>\n';
+    }
+    return '---\nog_url: https://' + 'open-league.online/index.php?page=event&amp;id=' + ev.id + '\nactive: events.html\n---\n' +
+      '<div class="aim-theme">\n<div class="panel">\n<div class="panel-head">' + esc(ev.name) + '</div>\n<div class="ev-hero">\n<div class="ev-hero-info">\n<h1>' + esc(ev.name) + '</h1>\n<div class="ev-hero-meta">\n' +
+      (dates ? '<span>' + esc(dates) + '</span> ' : '') + '<span class="ev-badge' + (st === 'finished' ? ' is-done' : '') + '">' + esc(evStatusLabel(st)) + '</span>\n' +
+      '<span class="ev-badge">Индивидуальный турнир · 1 vs 1</span>\n' + (ev.prize ? '<span class="ev-badge ev-badge--prize">Призовой фонд ' + esc(ev.prize) + '</span> ' : '') + '</div>\n' + champ + '</div>\n</div>\n</div>\n' +
+      podHtml + bracket + AIM_STYLE + '</div>\n' +
+      shareBlockHtml('event-' + ev.id + '.html', 'https://' + 'open-league.online/index.php?page=event&id=' + ev.id, ev.name);
+  }
+  function cabMapHasStats(m) {
+    return (m.maps || []).some(function (mp) { return mp.stats && ((mp.stats.teamA || []).length || (mp.stats.teamB || []).length); });
+  }
+  function cabMatchTabsHtml(m, logoA, nameA, logoB, nameB, tableFn, stA, stB) {
+    var tabs = '<button class="stat-tab active" data-st="overall" type="button"><span>Общая</span></button>';
+    var panes = '<div class="stat-content" id="tab-overall" style="display:block;padding:20px"><div class="match-stats-cols">\n' + tableFn(logoA, nameA, stA) + tableFn(logoB, nameB, stB) + '</div>\n</div>\n';
+    (m.maps || []).forEach(function (mp, i) {
+      var sa = (mp.stats && mp.stats.teamA) || [], sb = (mp.stats && mp.stats.teamB) || [];
+      tabs += '<button class="stat-tab" data-st="map-' + (i + 1) + '" type="button" style="background-image:url(\'' + mapImgOf(mp.map) + '\')"><span>Карта ' + (i + 1) + ': ' + esc(mp.map) + ' · ' + mp.scoreA + ':' + mp.scoreB + '</span></button>';
+      panes += '<div class="stat-content" id="tab-map-' + (i + 1) + '" style="display:none;padding:20px"><div class="match-stats-cols">\n' + tableFn(logoA, nameA, sa) + tableFn(logoB, nameB, sb) + '</div>\n</div>\n';
+    });
+    return '<div class="panel-head">Scoreboard</div>\n<div class="stat-tabs">' + tabs + '</div>\n' + panes +
+      '<script>\n(function () {\n  var tabs = document.querySelectorAll(".stat-tab"), panes = document.querySelectorAll(".stat-content");\n' +
+      '  window.showStatTab = function (id) {\n    tabs.forEach(function (t) { t.classList.toggle("active", t.getAttribute("data-st") === id); });\n    panes.forEach(function (p) { p.style.display = p.id === "tab-" + id ? "block" : "none"; });\n  };\n' +
+      '  tabs.forEach(function (t) { t.addEventListener("click", function () { window.showStatTab(t.getAttribute("data-st")); }); });\n})();\n<\/script>\n';
+  }
+  function collectStatEntries(allEvents, opts) {
+    opts = opts || {};
+    var out = [];
+    allEvents.forEach(function (ev) {
+      if (opts.tourId && ev.id !== opts.tourId) return;
+      (ev.matches || []).forEach(function (m) {
+        if (m.status !== 'finished') return;
+        var tA = teamById(m.teamA), tB = teamById(m.teamB);
+        var label = (tA ? teamTag(tA) : 'TBD') + ' vs ' + (tB ? teamTag(tB) : 'TBD');
+        function push(rows, rounds, lbl, mapName) {
+          (rows || []).forEach(function (s) {
+            if (!s.pid) return;
+            var e = {
+              pid: String(s.pid), mid: m.id, label: lbl, map: mapName || '', rounds: rounds,
+              k: parseFloat(s.k) || 0, d: parseFloat(s.d) || 0, a: parseFloat(s.a) || 0,
+              kast: parseFloat(String(s.kast == null ? '' : s.kast).replace('%', '')) || 0,
+              rating: parseFloat(s.rating) || 0
+            };
+            if (e.k + e.d + e.a === 0 && !e.rating) return;
+            out.push(e);
+          });
+        }
+        if (opts.perMap && cabMapHasStats(m)) {
+          m.maps.forEach(function (mp) {
+            var r = Math.max(1, (parseInt(mp.scoreA, 10) || 0) + (parseInt(mp.scoreB, 10) || 0));
+            if (mp.stats) { push(mp.stats.teamA, r, label + ' · ' + mp.map, mp.map); push(mp.stats.teamB, r, label + ' · ' + mp.map, mp.map); }
+          });
+        } else if (m.stats) {
+          var rounds = matchRoundsOf(m);
+          push(m.stats.teamA, rounds, label, ''); push(m.stats.teamB, rounds, label, '');
+        }
+      });
+    });
+    return out;
+  }
+  function evTourTabs(allEvents, prefix, curId) {
+    return '<div class="metric-tabs">' + '<a class="metric-tab' + (!curId ? ' is-active' : '') + '" ' + H(prefix + '.html') + '>Все турниры</a>' +
+      allEvents.map(function (ev) { return '<a class="metric-tab' + (curId === ev.id ? ' is-active' : '') + '" ' + H(prefix + '-tour-' + ev.id + '.html') + '>' + esc(ev.name) + '</a>'; }).join('') + '</div>';
+  }
+  function buildRecordsPage(allEvents, tourId) {
+    var ents = collectStatEntries(allEvents, { perMap: true, tourId: tourId });
+    var defs = [
+      { title: 'Лучший рейтинг за карту', val: function (e) { return e.rating; }, fmt: function (v) { return v.toFixed(2); }, cls: 'is-green' },
+      { title: 'Больше всех фрагов за карту', val: function (e) { return e.k; }, fmt: function (v) { return String(v); }, cls: 'is-red' },
+      { title: 'Лучший K/D за карту', val: function (e) { return e.d > 0 ? e.k / e.d : e.k; }, fmt: function (v) { return v.toFixed(2); }, cls: 'is-cyan' },
+      { title: 'Больше всех ассистов за карту', val: function (e) { return e.a; }, fmt: function (v) { return String(v); }, cls: 'is-gold' }
+    ];
+    var cards = defs.map(function (df) {
+      var top = ents.slice().sort(function (x, y) { return df.val(y) - df.val(x); }).slice(0, 10);
+      var body = top.length ? top.map(function (e, i) {
+        return '<a class="record-row" ' + H('match-' + e.mid + '.html') + '><span class="record-pos">' + (i + 1) + '</span>' +
+          '<span class="record-player">' + esc(playerNick(e.pid)) + ' <span>' + esc(playerTeamTag(e.pid)) + '</span></span>' +
+          '<span class="record-meta">' + esc(e.label) + '</span><span class="record-val ' + df.cls + '">' + df.fmt(df.val(e)) + '</span></a>\n';
+      }).join('') : '<div class="ev-empty">Нет данных</div>\n';
+      return '<div class="panel">\n<div class="panel-head">' + esc(df.title) + '</div>\n<div class="record-list">\n' + body + '</div>\n</div>\n';
+    }).join('');
+    return '---\nog_url: https://' + 'open-league.online/index.php?page=records\nactive: records.html\n---\n' +
+      evTourTabs(allEvents, 'records', tourId) + '\n<div class="records-grid">\n' + cards + '</div>\n';
+  }
+  function buildMapsPage(allEvents, tourId) {
+    var stat = {}, wr = {};
+    MAPS.forEach(function (mp) { stat[mp.key] = { games: 0, bans: 0, rounds: 0, winsA: 0, winsB: 0 }; });
+    allEvents.forEach(function (ev) {
+      if (tourId && ev.id !== tourId) return;
+      (ev.matches || []).forEach(function (m) {
+        if (m.status !== 'finished') return;
+        ((m.veto && m.veto.bans) || []).forEach(function (b) { if (stat[b.map]) stat[b.map].bans++; });
+        (m.maps || []).forEach(function (mp) {
+          var s = stat[mp.map]; if (!s) return;
+          s.games++; s.rounds += (mp.scoreA || 0) + (mp.scoreB || 0);
+          if (mp.scoreA > mp.scoreB) s.winsA++; else if (mp.scoreB > mp.scoreA) s.winsB++;
+          [m.teamA, m.teamB].forEach(function (tid, idx) {
+            if (!wr[tid]) wr[tid] = {};
+            if (!wr[tid][mp.map]) wr[tid][mp.map] = { w: 0, t: 0 };
+            wr[tid][mp.map].t++;
+            if ((idx === 0 && mp.scoreA > mp.scoreB) || (idx === 1 && mp.scoreB > mp.scoreA)) wr[tid][mp.map].w++;
+          });
+        });
+      });
+    });
+    var ents = collectStatEntries(allEvents, { perMap: true, tourId: tourId });
+    var cards = MAPS.map(function (mp) {
+      var s = stat[mp.key], avg = s.games ? (s.rounds / s.games).toFixed(1) : '0.0';
+      var best = null;
+      ents.forEach(function (e) { if (e.map === mp.key && (!best || e.rating > best.rating)) best = e; });
+      var bestHtml = best ? '<a class="map-best" ' + H('player-' + best.pid + '.html') + '><span class="map-best-cap">Лучший игрок карты</span><span class="map-best-name">' + esc(playerNick(best.pid)) + '</span><span class="map-best-meta">Rating <b>' + best.rating.toFixed(2) + '</b> · ' + best.k + '/' + best.d + '/' + best.a + '</span></a>\n' : '';
+      return '<div class="map-card">\n<div class="map-card-img" style="background-image:url(\'' + mp.file + '\')">\n<span class="map-card-name">' + esc(mp.key) + '</span>\n</div>\n' +
+        '<div class="map-card-body">\n<div class="map-stats-row"><span>Игр</span><b>' + s.games + '</b></div>\n' +
+        '<div class="map-stats-row"><span>Банов</span><b class="is-red">' + s.bans + '</b></div>\n' +
+        '<div class="map-stats-row"><span>Раундов в среднем</span><b>' + avg + '</b></div>\n' +
+        '<div class="map-stats-row"><span>Побед A / B</span><b>' + s.winsA + ' / ' + s.winsB + '</b></div>\n</div>\n' + bestHtml + '</div>\n';
+    }).join('');
+    var ths = MAPS.map(function (mp) { return '<th style="background-image:url(\'' + mp.file + '\')"><span>' + esc(mp.key) + '</span></th>\n'; }).join('');
+    var rows = state.ranking.map(function (t) {
+      var tds = MAPS.map(function (mp) {
+        var d = wr[t.id] && wr[t.id][mp.key];
+        if (!d || !d.t) return '<td class="map-wr-empty">—</td>';
+        var pct = Math.round((d.w / d.t) * 100), cls = pct >= 60 ? ' is-good' : (pct < 40 ? ' is-bad' : '');
+        return '<td class="map-wr-cell' + cls + '">' + pct + '%<span>' + d.w + '/' + d.t + '</span></td>';
+      }).join('');
+      return '<tr>\n<td class="map-wr-team">' + esc(teamTag(t)) + '</td>\n' + tds + '\n</tr>\n';
+    }).join('');
+    return '---\nog_url: https://' + 'open-league.online/index.php?page=maps\nactive: maps.html\n---\n' +
+      '<div class="panel">\n<div class="panel-head">Карты</div>\n<div class="panel-body">\n' + evTourTabs(allEvents, 'maps', tourId) + '\n<div class="maps-grid">\n' + cards + '</div>\n</div>\n</div>\n' +
+      '<div class="panel">\n<div class="panel-head">Винрейт команд по картам</div>\n<div class="map-table-wrap">\n' +
+      '<table class="map-wr-table"><thead><tr><th>Команда</th>\n' + ths + '</tr></thead><tbody>\n' + rows + '</tbody></table>\n</div>\n</div>\n';
+  }
+  function buildEventSharedPages(allEvents, treeItems) {
+    treeItems.push(
+      { path: 'data/events.json', mode: '100644', type: 'blob', content: JSON.stringify(allEvents, null, 1) + '\n' },
+      { path: 'src/pages/main/events.html', mode: '100644', type: 'blob', content: buildEventsListPage(allEvents) },
+      { path: 'src/pages/main/matches.html', mode: '100644', type: 'blob', content: buildMatchesListPage(allEvents) },
+      { path: 'src/pages/main/calendar.html', mode: '100644', type: 'blob', content: buildCalendarPage(allEvents, null) },
+      { path: 'src/pages/main/maps.html', mode: '100644', type: 'blob', content: buildMapsPage(allEvents, null) },
+      { path: 'src/pages/main/records.html', mode: '100644', type: 'blob', content: buildRecordsPage(allEvents, null) },
+      { path: 'src/pages/main/players.html', mode: '100644', type: 'blob', content: buildPlayersPage(allEvents) }
+    );
+    allEvents.forEach(function (ev) {
+      treeItems.push(
+        { path: 'src/pages/calendar/calendar-tour-' + ev.id + '.html', mode: '100644', type: 'blob', content: buildCalendarPage(allEvents, ev.id) },
+        { path: 'src/pages/maps/maps-tour-' + ev.id + '.html', mode: '100644', type: 'blob', content: buildMapsPage(allEvents, ev.id) },
+        { path: 'src/pages/records/records-tour-' + ev.id + '.html', mode: '100644', type: 'blob', content: buildRecordsPage(allEvents, ev.id) }
+      );
+    });
+  }
+
   function buildEventsListPage(eventsArr) {
     var cntAll = eventsArr.length;
     var cntOn = eventsArr.filter(function (e) { return e.status === 'ongoing'; }).length;
@@ -3342,6 +3708,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       if (dates) facts.push('<span>' + esc(dates) + '</span>');
       if (!mCount && !tCount) facts.push('<span>Матчи ещё не начались</span>');
 
+      facts.unshift(evFormatChipHtml(ev));
       var thumb = ev.banner
         ? '<img alt="' + esc(ev.name) + '" loading="lazy" ' + S(ev.banner) + '/>\n'
         : SVG_TROPHY + '\n';
@@ -3374,7 +3741,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       '      cards.forEach(function (card) {\n        var show = filter === "all" || card.getAttribute("data-status") === filter;\n        card.style.display = show ? "" : "none";\n        if (show) visible++;\n      });\n      if (empty) empty.style.display = visible ? "none" : "block";\n    });\n  });\n})();\n<' + '/script>\n';
   }
 
-  function renderBracketMatchHtml(aId, sa, bId, sb) {
+  function renderBracketMatchHtmlBase(aId, sa, bId, sb) {
     var tA = aId ? teamById(aId) : null, tB = bId ? teamById(bId) : null;
     var nA = parseInt(sa, 10), nB = parseInt(sb, 10);
     var hasScore = !isNaN(nA) && !isNaN(nB);
@@ -3388,6 +3755,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
   }
 
   function buildEventPage(ev) {
+    if (ev.format === 'aim_1v1') return buildAimEventPage(ev);
     var dates = [ev.dateStart, ev.dateEnd].filter(Boolean).join(' — ');
     var mCount = (ev.matches || []).length;
     var tCount = (ev.teams || []).length;
@@ -3440,19 +3808,19 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     var bracketHtml = '';
     var br = ev.bracket || { upper: [], lower: [], final: null };
     if ((br.upper && br.upper.length) || (br.lower && br.lower.length) || br.final) {
-      function rndsHtml(rnds) {
+      function rndsHtml(rnds, side) {
         if (!rnds || !rnds.length) return '';
-        return '<div class="po-bracket">\n' + rnds.map(function (r) {
+        return '<div class="po-bracket">\n' + rnds.map(function (r, ri) {
           return '<div class="po-round">\n<div class="po-head">' + esc(r.title) + '</div>\n<div class="po-body">\n' +
-            (r.matches || []).map(function (bm) { return renderBracketMatchHtml(bm.a, bm.sa, bm.b, bm.sb); }).join('') +
+            (r.matches || []).map(function (bm, mi) { return renderBracketMatchHtml(bm.a, bm.sa, bm.b, bm.sb, ev, side + (ri + 1) + '-' + (mi + 1)); }).join('') +
             '\n</div>\n</div>\n';
         }).join('') + '</div>\n';
       }
       var finHtml = br.final
-        ? '<div class="po-final">\n<div class="po-head">' + esc(br.final.title || 'Grand Final') + '</div>\n<div class="po-body">\n' + renderBracketMatchHtml(br.final.a, br.final.sa, br.final.b, br.final.sb) + '\n</div>\n</div>\n'
+        ? '<div class="po-final">\n<div class="po-head">' + esc(br.final.title || 'Grand Final') + '</div>\n<div class="po-body">\n' + renderBracketMatchHtml(br.final.a, br.final.sa, br.final.b, br.final.sb, ev, 'GF') + '\n</div>\n</div>\n'
         : '';
       bracketHtml = '<div class="panel">\n<div class="panel-head">Плей-офф</div>\n<div class="panel-body">\n<div class="po-scroll">\n<div class="po-layout po-layout--flat">\n' +
-        '<div class="po-rows">\n' + rndsHtml(br.upper) + rndsHtml(br.lower) + '</div>\n' + finHtml +
+        '<div class="po-rows">\n' + rndsHtml(br.upper, 'U') + rndsHtml(br.lower, 'L') + '</div>\n' + finHtml +
         '</div>\n</div>\n<div class="po-legend">TBD — участник определится по ходу плей-офф. Нажмите на команду, чтобы открыть её профиль.</div>\n</div>\n</div>\n';
     }
 
@@ -3466,7 +3834,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     }
 
     var standingsHtml = '';
-    if ((!ev.groups || !ev.groups.length) && tCount) {
+    if ((!ev.groups || !ev.groups.length) && tCount && !evIsSwiss(ev) && ev.format !== 'round_robin') {
       var stMap = {};
       ev.teams.forEach(function (tid) { stMap[tid] = { tid: tid, p: 0, w: 0, l: 0, mw: 0, ml: 0 }; });
       (ev.matches || []).forEach(function (m) {
@@ -3500,7 +3868,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
         var sc = m.status === 'upcoming' ? 'vs' : (m.scoreA + ' : ' + m.scoreB);
         return '<div class="match-row" onclick="location=\'match-' + m.id + '.html\'">\n' +
           '<div class="match-team">' + (tA ? '<img ' + S(tA.logo) + ' style="width:24px;height:24px;object-fit:contain;vertical-align:middle;border-radius:3px"/> ' + esc(teamTag(tA)) : 'TBD') + '</div>\n' +
-          '<div><div class="match-score">' + esc(sc) + '</div><div class="match-meta">' + esc(m.format) + '</div></div>\n' +
+          '<div><div class="match-score">' + esc(sc) + '</div><div class="match-meta">' + esc(m.format) + (m.stage ? ' · ' + esc(m.stage) : '') + '</div></div>\n' +
           '<div class="match-team right">' + (tB ? esc(teamTag(tB)) + ' <img ' + S(tB.logo) + ' style="width:24px;height:24px;object-fit:contain;vertical-align:middle;border-radius:3px"/>' : 'TBD') + '</div>\n</div>\n';
       }).join('');
       matchesHtml = '<div class="panel">\n<div class="panel-head">Матчи турнира</div>\n' + mRows + '</div>\n';
@@ -3509,13 +3877,13 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     return '---\nog_url: https://' + 'open-league.online/index.php?page=event&amp;id=' + ev.id + '\nactive: events.html\n---\n' +
       '<div style="margin-bottom:16px"><a ' + H('events.html') + ' style="color:var(--red-hi);font-size:13px;text-decoration:none">← К списку турниров</a></div>\n' +
       '<div class="panel" style="border-radius:4px;margin-bottom:20px;overflow:hidden">\n' + heroImg +
-      '<div class="ev-hero-info">\n<div class="status-' + esc(ev.status) + '" style="margin-bottom:12px"><span class="event-status-badge">' + esc(evStatusLabel(ev.status)) + '</span></div>\n' +
+      '<div class="ev-hero-info">\n<div class="status-' + esc(ev.status) + '" style="margin-bottom:12px"><span class="event-status-badge">' + esc(evStatusLabel(ev.status)) + '</span> ' + evFormatChipHtml(ev) + '</div>\n' +
       '<h1 class="ev-hero-title">' + esc(ev.name) + '</h1>\n' +
       '<div class="ev-hero-meta">\n<div><div class="ev-label">Призовой фонд</div><b style="color:var(--gold);font-size:17px">' + esc(ev.prize || '—') + '</b></div>\n' +
       (dates ? '<div><div class="ev-label">Даты</div><b style="color:#fff">' + esc(dates) + '</b></div>\n' : '') +
       '<div><div class="ev-label">Матчей</div><b style="color:#fff">' + mCount + '</b></div>\n' +
       '<div><div class="ev-label">Участников</div><b style="color:#fff">' + tCount + '</b></div>\n</div>\n' + winnerBox +
-      '</div>\n</div>\n' + awardsHtml + groupsHtml + bracketHtml + prizesHtml + standingsHtml + matchesHtml + SHARE_STYLE_EV +
+      '</div>\n</div>\n' + evAssembleTabs(ev, awardsHtml, prizesHtml, evSwissPanel(ev) + evLeaguePanel(ev) + groupsHtml + bracketHtml + standingsHtml, matchesHtml, mCount > 0, evTopPlayersPanel(ev)) + SHARE_STYLE_EV +
       shareBlockHtml('event-' + ev.id + '.html', 'https://' + 'open-league.online/index.php?page=event&id=' + ev.id, ev.name);
   }
 
@@ -3601,6 +3969,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
         statsTableHtml(logoA, nameA, stA) + statsTableHtml(logoB, nameB, stB) + '</div>\n</div>\n'
       : '<div class="panel-body" style="color:var(--dim);padding:24px;text-align:center">Подробная статистика игроков не добавлена</div>\n';
 
+    if (cabMapHasStats(m)) sbHtml = cabMatchTabsHtml(m, logoA, nameA, logoB, nameB, statsTableHtml, stA, stB);
     return '---\nog_url: https://' + 'open-league.online/index.php?page=match&amp;id=' + m.id + '\nactive: \n---\n' +
       '<div style="margin-bottom:16px"><a ' + H('event-' + ev.id + '.html') + ' style="color:var(--red-hi);font-size:13px;text-decoration:none">← ' + esc(ev.name) + '</a></div>\n' +
       '<div class="panel mh">\n' + bgHtml + '<div class="mh-shade"></div>\n<div class="mh-grid">\n' +
@@ -3677,54 +4046,6 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       '<div class="panel">\n<div class="panel-head">Календарь матчей\n' + tabs + '</div>\n<div class="cal-days">\n' + daysHtml + '</div>\n</div>\n';
   }
 
-  function buildMapsPage(allEvents) {
-    var stat = {}, wr = {};
-    MAPS.forEach(function (mp) { stat[mp.key] = { games: 0, bans: 0, rounds: 0, winsA: 0, winsB: 0 }; });
-    allEvents.forEach(function (ev) {
-      (ev.matches || []).forEach(function (m) {
-        if (m.status !== 'finished') return;
-        ((m.veto && m.veto.bans) || []).forEach(function (b) {
-          if (stat[b.map]) stat[b.map].bans++;
-        });
-        (m.maps || []).forEach(function (mp) {
-          var s = stat[mp.map]; if (!s) return;
-          s.games++; s.rounds += (mp.scoreA || 0) + (mp.scoreB || 0);
-          if (mp.scoreA > mp.scoreB) s.winsA++; else if (mp.scoreB > mp.scoreA) s.winsB++;
-          [m.teamA, m.teamB].forEach(function (tid, idx) {
-            if (!wr[tid]) wr[tid] = {};
-            if (!wr[tid][mp.map]) wr[tid][mp.map] = { w: 0, t: 0 };
-            wr[tid][mp.map].t++;
-            if ((idx === 0 && mp.scoreA > mp.scoreB) || (idx === 1 && mp.scoreB > mp.scoreA)) wr[tid][mp.map].w++;
-          });
-        });
-      });
-    });
-    var cards = MAPS.map(function (mp) {
-      var s = stat[mp.key], avg = s.games ? (s.rounds / s.games).toFixed(1) : '0.0';
-      return '<div class="map-card">\n<div class="map-card-img" style="background-image:url(\'' + mp.file + '\')">\n<span class="map-card-name">' + esc(mp.key) + '</span>\n</div>\n' +
-        '<div class="map-card-body">\n<div class="map-stats-row"><span>Игр</span><b>' + s.games + '</b></div>\n' +
-        '<div class="map-stats-row"><span>Банов</span><b class="is-red">' + s.bans + '</b></div>\n' +
-        '<div class="map-stats-row"><span>Раундов в среднем</span><b>' + avg + '</b></div>\n' +
-        '<div class="map-stats-row"><span>Побед A / B</span><b>' + s.winsA + ' / ' + s.winsB + '</b></div>\n</div>\n</div>\n';
-    }).join('');
-    var ths = MAPS.map(function (mp) { return '<th style="background-image:url(\'' + mp.file + '\')"><span>' + esc(mp.key) + '</span></th>\n'; }).join('');
-    var rows = state.ranking.map(function (t) {
-      var tds = MAPS.map(function (mp) {
-        var d = wr[t.id] && wr[t.id][mp.key];
-        if (!d || !d.t) return '<td class="map-wr-empty">—</td>';
-        var pct = Math.round((d.w / d.t) * 100);
-        var cls = pct >= 60 ? ' is-good' : (pct < 40 ? ' is-bad' : '');
-        return '<td class="map-wr-cell' + cls + '">' + pct + '%<span>' + d.w + '/' + d.t + '</span></td>';
-      }).join('');
-      return '<tr>\n<td class="map-wr-team">' + esc(teamTag(t)) + '</td>\n' + tds + '\n</tr>\n';
-    }).join('');
-    return '---\nog_url: https://' + 'open-league.online/index.php?page=maps\nactive: maps.html\n---\n' +
-      '<div class="panel">\n<div class="panel-head">Карты<div class="metric-tabs" style="margin:0"><a class="metric-tab is-active" ' + H('maps.html') + '>Все турниры</a></div></div>\n' +
-      '<div class="maps-grid">\n' + cards + '</div>\n</div>\n' +
-      '<div class="panel">\n<div class="panel-head">Винрейт команд по картам</div>\n<div class="map-table-wrap">\n' +
-      '<table class="map-wr-table"><thead><tr><th>Команда</th>\n' + ths + '</tr></thead><tbody>\n' + rows + '</tbody></table>\n</div>\n</div>\n';
-  }
-
   function matchRoundsOf(m) {
     var sum = (m.maps || []).reduce(function (acc, mp) {
       return acc + (parseInt(mp.scoreA, 10) || 0) + (parseInt(mp.scoreB, 10) || 0);
@@ -3732,54 +4053,6 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     if (sum > 0) return sum;
     return Math.max(1, ((parseInt(m.scoreA, 10) || 0) + (parseInt(m.scoreB, 10) || 0)) * 24 || 24);
   }
-  function collectStatEntries(allEvents) {
-    var out = [];
-    allEvents.forEach(function (ev) {
-      (ev.matches || []).forEach(function (m) {
-        if (m.status !== 'finished' || !m.stats) return;
-        var rounds = matchRoundsOf(m);
-        var tA = teamById(m.teamA), tB = teamById(m.teamB);
-        var label = (tA ? teamTag(tA) : 'TBD') + ' vs ' + (tB ? teamTag(tB) : 'TBD');
-        [['teamA', m.teamA], ['teamB', m.teamB]].forEach(function (p) {
-          (m.stats[p[0]] || []).forEach(function (s) {
-            if (!s.pid) return;
-            var e = {
-              pid: String(s.pid), mid: m.id, label: label, rounds: rounds,
-              k: parseFloat(s.k) || 0, d: parseFloat(s.d) || 0, a: parseFloat(s.a) || 0,
-              kast: parseFloat(String(s.kast == null ? '' : s.kast).replace('%', '')) || 0,
-              rating: parseFloat(s.rating) || 0
-            };
-            if (e.k + e.d + e.a === 0 && !e.rating) return;
-            out.push(e);
-          });
-        });
-      });
-    });
-    return out;
-  }
-
-  function buildRecordsPage(allEvents) {
-    var ents = collectStatEntries(allEvents);
-    var defs = [
-      { title: 'Лучший рейтинг за карту', val: function (e) { return e.rating; }, fmt: function (v) { return v.toFixed(2); } },
-      { title: 'Больше всех фрагов за карту', val: function (e) { return e.k; }, fmt: function (v) { return String(v); } },
-      { title: 'Лучший K/D за карту', val: function (e) { return e.d > 0 ? e.k / e.d : e.k; }, fmt: function (v) { return v.toFixed(2); } },
-      { title: 'Больше всех ассистов за карту', val: function (e) { return e.a; }, fmt: function (v) { return String(v); } }
-    ];
-    var cards = defs.map(function (df) {
-      var top = ents.slice().sort(function (x, y) { return df.val(y) - df.val(x); }).slice(0, 10);
-      var body = top.length ? top.map(function (e, i) {
-        return '<div class="record-row"><span class="record-rank">' + (i + 1) + '</span>' +
-          '<a class="record-player" ' + H('player-' + e.pid + '.html') + '>' + esc(playerNick(e.pid)) + '</a>' +
-          '<b class="record-val">' + df.fmt(df.val(e)) + '</b>' +
-          '<a class="record-match" ' + H('match-' + e.mid + '.html') + '>' + esc(e.label) + '</a></div>\n';
-      }).join('') : '<div class="ev-empty">Нет данных</div>\n';
-      return '<div class="record-panel">\n<div class="panel-head">' + esc(df.title) + '</div>\n' + body + '</div>\n';
-    }).join('');
-    return '---\nog_url: https://' + 'open-league.online/index.php?page=records\nactive: records.html\n---\n' +
-      '<div class="record-grid">\n' + cards + '</div>\n';
-  }
-
   function buildPlayersPage(allEvents) {
     var ents = collectStatEntries(allEvents), agg = {};
     ents.forEach(function (e) {
@@ -3828,21 +4101,6 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       '<div class="lb-grid">\n' + cards + '</div>\n';
   }
 
-  function buildEventSharedPages(allEvents, treeItems) {
-    treeItems.push(
-      { path: 'data/events.json', mode: '100644', type: 'blob', content: JSON.stringify(allEvents, null, 1) + '\n' },
-      { path: 'src/pages/main/events.html', mode: '100644', type: 'blob', content: buildEventsListPage(allEvents) },
-      { path: 'src/pages/main/matches.html', mode: '100644', type: 'blob', content: buildMatchesListPage(allEvents) },
-      { path: 'src/pages/main/calendar.html', mode: '100644', type: 'blob', content: buildCalendarPage(allEvents, null) },
-      { path: 'src/pages/main/maps.html', mode: '100644', type: 'blob', content: buildMapsPage(allEvents) },
-      { path: 'src/pages/main/records.html', mode: '100644', type: 'blob', content: buildRecordsPage(allEvents) },
-      { path: 'src/pages/main/players.html', mode: '100644', type: 'blob', content: buildPlayersPage(allEvents) }
-    );
-    allEvents.forEach(function (ev) {
-      treeItems.push({ path: 'src/pages/calendar/calendar-tour-' + ev.id + '.html', mode: '100644', type: 'blob', content: buildCalendarPage(allEvents, ev.id) });
-    });
-  }
-
   document.getElementById('evSaveAllBtn').addEventListener('click', async function () {
     if (!curEv) return;
     var c = getGhCreds();
@@ -3877,6 +4135,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       curEv.id = eid;
       curEv.name = name;
       curEv.status = evStatusSel.value;
+      cabReadEvent();
       curEv.prize = document.getElementById('evPrize').value.trim();
       curEv.dateStart = document.getElementById('evDateStart').value.trim();
       curEv.dateEnd = document.getElementById('evDateEnd').value.trim();
@@ -3953,6 +4212,664 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       setMsg(testEl, 'err', 'Ошибка удаления турнира: ' + esc(e.message));
     }
   }
+
+  // ==================== КАБИНЕТ ТУРНИРА (Шаг 3) ====================
+  var mStatTab = 'all';
+  var mFlat = { A: [], B: [] };
+  var cabMF = { st: 'all', stage: '' };
+  var CAB_FMT = {
+    swiss_playoff: 'Swiss + Плей-офф', swiss_only: 'Только Swiss', groups_playoff: 'Группы + Плей-офф',
+    playoff_only: 'Только Плей-офф', round_robin: 'Круговая лига', aim_1v1: '1v1 Aim Cup'
+  };
+  var CAB_FMTSET = {
+    swiss: ['swiss_playoff', 'swiss_only'], groups: ['groups_playoff'],
+    playoff: ['swiss_playoff', 'groups_playoff', 'playoff_only'], league: ['round_robin'], aim: ['aim_1v1']
+  };
+  var CAB_STAGE = { swiss: ['swiss_playoff', 'swiss_only'], groups: ['groups_playoff'], league: ['round_robin'] };
+  var CAB_RULES = [
+    ['evSwWins', 'swWins', '3'], ['evSwRounds', 'swRounds', '5'], ['evSwBo', 'swBo', 'BO1'], ['evSwBoDecider', 'swBoDecider', 'BO3'],
+    ['evSwSeeding', 'swSeeding', 'random'], ['evSwAdvance', 'swAdvance', '8'],
+    ['evGrCount', 'grCount', '2'], ['evGrMode', 'grMode', 'gsl'], ['evGrAdvance', 'grAdvance', '2'], ['evGrBo', 'grBo', 'BO1'],
+    ['evBrType', 'brType', 'double'], ['evBrSize', 'brSize', '4'], ['evBrBoFinal', 'brBoFinal', 'BO5'],
+    ['evLgRounds', 'lgRounds', '1'], ['evLgPtsWin', 'lgPtsWin', '3'], ['evLgPtsLoss', 'lgPtsLoss', '0'],
+    ['evLgPrizeZone', 'lgPrizeZone', '3'], ['evLgRelZone', 'lgRelZone', '0'],
+    ['evAimBracket', 'aimBracket', 'single'], ['evAimSize', 'aimSize', '8'], ['evAimBo', 'aimBo', 'BO1']
+  ];
+  function cabEl(id) { return document.getElementById(id); }
+  function cabFmt() { return (curEv && curEv.format) || 'swiss_playoff'; }
+  function cabRule(key, def) {
+    var v = curEv && curEv.rules ? curEv.rules[key] : undefined;
+    return (v === undefined || v === '') ? def : v;
+  }
+  function cabIn(list, v) { return list.indexOf(v) >= 0; }
+  function cabTeamLabel(id) {
+    if (!id) return 'TBD';
+    if (cabFmt() === 'aim_1v1') return playerNick(id);
+    var t = teamById(id); return t ? teamTag(t) : ('T' + id);
+  }
+  function cabTeamLogo(id) {
+    var t = teamById(id);
+    return t && t.logo ? '<img alt="" ' + S(t.logo) + '/>' : '';
+  }
+  function cabTeamName(id) { var t = teamById(id); return t ? t.name : ('Команда #' + id); }
+
+  // ---- Формат: показать/скрыть шаги и поля ----
+  function cabApplyFormat() {
+    var f = cabEl('evFormat').value || 'swiss_playoff';
+    document.querySelectorAll('#evFmtPicker .fmt-card').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-fmt') === f); });
+    document.querySelectorAll('[data-fmtset]').forEach(function (el) { el.hidden = !cabIn(CAB_FMTSET[el.getAttribute('data-fmtset')] || [], f); });
+    document.querySelectorAll('.cab-stage').forEach(function (el) { el.hidden = !cabIn(CAB_STAGE[el.getAttribute('data-stage')] || [], f); });
+    cabEl('evTeamsWrap').hidden = (f === 'aim_1v1');
+    cabEl('evPlayersWrap').hidden = (f !== 'aim_1v1');
+    var steps = document.querySelectorAll('#evSubTabs .cab-step');
+    steps.forEach(function (b) {
+      var fo = b.getAttribute('data-for');
+      b.hidden = fo ? fo.split(' ').indexOf(f) < 0 : false;
+    });
+    var stBtn = document.querySelector('[data-evtab="stage"]');
+    if (stBtn) stBtn.textContent = f === 'round_robin' ? 'Лига' : (f === 'groups_playoff' ? 'Группы' : 'Швейцарка');
+    var act = document.querySelector('#evSubTabs .cab-step.active');
+    if (act && act.hidden) document.querySelector('[data-evtab="info"]').click();
+    cabEl('evBarFormat').textContent = CAB_FMT[f] || f;
+    cabEl('evBarFormat').className = 'fmt-chip' + (cabIn(['swiss_playoff', 'swiss_only'], f) ? ' fmt-chip--swiss' : (f === 'round_robin' ? ' fmt-chip--league' : ''));
+    if (curEv) { curEv.format = f; cabRefreshStages(); }
+  }
+  function cabSyncBar() {
+    var s = evStatusSel.value;
+    var el = cabEl('evBarStatus');
+    el.textContent = evStatusLabel(s);
+    el.className = 'cab-status' + (s === 'ongoing' ? ' is-ongoing' : (s === 'finished' ? ' is-finished' : ''));
+  }
+  document.querySelectorAll('#evFmtPicker .fmt-card').forEach(function (b) {
+    b.addEventListener('click', function () { cabEl('evFormat').value = b.getAttribute('data-fmt'); cabApplyFormat(); });
+  });
+  evStatusSel.addEventListener('change', cabSyncBar);
+
+  function cabLoadEvent() {
+    if (!curEv.format) {
+      var hasBr = curEv.bracket && ((curEv.bracket.upper || []).length || (curEv.bracket.lower || []).length || curEv.bracket.final);
+      curEv.format = (curEv.groups && curEv.groups.length) ? 'groups_playoff' : (hasBr || curEv.id ? 'playoff_only' : 'swiss_playoff');
+    }
+    if (!curEv.rules) curEv.rules = {};
+    if (!curEv.players) curEv.players = [];
+    CAB_RULES.forEach(function (r) {
+      var el = cabEl(r[0]); var v = curEv.rules[r[1]];
+      if (el) el.value = (v === undefined || v === '') ? r[2] : String(v);
+    });
+    cabEl('evBr3rd').checked = Boolean(curEv.rules.br3rd);
+    cabEl('evFormat').value = curEv.format;
+    cabEl('evTeamSearch').value = ''; cabEl('evPlayerSearch').value = '';
+    cabApplyFormat(); cabSyncBar();
+    cabRenderPlayers(); cabTeamsUi(); cabFillStageFilter();
+    cabEl('evMvpHint').innerHTML = '';
+    cabRefreshStages();
+  }
+  function cabReadEvent() {
+    curEv.format = cabEl('evFormat').value || 'swiss_playoff';
+    curEv.rules = {};
+    CAB_RULES.forEach(function (r) {
+      var el = cabEl(r[0]); if (!el) return;
+      curEv.rules[r[1]] = el.value;
+    });
+    curEv.rules.br3rd = cabEl('evBr3rd').checked;
+    if (!curEv.players) curEv.players = [];
+  }
+
+  // ---- Выход из кабинета ----
+  cabEl('evBackBtn').addEventListener('click', function () {
+    if (!confirm('Выйти к списку турниров? Несохранённые изменения пропадут.')) return;
+    cabEl('evEditorWrap').style.display = 'none';
+    document.body.classList.remove('cab-open');
+    renderEventsList();
+    window.scrollTo(0, 0);
+  });
+
+  // ---- Участники: поиск, счётчик, выбрать всех ----
+  function cabTeamsUi() {
+    cabEl('evTeamCount').textContent = '(' + (curEv && curEv.teams ? curEv.teams.length : 0) + ')';
+    var q = cabEl('evTeamSearch').value.trim().toLowerCase();
+    document.querySelectorAll('#evTeamsChecklist .adm-team-chk').forEach(function (l) {
+      l.style.display = (!q || l.textContent.toLowerCase().indexOf(q) >= 0) ? '' : 'none';
+    });
+  }
+  cabEl('evTeamSearch').addEventListener('input', cabTeamsUi);
+  cabEl('evTeamsChecklist').addEventListener('change', function () { cabTeamsUi(); cabRefreshStages(); });
+  cabEl('evTeamAllBtn').addEventListener('click', function () {
+    curEv.teams = state.ranking.map(function (t) { return t.id; });
+    renderTeamsChecklist(); refreshTeamDependentSelects(); cabTeamsUi(); cabRefreshStages();
+  });
+  cabEl('evTeamNoneBtn').addEventListener('click', function () {
+    curEv.teams = []; renderTeamsChecklist(); refreshTeamDependentSelects(); cabTeamsUi(); cabRefreshStages();
+  });
+  function cabRenderPlayers() {
+    var box = cabEl('evPlayersChecklist'); box.innerHTML = '';
+    var pids = Object.keys(state.allPlayers || {}).sort(function (a, b) {
+      return String(state.allPlayers[a]).toLowerCase().localeCompare(String(state.allPlayers[b]).toLowerCase());
+    });
+    if (!pids.length) { box.innerHTML = '<div style="color:var(--dim);font-size:12px">Сначала обновите данные с сайта.</div>'; return; }
+    var q = cabEl('evPlayerSearch').value.trim().toLowerCase();
+    pids.forEach(function (pid) {
+      var label = state.allPlayers[pid];
+      if (q && String(label).toLowerCase().indexOf(q) < 0) return;
+      var lbl = document.createElement('label'); lbl.className = 'adm-team-chk';
+      var chk = (curEv.players || []).map(String).indexOf(String(pid)) >= 0;
+      lbl.innerHTML = '<input type="checkbox"' + (chk ? ' checked' : '') + '/><span>' + esc(label) + '</span>';
+      lbl.querySelector('input').addEventListener('change', function (e) {
+        var i = curEv.players.map(String).indexOf(String(pid));
+        if (e.target.checked && i < 0) curEv.players.push(String(pid));
+        if (!e.target.checked && i >= 0) curEv.players.splice(i, 1);
+        cabEl('evPlayerCount').textContent = '(' + curEv.players.length + ')';
+        refreshAwardSelects(); renderBracketEditor();
+      });
+      box.appendChild(lbl);
+    });
+    cabEl('evPlayerCount').textContent = '(' + curEv.players.length + ')';
+  }
+  cabEl('evPlayerSearch').addEventListener('input', cabRenderPlayers);
+  cabEl('evPlayerNoneBtn').addEventListener('click', function () { curEv.players = []; cabRenderPlayers(); refreshAwardSelects(); renderBracketEditor(); });
+  function cabPlayerOptions(selectedId, allowTbd) {
+    var opts = '<option value="">' + (allowTbd ? 'TBD' : '— выберите —') + '</option>';
+    var ids = (curEv.players || []).map(String);
+    var rest = Object.keys(state.allPlayers || {}).filter(function (p) { return ids.indexOf(p) < 0; });
+    function one(pid) { return '<option value="' + pid + '"' + (String(pid) === String(selectedId) ? ' selected' : '') + '>' + esc(state.allPlayers[pid]) + '</option>'; }
+    ids.forEach(function (p) { if (state.allPlayers[p]) opts += one(p); });
+    if (rest.length) opts += '<optgroup label="Другие игроки">' + rest.map(one).join('') + '</optgroup>';
+    return opts;
+  }
+
+  // ---- Фильтры списка матчей ----
+  function cabMatchPass(m) {
+    if (cabMF.st !== 'all' && (m.status || 'finished') !== cabMF.st) return false;
+    if (cabMF.stage && String(m.stage || '') !== cabMF.stage) return false;
+    return true;
+  }
+  function cabFillStageFilter() {
+    var sel = cabEl('evMatchStageFilter'); if (!sel || !curEv) return;
+    var stages = []; (curEv.matches || []).forEach(function (m) { if (m.stage && stages.indexOf(m.stage) < 0) stages.push(m.stage); });
+    sel.innerHTML = '<option value="">Все стадии</option>' + stages.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('');
+    sel.value = stages.indexOf(cabMF.stage) >= 0 ? cabMF.stage : '';
+    cabMF.stage = sel.value;
+  }
+  cabEl('evMatchFilter').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-mf]'); if (!b) return;
+    cabMF.st = b.getAttribute('data-mf');
+    document.querySelectorAll('#evMatchFilter .cab-chip').forEach(function (x) { x.classList.toggle('active', x === b); });
+    renderMatchesList();
+  });
+  cabEl('evMatchStageFilter').addEventListener('change', function (e) { cabMF.stage = e.target.value; renderMatchesList(); });
+
+  // ---- Привязка матча к раунду / слоту сетки ----
+  function cabRoundsMax() {
+    var mx = parseInt(cabRule('swRounds', 5), 10) || 5;
+    if (cabFmt() === 'round_robin') mx = Math.max(mx, cabLeagueTours());
+    (curEv.matches || []).forEach(function (m) { if (parseInt(m.round, 10) > mx) mx = parseInt(m.round, 10); });
+    return mx;
+  }
+  function cabFillMatchLinks(m) {
+    var rs = '<option value="">— не привязан —</option>';
+    for (var i = 1; i <= cabRoundsMax(); i++) rs += '<option value="' + i + '">' + (cabFmt() === 'round_robin' ? 'Тур ' : 'Раунд ') + i + '</option>';
+    cabEl('mRound').innerHTML = rs;
+    cabEl('mRound').value = m && m.round ? String(m.round) : '';
+    var ss = '<option value="">— не привязан —</option>';
+    var b = curEv.bracket || {};
+    ['upper', 'lower'].forEach(function (side) {
+      (b[side] || []).forEach(function (r, ri) {
+        (r.matches || []).forEach(function (bm, mi) {
+          ss += '<option value="' + (side === 'upper' ? 'U' : 'L') + (ri + 1) + '-' + (mi + 1) + '">' + (side === 'upper' ? 'Upper' : 'Lower') + ' · ' + esc(r.title) + ' #' + (mi + 1) + ': ' + esc(cabTeamLabel(bm.a)) + ' vs ' + esc(cabTeamLabel(bm.b)) + '</option>';
+        });
+      });
+    });
+    if (b.final) ss += '<option value="GF">' + esc(b.final.title || 'Grand Final') + ': ' + esc(cabTeamLabel(b.final.a)) + ' vs ' + esc(cabTeamLabel(b.final.b)) + '</option>';
+    cabEl('mSlot').innerHTML = ss;
+    cabEl('mSlot').value = m && m.slot ? m.slot : '';
+  }
+
+  // ---- Статистика по картам ----
+  function cabMapStats(mp) {
+    if (!mp.stats) mp.stats = { teamA: [], teamB: [] };
+    if (!mp.stats.teamA) mp.stats.teamA = [];
+    if (!mp.stats.teamB) mp.stats.teamB = [];
+    return mp.stats;
+  }
+  function cabHasMapStats() {
+    return mDraftMaps.some(function (mp) { return mp.stats && ((mp.stats.teamA || []).length || (mp.stats.teamB || []).length); });
+  }
+  function cabMapRounds(mp) { return Math.max(1, (parseInt(mp.scoreA, 10) || 0) + (parseInt(mp.scoreB, 10) || 0)); }
+  function cabRecalcMaps() {
+    mDraftMaps.forEach(function (mp) {
+      var st = cabMapStats(mp), r = cabMapRounds(mp);
+      ['teamA', 'teamB'].forEach(function (side) {
+        st[side].forEach(function (row) {
+          if (!hasStatInput(row)) { row.kast = ''; row.rating = ''; return; }
+          var res = calcPlayerStat(row.k, row.d, row.a, r);
+          row.kast = res.kast; row.rating = res.rating;
+        });
+      });
+    });
+  }
+  function cabAggregate() {
+    var out = { teamA: [], teamB: [] };
+    ['teamA', 'teamB'].forEach(function (side) {
+      var acc = {}, order = [];
+      mDraftMaps.forEach(function (mp) {
+        var r = cabMapRounds(mp);
+        ((mp.stats && mp.stats[side]) || []).forEach(function (st) {
+          if (!st.pid || !hasStatInput(st)) return;
+          var res = calcPlayerStat(st.k, st.d, st.a, r);
+          var a = acc[st.pid];
+          if (!a) { a = acc[st.pid] = { k: 0, d: 0, a: 0, rw: 0, kast: 0, rat: 0 }; order.push(st.pid); }
+          a.k += parseFloat(st.k) || 0; a.d += parseFloat(st.d) || 0; a.a += parseFloat(st.a) || 0;
+          a.rw += r; a.kast += parseFloat(res.kast) * r; a.rat += parseFloat(res.rating) * r;
+        });
+      });
+      out[side] = order.map(function (pid) {
+        var a = acc[pid];
+        return { pid: String(pid), k: String(a.k), d: String(a.d), a: String(a.a), kast: (a.kast / a.rw).toFixed(1), rating: (a.rat / a.rw).toFixed(2) };
+      });
+    });
+    return out;
+  }
+  function cabLockStats(on) {
+    ['mStatsABox', 'mStatsBBox'].forEach(function (id) {
+      cabEl(id).querySelectorAll('input,select,button').forEach(function (el) { el.disabled = on; });
+    });
+    ['mLoadRosterABtn', 'mLoadRosterBBtn', 'mPasteStatABtn', 'mPasteStatBBtn', 'mAddStatABtn', 'mAddStatBBtn', 'mCopyMapBtn'].forEach(function (id) {
+      var el = cabEl(id); if (el) el.disabled = on;
+    });
+  }
+  function cabSelectStatTab(t) {
+    mStatTab = t;
+    var locked = false;
+    if (t === 'all') {
+      if (cabHasMapStats()) { var ag = cabAggregate(); mDraftStatsA = ag.teamA; mDraftStatsB = ag.teamB; locked = true; }
+      else { mDraftStatsA = mFlat.A; mDraftStatsB = mFlat.B; }
+    } else {
+      var st = cabMapStats(mDraftMaps[t]); mDraftStatsA = st.teamA; mDraftStatsB = st.teamB;
+    }
+    renderDraftStatsSide(cabEl('mStatsABox'), mDraftStatsA);
+    renderDraftStatsSide(cabEl('mStatsBBox'), mDraftStatsB);
+    cabLockStats(locked);
+    document.querySelectorAll('#mStatTabs .cab-maptab').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-t') === String(t));
+    });
+  }
+  function cabRenderStatTabs() {
+    var box = cabEl('mStatTabs');
+    if (typeof mStatTab === 'number' && !mDraftMaps[mStatTab]) mStatTab = 'all';
+    var h = '<button class="cab-maptab" data-t="all" type="button">Общая</button>';
+    mDraftMaps.forEach(function (mp, i) { h += '<button class="cab-maptab" data-t="' + i + '" type="button">Карта ' + (i + 1) + ': ' + esc(mp.map || '') + '</button>'; });
+    box.innerHTML = h;
+    cabSelectStatTab(mStatTab);
+  }
+  cabEl('mStatTabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.cab-maptab'); if (!b) return;
+    var t = b.getAttribute('data-t');
+    cabSelectStatTab(t === 'all' ? 'all' : parseInt(t, 10));
+  });
+  cabEl('mCopyMapBtn').addEventListener('click', function () {
+    if (typeof mStatTab !== 'number' || mStatTab < 1 || !mDraftMaps[0]) { setMsg(evMsgEl, 'err', 'Откройте вкладку Карты 2, 3… — состав копируется с Карты 1.'); return; }
+    var src = cabMapStats(mDraftMaps[0]), dst = cabMapStats(mDraftMaps[mStatTab]);
+    ['teamA', 'teamB'].forEach(function (side) {
+      if (dst[side].length) return;
+      src[side].forEach(function (r) { if (r.pid) dst[side].push(newStatRow(r.pid)); });
+    });
+    cabSelectStatTab(mStatTab);
+  });
+  function cabMatchOpened(m) {
+    mFlat = { A: mDraftStatsA, B: mDraftStatsB };
+    mStatTab = 'all';
+    cabFillMatchLinks(m);
+    cabRenderStatTabs();
+  }
+  function cabFinalizeMatch(mObj) {
+    cabRecalcMaps();
+    mObj.maps = JSON.parse(JSON.stringify(mDraftMaps));
+    if (cabHasMapStats()) {
+      var ag = cabAggregate(); mObj.stats = { teamA: ag.teamA, teamB: ag.teamB };
+    } else {
+      mObj.stats = {
+        teamA: mFlat.A.filter(function (s) { return Boolean(s.pid); }),
+        teamB: mFlat.B.filter(function (s) { return Boolean(s.pid); })
+      };
+    }
+    var rv = cabEl('mRound').value; mObj.round = rv ? parseInt(rv, 10) : '';
+    mObj.slot = cabEl('mSlot').value || '';
+  }
+
+  // ---- Таблицы: Швейцарка / Лига ----
+  function cabMatchDiff(m) {
+    if (m.maps && m.maps.length) {
+      var d = 0; m.maps.forEach(function (mp) { d += (parseInt(mp.scoreA, 10) || 0) - (parseInt(mp.scoreB, 10) || 0); }); return d;
+    }
+    return (parseInt(m.scoreA, 10) || 0) - (parseInt(m.scoreB, 10) || 0);
+  }
+  function cabSeed(id) {
+    for (var i = 0; i < state.ranking.length; i++) if (String(state.ranking[i].id) === String(id)) return i;
+    return 999;
+  }
+  function cabRoundMatches() {
+    return (curEv.matches || []).filter(function (m) { return m.round; });
+  }
+  function cabStandings(ptsWin, ptsLoss) {
+    var tab = {};
+    (curEv.teams || []).forEach(function (id) { tab[String(id)] = { id: String(id), w: 0, l: 0, diff: 0, mw: 0, ml: 0, played: 0, form: [], opp: {} }; });
+    var list = cabRoundMatches().slice().reverse();
+    list.forEach(function (m) {
+      var a = tab[String(m.teamA)], b = tab[String(m.teamB)];
+      if (a && b) { a.opp[String(m.teamB)] = true; b.opp[String(m.teamA)] = true; }
+      if (m.status === 'upcoming' || !a || !b) return;
+      var sa = parseInt(m.scoreA, 10) || 0, sb = parseInt(m.scoreB, 10) || 0;
+      if (sa === sb) return;
+      var d = cabMatchDiff(m);
+      a.played++; b.played++; a.diff += d; b.diff -= d;
+      a.mw += sa; a.ml += sb; b.mw += sb; b.ml += sa;
+      if (sa > sb) { a.w++; b.l++; a.form.push('w'); b.form.push('l'); } else { b.w++; a.l++; a.form.push('l'); b.form.push('w'); }
+    });
+    var arr = Object.keys(tab).map(function (k) {
+      var t = tab[k]; t.pts = t.w * (ptsWin || 0) + t.l * (ptsLoss || 0); t.seed = cabSeed(t.id); return t;
+    });
+    return arr;
+  }
+  function cabSwissCfg() {
+    var winsTo = parseInt(cabRule('swWins', 3), 10) || 3;
+    return { winsTo: winsTo, lossesTo: winsTo, maxRounds: parseInt(cabRule('swRounds', 5), 10) || 5 };
+  }
+  function cabSwissTable() {
+    var cfg = cabSwissCfg();
+    var arr = cabStandings(0, 0).map(function (t) {
+      t.status = t.w >= cfg.winsTo ? 'adv' : (t.l >= cfg.lossesTo ? 'elim' : 'live');
+      return t;
+    });
+    arr.sort(function (x, y) { return (y.w - x.w) || (x.l - y.l) || (y.diff - x.diff) || (x.seed - y.seed); });
+    return arr;
+  }
+  function cabTeamCell(id) {
+    return '<span class="sw-team">' + cabTeamLogo(id) + '<b>' + esc(cabTeamName(id)) + '</b></span>';
+  }
+  function cabRenderSwissStandings() {
+    var box = cabEl('evSwStandings');
+    var t = cabSwissTable();
+    if (!t.length) { box.innerHTML = '<div style="color:var(--dim);font-size:12px">Выберите команды на шаге «Участники».</div>'; return; }
+    var h = '<div class="sw-table"><div class="sw-head"><span>#</span><span>Команда</span><span>В-П</span><span>Диф</span><span>И</span><span>Статус</span></div>';
+    t.forEach(function (r, i) {
+      var cls = r.status === 'adv' ? ' sw-row--adv' : (r.status === 'elim' ? ' sw-row--elim' : '');
+      var rec = r.w + '-' + r.l;
+      var recCls = r.status === 'adv' ? ' is-win' : (r.status === 'elim' ? ' is-loss' : '');
+      var dCls = r.diff > 0 ? ' is-pos' : (r.diff < 0 ? ' is-neg' : '');
+      var badge = r.status === 'adv' ? '<span class="st-badge st-badge--adv">Выход</span>' : (r.status === 'elim' ? '<span class="st-badge st-badge--elim">Выбыла</span>' : '<span class="st-badge st-badge--live">В игре</span>');
+      h += '<div class="sw-row' + cls + '"><span class="sw-pos">' + (i + 1) + '</span>' + cabTeamCell(r.id) +
+        '<span class="sw-num"><span class="sw-rec' + recCls + '">' + rec + '</span></span>' +
+        '<span class="sw-num sw-diff' + dCls + '">' + (r.diff > 0 ? '+' : '') + r.diff + '</span>' +
+        '<span class="sw-num">' + r.played + '</span><span class="sw-st">' + badge + '</span></div>';
+    });
+    box.innerHTML = h + '</div>';
+  }
+  function cabRoundsBoard(box, titlePrefix, onlyRounds) {
+    var byRound = {}, mx = 0;
+    (curEv.matches || []).forEach(function (m, idx) {
+      var r = parseInt(m.round, 10); if (!r) return;
+      (byRound[r] = byRound[r] || []).push({ m: m, idx: idx }); if (r > mx) mx = r;
+    });
+    if (!mx) { box.innerHTML = '<div style="color:var(--dim);font-size:12px">Раундов пока нет — нажмите «Сгенерировать».</div>'; return; }
+    var h = '<div class="sw-rounds">';
+    for (var r = 1; r <= mx; r++) {
+      var cur = r === mx ? ' is-current' : '';
+      h += '<div class="sw-round' + cur + '"><div class="sw-round-title">' + titlePrefix + ' ' + r + '</div>';
+      (byRound[r] || []).slice().reverse().forEach(function (p) {
+        var m = p.m, fin = m.status !== 'upcoming';
+        var sa = parseInt(m.scoreA, 10) || 0, sb = parseInt(m.scoreB, 10) || 0;
+        var wa = fin && sa > sb ? ' is-win' : (fin && sb > sa ? ' is-lose' : '');
+        var wb = fin && sb > sa ? ' is-win' : (fin && sa > sb ? ' is-lose' : '');
+        h += '<div class="sw-pair" data-midx="' + p.idx + '" style="cursor:pointer">' +
+          '<div class="sw-pair-row' + wa + '">' + cabTeamLogo(m.teamA) + '<b>' + esc(cabTeamName(m.teamA)) + '</b><i>' + (fin ? sa : '–') + '</i></div>' +
+          '<div class="sw-pair-row' + wb + '">' + cabTeamLogo(m.teamB) + '<b>' + esc(cabTeamName(m.teamB)) + '</b><i>' + (fin ? sb : '–') + '</i></div></div>';
+      });
+      h += '</div>';
+    }
+    box.innerHTML = h + '</div>';
+    box.querySelectorAll('.sw-pair').forEach(function (el) {
+      el.addEventListener('click', function () {
+        document.querySelector('[data-evtab="matches"]').click();
+        openMatchForm(parseInt(el.getAttribute('data-midx'), 10));
+      });
+    });
+  }
+  function cabRefreshStages() {
+    if (!curEv) return;
+    var f = cabFmt();
+    if (cabIn(CAB_STAGE.swiss, f)) { cabRenderSwissStandings(); cabRoundsBoard(cabEl('evSwRoundsBox'), 'Round'); cabSwissInfo(); }
+    if (f === 'round_robin') { cabRenderLeague(); }
+  }
+  function cabSwissInfo() {
+    var cfg = cabSwissCfg();
+    var mx = 0; cabRoundMatches().forEach(function (m) { if (parseInt(m.round, 10) > mx) mx = parseInt(m.round, 10); });
+    cabEl('evSwInfo').textContent = 'До ' + cfg.winsTo + ' побед / ' + cfg.lossesTo + ' поражений, максимум раундов: ' + cfg.maxRounds + '. Сгенерировано раундов: ' + mx + '. Пары подбираются среди команд с одинаковым счётом, без повторных встреч.';
+  }
+  function cabShuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function cabPairSolve(list, opp, allowRematch) {
+    if (!list.length) return [];
+    var a = list[0];
+    for (var i = list.length - 1; i >= 1; i--) {
+      var b = list[i];
+      if (!allowRematch && opp[a][b]) continue;
+      var rest = list.filter(function (x, k) { return k !== 0 && k !== i; });
+      var r = cabPairSolve(rest, opp, allowRematch);
+      if (r) return [[a, b]].concat(r);
+    }
+    return null;
+  }
+  function cabSwissGenerate() {
+    if (!curEv.teams || curEv.teams.length < 2) { setMsg(evMsgEl, 'err', 'Сначала выберите минимум 2 команды на шаге «Участники».'); return; }
+    var cfg = cabSwissCfg();
+    var cur = 0, pending = false;
+    cabRoundMatches().forEach(function (m) { var r = parseInt(m.round, 10); if (r > cur) cur = r; });
+    cabRoundMatches().forEach(function (m) { if (parseInt(m.round, 10) === cur && m.status === 'upcoming') pending = true; });
+    if (pending) { setMsg(evMsgEl, 'err', 'В раунде ' + cur + ' есть незавершённые матчи — сначала внесите их результаты.'); return; }
+    var n = cur + 1;
+    if (n > cfg.maxRounds) { setMsg(evMsgEl, 'err', 'Достигнут максимум раундов (' + cfg.maxRounds + '). Увеличьте его на шаге «Паспорт».'); return; }
+    var table = cabStandings(0, 0);
+    var opp = {}; table.forEach(function (t) { opp[t.id] = t.opp; });
+    var active = table.filter(function (t) { return t.w < cfg.winsTo && t.l < cfg.lossesTo; });
+    if (active.length < 2) { setMsg(evMsgEl, 'err', 'Не осталось команд для нового раунда — Швейцарка завершена.'); return; }
+    var pairs = [], warn = '';
+    if (n === 1) {
+      var ids = active.map(function (t) { return t.id; });
+      var seeding = cabRule('swSeeding', 'random');
+      if (seeding === 'random') ids = cabShuffle(ids);
+      else if (seeding === 'rating') ids.sort(function (x, y) { return cabSeed(x) - cabSeed(y); });
+      else ids = (curEv.teams || []).map(String);
+      if (ids.length % 2) { setMsg(evMsgEl, 'err', 'Нечётное число команд (' + ids.length + ') — добавьте или уберите одну.'); return; }
+      if (seeding === 'manual') { for (var i = 0; i < ids.length; i += 2) pairs.push([ids[i], ids[i + 1]]); }
+      else { var h = ids.length / 2; for (var j = 0; j < h; j++) pairs.push([ids[j], ids[j + h]]); }
+    } else {
+      var buckets = {};
+      active.forEach(function (t) { var k = t.w + '-' + t.l; (buckets[k] = buckets[k] || []).push(t); });
+      var keys = Object.keys(buckets).sort(function (x, y) {
+        var xs = x.split('-'), ys = y.split('-'); return (parseInt(ys[0], 10) - parseInt(xs[0], 10)) || (parseInt(xs[1], 10) - parseInt(ys[1], 10));
+      });
+      var carry = [];
+      for (var ki = 0; ki < keys.length; ki++) {
+        var grp = carry.concat(buckets[keys[ki]]); carry = [];
+        grp.sort(function (x, y) { return x.seed - y.seed; });
+        var res = null, ids2;
+        if (grp.length % 2) {
+          for (var fi = grp.length - 1; fi >= 0 && !res; fi--) {
+            var restIds = grp.filter(function (x, q) { return q !== fi; }).map(function (x) { return x.id; });
+            var tryRes = cabPairSolve(restIds, opp, false);
+            if (tryRes) { res = tryRes; carry.push(grp[fi]); }
+          }
+          if (!res) {
+            carry.push(grp.pop());
+            ids2 = grp.map(function (x) { return x.id; });
+            res = cabPairSolve(ids2, opp, true);
+            if (res && res.length) warn = ' (в одной из групп пришлось допустить повторную встречу)';
+          }
+        } else {
+          ids2 = grp.map(function (x) { return x.id; });
+          res = cabPairSolve(ids2, opp, false);
+          if (!res) { res = cabPairSolve(ids2, opp, true); if (res && res.length) warn = ' (в одной из групп пришлось допустить повторную встречу)'; }
+        }
+        pairs = pairs.concat(res || []);
+      }
+      if (carry.length) { setMsg(evMsgEl, 'err', 'Не удалось подобрать пару для всех команд (нечётное число в последней группе).'); return; }
+    }
+    var wByTeam = {}; table.forEach(function (t) { wByTeam[t.id] = t; });
+    pairs.forEach(function (p) {
+      var ta = wByTeam[p[0]], tb = wByTeam[p[1]];
+      var decider = (ta && (ta.w === cfg.winsTo - 1 || ta.l === cfg.lossesTo - 1)) || (tb && (tb.w === cfg.winsTo - 1 || tb.l === cfg.lossesTo - 1));
+      curEv.matches.unshift({
+        id: 0, teamA: parseInt(p[0], 10), teamB: parseInt(p[1], 10), scoreA: 0, scoreB: 0, status: 'upcoming',
+        format: (n > 1 && decider) ? cabRule('swBoDecider', 'BO3') : cabRule('swBo', 'BO1'),
+        stage: 'Swiss R' + n, date: todayStr(), time: '19:00', autoloss: '', maps: [],
+        veto: { bans: [], picks: [] }, stats: { teamA: [], teamB: [] }, round: n, slot: ''
+      });
+    });
+    renderMatchesList(); cabFillStageFilter(); cabRefreshStages();
+    setMsg(evMsgEl, 'ok', 'Раунд ' + n + ' создан: ' + pairs.length + ' пар' + warn + '. Матчи добавлены как предстоящие (попадут в Календарь).');
+  }
+  cabEl('evSwGenBtn').addEventListener('click', cabSwissGenerate);
+  cabEl('evSwRecalcBtn').addEventListener('click', function () { cabRefreshStages(); setMsg(evMsgEl, 'ok', 'Таблица Швейцарки пересчитана из матчей.'); });
+
+  // ---- Круговая лига ----
+  function cabLeagueTours() {
+    var n = (curEv.teams || []).length; if (n < 2) return 0;
+    var per = (n % 2 ? n : n - 1);
+    return per * (parseInt(cabRule('lgRounds', 1), 10) || 1);
+  }
+  function cabLeagueSchedule() {
+    var ids = (curEv.teams || []).map(String);
+    if (ids.length < 2) { setMsg(evMsgEl, 'err', 'Выберите минимум 2 команды.'); return; }
+    var arr = ids.slice(); if (arr.length % 2) arr.push(null);
+    var n = arr.length, per = n - 1, circles = parseInt(cabRule('lgRounds', 1), 10) || 1, added = 0;
+    var have = {}; (curEv.matches || []).forEach(function (m) { if (m.round) have[m.round + ':' + [m.teamA, m.teamB].sort().join('-')] = true; });
+    for (var c = 0; c < circles; c++) {
+      var rot = arr.slice();
+      for (var r = 0; r < per; r++) {
+        var tour = c * per + r + 1;
+        for (var i = 0; i < n / 2; i++) {
+          var a = rot[i], b = rot[n - 1 - i]; if (!a || !b) continue;
+          if (c % 2 === 1) { var tmp = a; a = b; b = tmp; }
+          var key = tour + ':' + [parseInt(a, 10), parseInt(b, 10)].sort().join('-');
+          if (have[key]) continue; have[key] = true;
+          curEv.matches.push({
+            id: 0, teamA: parseInt(a, 10), teamB: parseInt(b, 10), scoreA: 0, scoreB: 0, status: 'upcoming',
+            format: cabRule('grBo', 'BO1'), stage: 'Тур ' + tour, date: todayStr(), time: '19:00', autoloss: '', maps: [],
+            veto: { bans: [], picks: [] }, stats: { teamA: [], teamB: [] }, round: tour, slot: ''
+          }); added++;
+        }
+        rot.splice(1, 0, rot.pop());
+      }
+    }
+    renderMatchesList(); cabFillStageFilter(); cabRefreshStages();
+    setMsg(evMsgEl, 'ok', 'Расписание лиги: добавлено матчей — ' + added + ' (туров: ' + (per * circles) + ').');
+  }
+  function cabRenderLeague() {
+    var box = cabEl('evLgStandings');
+    var pw = parseInt(cabRule('lgPtsWin', 3), 10) || 0, pl = parseInt(cabRule('lgPtsLoss', 0), 10) || 0;
+    var prize = parseInt(cabRule('lgPrizeZone', 3), 10) || 0, rel = parseInt(cabRule('lgRelZone', 0), 10) || 0;
+    var t = cabStandings(pw, pl);
+    t.sort(function (x, y) { return (y.pts - x.pts) || (y.diff - x.diff) || (x.seed - y.seed); });
+    if (!t.length) { box.innerHTML = '<div style="color:var(--dim);font-size:12px">Выберите команды на шаге «Участники».</div>'; }
+    else {
+      var h = '<div class="sw-table"><div class="sw-head"><span>#</span><span>Команда</span><span>В-П</span><span>Раунды ±</span><span>Очки</span><span>Форма</span></div>';
+      t.forEach(function (r, i) {
+        var zone = (i < prize) ? ' sw-row--zone-top' : ((rel && i >= t.length - rel) ? ' sw-row--elim' : '');
+        var form = r.form.slice(-5).map(function (x) { return '<i class="' + x + '"></i>'; }).join('');
+        h += '<div class="sw-row' + zone + '"><span class="sw-pos">' + (i + 1) + '</span>' + cabTeamCell(r.id) +
+          '<span class="sw-num"><span class="sw-rec">' + r.w + '-' + r.l + '</span></span>' +
+          '<span class="sw-num sw-diff' + (r.diff > 0 ? ' is-pos' : (r.diff < 0 ? ' is-neg' : '')) + '">' + (r.diff > 0 ? '+' : '') + r.diff + '</span>' +
+          '<span class="sw-num"><b>' + r.pts + '</b></span><span class="sw-st"><span class="lg-form">' + form + '</span></span></div>';
+      });
+      box.innerHTML = h + '</div>';
+    }
+    cabRoundsBoard(cabEl('evLgSchedule'), 'Тур');
+  }
+  cabEl('evLgScheduleBtn').addEventListener('click', cabLeagueSchedule);
+  cabEl('evLgCalcBtn').addEventListener('click', function () { cabRefreshStages(); setMsg(evMsgEl, 'ok', 'Таблица лиги пересчитана из матчей.'); });
+
+  // ---- Сетка: пресеты 8/16 и подтягивание счетов ----
+  function cabMk(titles, sizes) {
+    return titles.map(function (t, i) {
+      var ms = []; for (var k = 0; k < sizes[i]; k++) ms.push(emptyBrMatch());
+      return { title: t, matches: ms };
+    });
+  }
+  function cabGF() { return { title: 'Grand Final', a: '', sa: '', b: '', sb: '' }; }
+  function cabPreset(upT, upS, loT, loS) {
+    curEv.bracket = { upper: cabMk(upT, upS), lower: loT ? cabMk(loT, loS) : [], final: cabGF() };
+    renderBracketEditor();
+  }
+  cabEl('brPresetSE8').addEventListener('click', function () { cabPreset(['Quarter-finals', 'Semi-finals'], [4, 2]); });
+  cabEl('brPresetSE16').addEventListener('click', function () { cabPreset(['Round of 16', 'Quarter-finals', 'Semi-finals'], [8, 4, 2]); });
+  cabEl('brPresetDE8').addEventListener('click', function () {
+    cabPreset(['Quarter-finals', 'Semi-finals', 'Upper Final'], [4, 2, 1], ['Lower R1', 'Lower R2', 'Lower R3', 'Lower Final'], [2, 2, 1, 1]);
+  });
+  cabEl('brPresetDE16').addEventListener('click', function () {
+    cabPreset(['Round of 16', 'Quarter-finals', 'Semi-finals', 'Upper Final'], [8, 4, 2, 1],
+      ['Lower R1', 'Lower R2', 'Lower R3', 'Lower R4', 'Lower R5', 'Lower Final'], [4, 4, 2, 2, 1, 1]);
+  });
+  function cabFindBracketMatch(bm, key) {
+    if (!bm.a || !bm.b) return null;
+    var best = null;
+    (curEv.matches || []).forEach(function (m) {
+      if (m.status === 'upcoming') return;
+      var same = (String(m.teamA) === String(bm.a) && String(m.teamB) === String(bm.b)) || (String(m.teamA) === String(bm.b) && String(m.teamB) === String(bm.a));
+      if (!same) return;
+      if (m.slot === key) best = m;
+      else if (!best && !m.slot && !m.round && !/^(group|swiss|тур)/i.test(String(m.stage || ''))) best = m;
+    });
+    return best;
+  }
+  cabEl('evBrPullBtn').addEventListener('click', function () {
+    var b = curEv.bracket || {}, n = 0;
+    function fill(bm, key) {
+      var m = cabFindBracketMatch(bm, key); if (!m) return;
+      var straight = String(m.teamA) === String(bm.a);
+      bm.sa = String(straight ? m.scoreA : m.scoreB); bm.sb = String(straight ? m.scoreB : m.scoreA);
+      if (!m.slot) m.slot = key; n++;
+    }
+    ['upper', 'lower'].forEach(function (side) {
+      (b[side] || []).forEach(function (r, ri) { (r.matches || []).forEach(function (bm, mi) { fill(bm, (side === 'upper' ? 'U' : 'L') + (ri + 1) + '-' + (mi + 1)); }); });
+    });
+    if (b.final) fill(b.final, 'GF');
+    renderBracketEditor();
+    setMsg(evMsgEl, n ? 'ok' : 'err', n ? 'Подтянуто счетов из матчей: ' + n + '.' : 'Подходящих сыгранных матчей не найдено (команды в слоте должны совпадать с матчем).');
+  });
+
+  // ---- Итоги: подсказка MVP ----
+  cabEl('evSuggestMvpBtn').addEventListener('click', function () {
+    var acc = {};
+    (curEv.matches || []).forEach(function (m) {
+      if (m.status === 'upcoming' || !m.stats) return;
+      var rounds = 0;
+      if (m.maps && m.maps.length) m.maps.forEach(function (mp) { rounds += (parseInt(mp.scoreA, 10) || 0) + (parseInt(mp.scoreB, 10) || 0); });
+      if (!rounds) rounds = 24;
+      ['teamA', 'teamB'].forEach(function (side) {
+        (m.stats[side] || []).forEach(function (st) {
+          if (!st.pid || !hasStatInput(st)) return;
+          var r = parseFloat(st.rating); if (!isFinite(r)) r = parseFloat(calcPlayerStat(st.k, st.d, st.a, rounds).rating);
+          var a = acc[st.pid] || (acc[st.pid] = { rw: 0, rat: 0, k: 0, d: 0, n: 0 });
+          a.rw += rounds; a.rat += r * rounds; a.k += parseFloat(st.k) || 0; a.d += parseFloat(st.d) || 0; a.n++;
+        });
+      });
+    });
+    var top = Object.keys(acc).map(function (pid) { var a = acc[pid]; return { pid: pid, rating: a.rat / a.rw, kd: a.d > 0 ? a.k / a.d : a.k, n: a.n }; })
+      .sort(function (x, y) { return y.rating - x.rating; }).slice(0, 3);
+    var box = cabEl('evMvpHint');
+    if (!top.length) { box.innerHTML = 'Нет статистики игроков в сыгранных матчах — внесите K / D / A.'; return; }
+    box.innerHTML = '<div style="margin-top:6px">Топ-3 по Rating 3.0:</div>' + top.map(function (p, i) {
+      return '<div class="adm-row" style="margin-top:6px"><span style="color:#fff;font-weight:700">' + (i + 1) + '. ' + esc(String(state.allPlayers[p.pid] || ('Player #' + p.pid))) + '</span>' +
+        '<span>Rating ' + p.rating.toFixed(2) + ' · K/D ' + p.kd.toFixed(2) + ' · матчей: ' + p.n + '</span>' +
+        '<button type="button" class="btn-default cab-mvp-pick" data-pid="' + esc(p.pid) + '" style="padding:3px 9px;font-size:10px">Выбрать</button></div>';
+    }).join('');
+    box.querySelectorAll('.cab-mvp-pick').forEach(function (bt) {
+      bt.addEventListener('click', function () { cabEl('evMvp').value = bt.getAttribute('data-pid'); });
+    });
+  });
+
 
   loadGh();
   if (cleanRepo(repoEl.value) && cleanToken(tokenEl.value)) syncSiteData();
