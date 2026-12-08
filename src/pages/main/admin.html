@@ -520,7 +520,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
         <span class="cab-status" id="evBarStatus">Скоро</span>
       </div>
       <div class="cab-actions">
-        <label class="adm-check" title="Пересобрать страницы player-*.html и team-*.html"><input id="evUpdateProfiles" type="checkbox" disabled/> Профили игроков и команд (скоро)</label>
+        <label class="adm-check" title="Пересобрать страницы player-*.html и team-*.html"><input id="evUpdateProfiles" type="checkbox" checked/> Обновлять профили игроков и команд</label>
         <button class="btn-primary" id="evSaveAllBtn" style="padding:8px 16px;font-size:11px" type="button">Сохранить и опубликовать на сайт</button>
       </div>
     </div>
@@ -541,7 +541,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
         <div class="cab-fmtset" data-fmtset="swiss"><div class="adm-grid"><div class="adm-field"><label>Побед до выхода</label><select class="input" id="evSwWins"><option value="3">До 3 побед (3-0 … 3-2)</option><option value="2">До 2 побед (2-0 … 2-1)</option></select></div><div class="adm-field"><label>Раундов (макс.)</label><input class="input" id="evSwRounds" type="number" min="1" max="9" value="5"/></div><div class="adm-field"><label>Формат обычных матчей</label><select class="input" id="evSwBo"><option value="BO1">BO1</option><option value="BO3">BO3</option></select></div><div class="adm-field"><label>Формат решающих матчей</label><select class="input" id="evSwBoDecider"><option value="BO3">BO3</option><option value="BO1">BO1</option></select></div><div class="adm-field"><label>Рассев 1-го раунда</label><select class="input" id="evSwSeeding"><option value="random">Случайно</option><option value="rating">По рейтингу</option><option value="manual">Вручную</option></select></div><div class="adm-field"><label>Выходят в плей-офф</label><input class="input" id="evSwAdvance" type="number" min="2" max="32" value="8"/></div></div></div>
         <div class="cab-fmtset" data-fmtset="groups" hidden><div class="adm-grid"><div class="adm-field"><label>Групп</label><input class="input" id="evGrCount" type="number" min="1" max="8" value="2"/></div><div class="adm-field"><label>Режим группы</label><select class="input" id="evGrMode"><option value="gsl">GSL (двойной шанс)</option><option value="round_robin">Круг (все со всеми)</option></select></div><div class="adm-field"><label>Выходят из группы</label><input class="input" id="evGrAdvance" type="number" min="1" max="8" value="2"/></div><div class="adm-field"><label>Формат матчей группы</label><select class="input" id="evGrBo"><option value="BO1">BO1</option><option value="BO3">BO3</option></select></div></div></div>
         <div class="cab-fmtset" data-fmtset="playoff" hidden><div class="adm-grid"><div class="adm-field"><label>Тип сетки</label><select class="input" id="evBrType"><option value="double">Double Elimination</option><option value="single">Single Elimination</option></select></div><div class="adm-field"><label>Команд в сетке</label><select class="input" id="evBrSize"><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="16">16</option></select></div><div class="adm-field"><label>Матч за 3-е место</label><label class="adm-check" style="height:38px"><input id="evBr3rd" type="checkbox"/> Играть (только Single)</label></div><div class="adm-field"><label>Формат финала</label><select class="input" id="evBrBoFinal"><option value="BO5">BO5</option><option value="BO3">BO3</option></select></div></div></div>
-        <div class="cab-fmtset" data-fmtset="league" hidden><div class="adm-grid"><div class="adm-field"><label>Кругов</label><select class="input" id="evLgRounds"><option value="1">1 круг</option><option value="2">2 круга</option></select></div><div class="adm-field"><label>Очков за победу</label><input class="input" id="evLgPtsWin" type="number" min="0" max="9" value="3"/></div><div class="adm-field"><label>Очков за поражение</label><input class="input" id="evLgPtsLoss" type="number" min="0" max="9" value="0"/></div><div class="adm-field"><label>Призовых мест (зелёная зона)</label><input class="input" id="evLgPrizeZone" type="number" min="0" max="16" value="3"/></div><div class="adm-field"><label>Мест вылета (красная зона)</label><input class="input" id="evLgRelZone" type="number" min="0" max="16" value="0"/></div></div></div>
+        <div class="cab-fmtset" data-fmtset="league" hidden><div class="adm-grid"><div class="adm-field"><label>Кругов</label><select class="input" id="evLgRounds"><option value="1">1 круг</option><option value="2">2 круга</option></select></div><div class="adm-field"><label>Формат матчей лиги</label><select class="input" id="evLgBo"><option value="BO1">BO1</option><option value="BO2">BO2 (возможна ничья)</option><option value="BO3">BO3</option></select></div><div class="adm-field"><label>Очков за победу</label><input class="input" id="evLgPtsWin" type="number" min="0" max="9" value="3"/></div><div class="adm-field"><label>Очков за поражение</label><input class="input" id="evLgPtsLoss" type="number" min="0" max="9" value="0"/></div><div class="adm-field"><label>Очков за ничью</label><input class="input" id="evLgPtsDraw" type="number" min="0" max="9" value="1"/></div><div class="adm-field"><label>Призовых мест (зелёная зона)</label><input class="input" id="evLgPrizeZone" type="number" min="0" max="16" value="3"/></div><div class="adm-field"><label>Мест вылета (красная зона)</label><input class="input" id="evLgRelZone" type="number" min="0" max="16" value="0"/></div></div></div>
         <div class="cab-fmtset" data-fmtset="aim" hidden><div class="adm-grid"><div class="adm-field"><label>Тип сетки</label><select class="input" id="evAimBracket"><option value="single">Single Elimination</option><option value="double">Double Elimination</option></select></div><div class="adm-field"><label>Игроков</label><select class="input" id="evAimSize"><option value="8">8</option><option value="16">16</option><option value="32">32</option></select></div><div class="adm-field"><label>Формат матчей</label><select class="input" id="evAimBo"><option value="BO1">BO1</option><option value="BO3">BO3</option></select></div></div></div>
       </div>
       <div class="cab-card">
@@ -629,7 +629,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
         <div class="cab-card">
           <div class="cab-toolbar">
             <div class="cab-card-title" style="margin:0">Групповой этап</div>
-            <div class="adm-row" style="gap:6px"><button class="btn-default" id="evCalcGroupsBtn" style="padding:5px 10px;font-size:10px" type="button">Посчитать W-L и очки по матчам</button><button class="btn-default" id="evAddGroupBtn" style="padding:5px 10px;font-size:10px" type="button">+ Добавить группу</button></div>
+            <div class="adm-row" style="gap:6px;flex-wrap:wrap"><button class="btn-default" id="evGrDistBtn" style="padding:5px 10px;font-size:10px" type="button">Распределить команды по группам</button><button class="btn-default" id="evGrGenBtn" style="padding:5px 10px;font-size:10px" type="button">Создать матчи групп</button><button class="btn-default" id="evCalcGroupsBtn" style="padding:5px 10px;font-size:10px" type="button">Посчитать W-L и очки по сыгранным матчам</button><button class="btn-default" id="evAddGroupBtn" style="padding:5px 10px;font-size:10px" type="button">+ Добавить группу</button></div>
           </div>
           <div id="evGroupsBox"><div style="color:var(--dim);font-size:12px">Группы не добавлены — на странице турнира отобразится общая таблица участников (если есть матчи или команды).</div></div>
         </div>
@@ -761,6 +761,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
             <button class="btn-default" id="brPresetSE4" style="padding:4px 10px;font-size:10px" type="button">Single (4)</button>
             <button class="btn-default" id="brPresetSE8" style="padding:4px 10px;font-size:10px" type="button">Single (8)</button>
             <button class="btn-default" id="brPresetSE16" style="padding:4px 10px;font-size:10px" type="button">Single (16)</button>
+            <button class="btn-default" id="brPresetSE32" style="padding:4px 10px;font-size:10px" type="button">Single (32)</button>
             <button class="btn-default" id="brPresetDE4" style="padding:4px 10px;font-size:10px" type="button">Double (4)</button>
             <button class="btn-default" id="brPresetDE6" style="padding:4px 10px;font-size:10px" type="button">Double (6)</button>
             <button class="btn-default" id="brPresetDE8" style="padding:4px 10px;font-size:10px" type="button">Double (8)</button>
@@ -1274,6 +1275,8 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
   }
 
   function buildTeamPage(team, players) {
+    var pAgg = {};
+    try { pAgg = evAggPlayerStats(state.events || []); } catch (e) { pAgg = {}; }
     var main = players.filter(function (p) { return p.status === 'main'; });
     var res = players.filter(function (p) { return p.status === 'reserve'; });
     var tgHtml = '';
@@ -1289,8 +1292,8 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       return '<a class="pcard" ' + H('player-' + p.id + '.html') + '>\n<span class="pcard-line"></span>\n' +
         '<div class="pcard-top">\n<span class="pcard-avwrap">\n' + ava + '\n' + roleBadge(p, false) + '\n</span>\n</div>\n' +
         '<div class="pcard-name">' + flagImg(p.flag) + ' ' + esc(p.nick) + '</div>\n' +
-        '<div class="pcard-stats">\n<div class="pcard-stat"><b class="is-low">0.00</b><span>Rating</span></div>\n' +
-        '<div class="pcard-stat"><b>0.00</b><span>K/D</span></div>\n<div class="pcard-stat"><b>0.0%</b><span>KAST</span></div>\n</div>\n</a>\n';
+        '<div class="pcard-stats">\n<div class="pcard-stat"><b class="' + evRatingCls(pAgg[p.id] ? pAgg[p.id].rating : 0) + '">' + (pAgg[p.id] ? pAgg[p.id].rating : 0).toFixed(2) + '</b><span>Rating</span></div>\n' +
+        '<div class="pcard-stat"><b>' + (pAgg[p.id] ? pAgg[p.id].kd : 0).toFixed(2) + '</b><span>K/D</span></div>\n<div class="pcard-stat"><b>' + (pAgg[p.id] ? pAgg[p.id].kast : 0).toFixed(1) + '%</b><span>KAST</span></div>\n</div>\n</a>\n';
     }).join('');
 
     var resHtml = '';
@@ -1301,8 +1304,8 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
           '<span class="bavatar">' + bava + '</span>\n' +
           '<span class="binfo">\n<span class="bname">' + flagImg(p.flag) + ' ' + esc(p.nick) + '</span>\n' +
           '<span class="bmeta">' + roleBadge(p, true) + ' ' + esc(p.role) + (p.age ? ' ' + esc(p.age) + ' лет' : '') + '</span>\n</span>\n' +
-          '<span class="bstats">\n<b class="is-low">0.00</b>\n<span>Rating</span>\n</span>\n' +
-          '<span class="bstats">\n<b>0.00</b>\n<span>K/D</span>\n</span>\n' +
+          '<span class="bstats">\n<b class="' + evRatingCls(pAgg[p.id] ? pAgg[p.id].rating : 0) + '">' + (pAgg[p.id] ? pAgg[p.id].rating : 0).toFixed(2) + '</b>\n<span>Rating</span>\n</span>\n' +
+          '<span class="bstats">\n<b>' + (pAgg[p.id] ? pAgg[p.id].kd : 0).toFixed(2) + '</b>\n<span>K/D</span>\n</span>\n' +
           '<span class="btag">Запас</span>\n</a>\n';
       }).join('');
       resHtml = '<div class="panel">\n<div class="panel-head panel-head--gold">\nЗапас\n' +
@@ -2697,28 +2700,117 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     curEv.groups.push({ name: 'Group ' + letter, rows: [] });
     renderGroupsEditor();
   });
+  // --- Группы: автораспределение, матчи, подсчёт W-L ---
+  function cabMkGrMatch(a, b, stage) {
+    return {
+      id: 0, teamA: parseInt(a, 10), teamB: parseInt(b, 10), scoreA: 0, scoreB: 0, status: 'upcoming',
+      format: cabRule('grBo', 'BO1'), stage: stage, date: todayStr(), time: '19:00', autoloss: '', maps: [],
+      veto: { bans: [], picks: [] }, stats: { teamA: [], teamB: [] }, round: '', slot: ''
+    };
+  }
+  function cabGrOf(g, label) {
+    var st = g.name + ' · ' + label;
+    return (curEv.matches || []).filter(function (m) { return m.stage === st; });
+  }
+  function cabGrDone(list) {
+    return list.length > 0 && list.every(function (m) {
+      return m.status === 'finished' && (parseInt(m.scoreA, 10) || 0) !== (parseInt(m.scoreB, 10) || 0);
+    });
+  }
+  function cabGrWin(m) { return (parseInt(m.scoreA, 10) || 0) > (parseInt(m.scoreB, 10) || 0) ? m.teamA : m.teamB; }
+  function cabGrLose(m) { return (parseInt(m.scoreA, 10) || 0) > (parseInt(m.scoreB, 10) || 0) ? m.teamB : m.teamA; }
+  function cabGrDistribute() {
+    if (!curEv) return;
+    cabSyncRules();
+    var n = Math.max(1, Math.min(8, parseInt(cabRule('grCount', '2'), 10) || 1));
+    var ids = (curEv.teams || []).slice();
+    if (ids.length < 2) return setMsg(evMsgEl, 'err', 'Сначала выберите минимум 2 команды на шаге «Участники».');
+    if (curEv.groups.some(function (g) { return g.rows.length; }) && !confirm('Текущие группы будут пересозданы (матчи не удаляются). Продолжить?')) return;
+    ids.sort(function (a, b) { return cabSeed(a) - cabSeed(b); });
+    var gs = [];
+    for (var i = 0; i < n; i++) gs.push({ name: 'Group ' + String.fromCharCode(65 + i), rows: [] });
+    ids.forEach(function (id, i) {
+      var r = Math.floor(i / n), k = i % n;
+      if (r % 2) k = n - 1 - k;
+      gs[k].rows.push({ teamId: parseInt(id, 10), rec: '0-0', state: 'norm' });
+    });
+    curEv.groups = gs;
+    renderGroupsEditor();
+    setMsg(evMsgEl, 'ok', 'Команды распределены по группам (змейкой по рейтингу): ' + n + ' гр. Не забудьте сохранить турнир.');
+  }
+  function cabGrGenerate() {
+    if (!curEv) return;
+    cabSyncRules();
+    if (!curEv.groups.length) return setMsg(evMsgEl, 'err', 'Сначала создайте группы.');
+    var mode = cabRule('grMode', 'gsl'), added = 0, notes = [];
+    curEv.groups.forEach(function (g) {
+      var ids = g.rows.map(function (r) { return r.teamId; }).filter(Boolean);
+      if (ids.length < 2) { notes.push(g.name + ': мало команд'); return; }
+      ids.forEach(function (id) {
+        if (!curEv.teams.some(function (x) { return String(x) === String(id); })) curEv.teams.push(id);
+      });
+      function add(a, b, label) { curEv.matches.push(cabMkGrMatch(a, b, g.name + ' · ' + label)); added++; }
+      if (mode === 'round_robin') {
+        var have = {};
+        cabGrOf(g, 'Круг').forEach(function (m) { have[[m.teamA, m.teamB].sort().join('-')] = true; });
+        for (var i = 0; i < ids.length; i++) {
+          for (var j = i + 1; j < ids.length; j++) {
+            if (!have[[ids[i], ids[j]].sort().join('-')]) add(ids[i], ids[j], 'Круг');
+          }
+        }
+        return;
+      }
+      if (ids.length !== 4) { notes.push(g.name + ': для GSL нужно ровно 4 команды'); return; }
+      var op = cabGrOf(g, 'Opening'), wm = cabGrOf(g, 'Winners'), em = cabGrOf(g, 'Elimination'), dm = cabGrOf(g, 'Decider');
+      if (!op.length) { add(ids[0], ids[3], 'Opening'); add(ids[1], ids[2], 'Opening'); return; }
+      if (!wm.length && !em.length) {
+        if (op.length === 2 && cabGrDone(op)) {
+          add(cabGrWin(op[0]), cabGrWin(op[1]), 'Winners');
+          add(cabGrLose(op[0]), cabGrLose(op[1]), 'Elimination');
+        } else notes.push(g.name + ': завершите стартовые матчи');
+        return;
+      }
+      if (!dm.length) {
+        if (wm.length === 1 && em.length === 1 && cabGrDone(wm) && cabGrDone(em)) add(cabGrLose(wm[0]), cabGrWin(em[0]), 'Decider');
+        else notes.push(g.name + ': завершите матчи Winners и Elimination');
+      }
+    });
+    renderTeamsChecklist();
+    renderMatchesList();
+    setMsg(evMsgEl, added ? 'ok' : 'err', (added ? 'Создано матчей групп: ' + added + '.' : 'Новых матчей нет.') + (notes.length ? ' ' + notes.join('; ') + '.' : '') + (mode === 'gsl' && added ? ' Следующие матчи GSL создаются этой же кнопкой после результатов.' : ''));
+  }
+  document.getElementById('evGrDistBtn').addEventListener('click', cabGrDistribute);
+  document.getElementById('evGrGenBtn').addEventListener('click', cabGrGenerate);
   document.getElementById('evCalcGroupsBtn').addEventListener('click', function () {
     if (!curEv) return;
     if (!curEv.groups.length) return setMsg(evMsgEl, 'err', 'Сначала добавьте хотя бы одну группу.');
+    cabSyncRules();
+    var adv = parseInt(cabRule('grAdvance', '2'), 10) || 1;
     var fin = (curEv.matches || []).filter(function (m) { return m.status === 'finished'; });
     var grp = fin.filter(function (m) { return /group|групп/i.test(String(m.stage || '')); });
     var srcM = grp.length ? grp : fin;
     var recs = {};
     srcM.forEach(function (m) {
-      var a = parseInt(m.scoreA, 10) || 0, b = parseInt(m.scoreB, 10) || 0;
-      if (!recs[m.teamA]) recs[m.teamA] = { w: 0, l: 0 };
-      if (!recs[m.teamB]) recs[m.teamB] = { w: 0, l: 0 };
+      var a = parseInt(m.scoreA, 10) || 0, b = parseInt(m.scoreB, 10) || 0, d = cabMatchDiff(m);
+      if (!recs[m.teamA]) recs[m.teamA] = { w: 0, l: 0, diff: 0 };
+      if (!recs[m.teamB]) recs[m.teamB] = { w: 0, l: 0, diff: 0 };
+      recs[m.teamA].diff += d; recs[m.teamB].diff -= d;
       if (a > b) { recs[m.teamA].w++; recs[m.teamB].l++; }
       else if (b > a) { recs[m.teamB].w++; recs[m.teamA].l++; }
     });
+    var marked = 0;
     curEv.groups.forEach(function (g) {
-      g.rows.forEach(function (rw) {
-        var r = recs[rw.teamId];
-        rw.rec = (r ? r.w : 0) + '-' + (r ? r.l : 0);
+      function R(rw) { return recs[rw.teamId] || { w: 0, l: 0, diff: 0 }; }
+      var played = g.rows.some(function (rw) { var r = R(rw); return (r.w + r.l) > 0; });
+      g.rows.forEach(function (rw) { var r = R(rw); rw.rec = r.w + '-' + r.l; });
+      g.rows.sort(function (x, y) {
+        var a = R(x), b = R(y);
+        return (b.w - a.w) || (a.l - b.l) || (b.diff - a.diff) || (cabSeed(x.teamId) - cabSeed(y.teamId));
       });
+      if (played) { g.rows.forEach(function (rw, i) { rw.state = i < adv ? 'win' : 'loss'; }); marked++; }
     });
     renderGroupsEditor();
-    setMsg(evMsgEl, 'ok', 'W-L пересчитан по матчам: ' + srcM.length + (grp.length ? ' (групповая стадия)' : ' (все завершённые)') + '. Не забудьте сохранить турнир.');
+    setMsg(evMsgEl, 'ok', 'W-L пересчитан по матчам: ' + srcM.length + (grp.length ? ' (групповая стадия)' : ' (все завершённые)') + '. Статусы выставлены в группах: ' + marked + ' (проходят первые ' + adv + '). Не забудьте сохранить турнир.');
   });
 
   // --- Сетка плей-офф ---
@@ -2805,6 +2897,30 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       gfDiv.querySelector('.gf-sb').addEventListener('input', function (e) { gf.sb = e.target.value; });
     }
     box.appendChild(gfDiv);
+    var th = curEv.bracket.third;
+    if (th) {
+      var thDiv = document.createElement('div');
+      thDiv.className = 'adm-box';
+      thDiv.innerHTML =
+        '<div class="adm-row" style="justify-content:space-between;margin-bottom:8px"><strong style="color:#f0a25c;font-size:12px">МАТЧ ЗА 3-Е МЕСТО</strong><button type="button" class="btn-danger th-del" style="padding:4px 10px;font-size:10px">Убрать матч</button></div>' +
+        '<div class="adm-bmatch">' +
+          '<select class="input th-a" style="margin:0;height:34px">' + teamOptionsHtml(th.a, true, true) + '</select>' +
+          '<input type="text" class="input th-sa" style="margin:0;height:34px;text-align:center" value="' + esc(th.sa) + '" placeholder="-"/>' +
+          '<span style="color:var(--dim);text-align:center">:</span>' +
+          '<input type="text" class="input th-sb" style="margin:0;height:34px;text-align:center" value="' + esc(th.sb) + '" placeholder="-"/>' +
+          '<select class="input th-b" style="margin:0;height:34px">' + teamOptionsHtml(th.b, true, true) + '</select>' +
+        '</div>';
+      thDiv.querySelector('.th-a').addEventListener('change', function (e) { th.a = e.target.value ? parseInt(e.target.value, 10) : ''; });
+      thDiv.querySelector('.th-b').addEventListener('change', function (e) { th.b = e.target.value ? parseInt(e.target.value, 10) : ''; });
+      thDiv.querySelector('.th-sa').addEventListener('input', function (e) { th.sa = e.target.value; });
+      thDiv.querySelector('.th-sb').addEventListener('input', function (e) { th.sb = e.target.value; });
+      thDiv.querySelector('.th-del').addEventListener('click', function () {
+        delete curEv.bracket.third;
+        cabEl('evBr3rd').checked = false; cabSyncRules();
+        renderBracketEditor();
+      });
+      box.appendChild(thDiv);
+    }
   }
 
   document.getElementById('brPresetDE4').addEventListener('click', function () {
@@ -2843,6 +2959,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       lower: [],
       final: { title: 'Grand Final', a: '', sa: '', b: '', sb: '' }
     };
+    if (cabEl('evBr3rd').checked) curEv.bracket.third = cabNew3rd();
     renderBracketEditor();
   });
   document.getElementById('brClearBtn').addEventListener('click', function () {
@@ -3211,8 +3328,10 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     if (editingMatchIdx >= 0) curEv.matches[editingMatchIdx] = mObj;
     else curEv.matches.unshift(mObj);
 
+    if (cabFmt() !== 'aim_1v1') {
     if (!curEv.teams.some(function (x) { return String(x) === String(tA); })) curEv.teams.push(tA);
     if (!curEv.teams.some(function (x) { return String(x) === String(tB); })) curEv.teams.push(tB);
+    }
     renderTeamsChecklist();
     renderMatchesList();
     document.getElementById('evMatchFormBox').style.display = 'none';
@@ -3355,20 +3474,21 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     return '<span class="fmt-chip' + cls + '">' + esc(l) + '</span>';
   }
   function evIsSwiss(ev) { return ev.format === 'swiss_playoff' || ev.format === 'swiss_only'; }
-  function evStandingsOf(ev, pw, pl) {
+  function evStandingsOf(ev, pw, pl, pd) {
+    var withDraw = pd !== undefined;
     var tab = {};
-    (ev.teams || []).forEach(function (id) { tab[String(id)] = { id: String(id), w: 0, l: 0, diff: 0, played: 0, form: [] }; });
+    (ev.teams || []).forEach(function (id) { tab[String(id)] = { id: String(id), w: 0, l: 0, d: 0, diff: 0, played: 0, form: [] }; });
     (ev.matches || []).filter(function (m) { return m.round; }).slice().reverse().forEach(function (m) {
       var a = tab[String(m.teamA)], b = tab[String(m.teamB)];
       if (m.status === 'upcoming' || !a || !b) return;
-      var sa = parseInt(m.scoreA, 10) || 0, sb = parseInt(m.scoreB, 10) || 0; if (sa === sb) return;
+      var sa = parseInt(m.scoreA, 10) || 0, sb = parseInt(m.scoreB, 10) || 0; if (sa === sb && !withDraw) return;
       var d = 0;
       if (m.maps && m.maps.length) m.maps.forEach(function (mp) { d += (parseInt(mp.scoreA, 10) || 0) - (parseInt(mp.scoreB, 10) || 0); }); else d = sa - sb;
       a.played++; b.played++; a.diff += d; b.diff -= d;
-      if (sa > sb) { a.w++; b.l++; a.form.push('w'); b.form.push('l'); } else { b.w++; a.l++; a.form.push('l'); b.form.push('w'); }
+      if (sa === sb) { a.d++; b.d++; a.form.push('d'); b.form.push('d'); } else if (sa > sb) { a.w++; b.l++; a.form.push('w'); b.form.push('l'); } else { b.w++; a.l++; a.form.push('l'); b.form.push('w'); }
     });
     return Object.keys(tab).map(function (k) {
-      var t = tab[k]; t.pts = t.w * (pw || 0) + t.l * (pl || 0);
+      var t = tab[k]; t.pts = t.w * (pw || 0) + t.l * (pl || 0) + t.d * (pd || 0);
       var i = state.ranking.findIndex(function (x) { return String(x.id) === t.id; }); t.seed = i < 0 ? 999 : i; return t;
     });
   }
@@ -3400,7 +3520,9 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     var t = evStandingsOf(ev, 0, 0).map(function (x) { x.status = x.w >= winsTo ? 'adv' : (x.l >= winsTo ? 'elim' : 'live'); return x; });
     t.sort(function (x, y) { return (y.w - x.w) || (x.l - y.l) || (y.diff - x.diff) || (x.seed - y.seed); });
     var h = '<div class="sw-table"><div class="sw-head"><span>#</span><span>Команда</span><span>В-П</span><span>Диф</span><span>И</span><span>Статус</span></div>';
+    var adv = parseInt(r.swAdvance, 10) || 8;
     t.forEach(function (x, i) {
+      if (ev.format === 'swiss_playoff' && t.length > adv && i === adv) h += '<div class="sw-cut" data-label="Плей-офф (топ-' + adv + ')"></div>';
       var cls = x.status === 'adv' ? ' sw-row--adv' : (x.status === 'elim' ? ' sw-row--elim' : '');
       var rc = x.status === 'adv' ? ' is-win' : (x.status === 'elim' ? ' is-loss' : '');
       var badge = x.status === 'adv' ? '<span class="st-badge st-badge--adv">Выход</span>' : (x.status === 'elim' ? '<span class="st-badge st-badge--elim">Выбыла</span>' : '<span class="st-badge st-badge--live">В игре</span>');
@@ -3430,16 +3552,16 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
   }
   function evLeaguePanel(ev) {
     if (ev.format !== 'round_robin' || !(ev.teams || []).length) return '';
-    var r = ev.rules || {}, pw = r.lgPtsWin === undefined ? 3 : parseInt(r.lgPtsWin, 10) || 0, pl = parseInt(r.lgPtsLoss, 10) || 0;
+    var r = ev.rules || {}, pw = r.lgPtsWin === undefined ? 3 : parseInt(r.lgPtsWin, 10) || 0, pl = parseInt(r.lgPtsLoss, 10) || 0, pd = r.lgPtsDraw === undefined ? 1 : parseInt(r.lgPtsDraw, 10) || 0;
     var prize = r.lgPrizeZone === undefined ? 3 : parseInt(r.lgPrizeZone, 10) || 0, rel = parseInt(r.lgRelZone, 10) || 0;
-    var t = evStandingsOf(ev, pw, pl);
+    var t = evStandingsOf(ev, pw, pl, pd);
     t.sort(function (x, y) { return (y.pts - x.pts) || (y.diff - x.diff) || (x.seed - y.seed); });
     var h = '<div class="sw-table"><div class="sw-head"><span>#</span><span>Команда</span><span>В-П</span><span>Раунды ±</span><span>Очки</span><span>Форма</span></div>';
     t.forEach(function (x, i) {
       var zone = i < prize ? ' sw-row--zone-top' : ((rel && i >= t.length - rel) ? ' sw-row--elim' : '');
       var form = x.form.slice(-5).map(function (f) { return '<i class="' + f + '"></i>'; }).join('');
       h += '<a class="sw-row' + zone + '" ' + H('team-' + x.id + '.html') + '><span class="sw-pos">' + (i + 1) + '</span>' + evTeamRowHtml(x) +
-        '<span class="sw-num"><span class="sw-rec">' + x.w + '-' + x.l + '</span></span>' +
+        '<span class="sw-num"><span class="sw-rec">' + (x.d ? x.w + '-' + x.d + '-' + x.l : x.w + '-' + x.l) + '</span></span>' +
         '<span class="sw-num sw-diff' + (x.diff > 0 ? ' is-pos' : (x.diff < 0 ? ' is-neg' : '')) + '">' + (x.diff > 0 ? '+' : '') + x.diff + '</span>' +
         '<span class="sw-num"><b>' + x.pts + '</b></span><span class="sw-st"><span class="lg-form">' + form + '</span></span></a>';
     });
@@ -3468,12 +3590,12 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     var list = Object.keys(acc).map(function (k) { return acc[k]; });
     if (!list.length) return '';
     var defs = [
-      ['Rating 3.0', function (p) { return p.ratW / p.rw; }, function (v) { return v.toFixed(2); }, function (v) { return v >= 1 ? 'is-green' : ''; }],
-      ['K-D Diff', function (p) { return p.k - p.d; }, function (v) { return (v > 0 ? '+' : '') + Math.round(v); }, function (v) { return v > 0 ? 'is-green' : (v < 0 ? 'is-red' : ''); }],
-      ['Kills', function (p) { return p.k; }, function (v) { return String(Math.round(v)); }, function () { return ''; }],
-      ['K/D', function (p) { return p.d > 0 ? p.k / p.d : p.k; }, function (v) { return v.toFixed(2); }, function (v) { return v >= 1 ? 'is-green' : 'is-red'; }],
-      ['KAST', function (p) { return p.kastW / p.rw; }, function (v) { return v.toFixed(1) + '%'; }, function () { return ''; }],
-      ['Assists', function (p) { return p.a; }, function (v) { return String(Math.round(v)); }, function () { return ''; }]
+      ['Rating 3.0', function (p) { return p.ratW / p.rw; }, function (v) { return v.toFixed(2); }, function () { return 'is-green'; }],
+      ['K-D Diff', function (p) { return p.k - p.d; }, function (v) { return (v > 0 ? '+' : '') + Math.round(v); }, function () { return 'is-cyan'; }],
+      ['Total kills', function (p) { return p.k; }, function (v) { return String(Math.round(v)); }, function () { return 'is-cyan'; }],
+      ['K/D', function (p) { return p.d > 0 ? p.k / p.d : p.k; }, function (v) { return v.toFixed(2); }, function () { return 'is-cyan'; }],
+      ['KAST', function (p) { return p.kastW / p.rw; }, function (v) { return v.toFixed(1) + '%'; }, function () { return 'is-cyan'; }],
+      ['Impact', function (p) { var rr = Math.max(1, p.rw); return 0.9 * (p.k / rr) + 0.2 * (p.a / rr); }, function (v) { return v.toFixed(2); }, function () { return 'is-green'; }]
     ];
     var cards = defs.map(function (df) {
       var top = list.slice().sort(function (x, y) { return df[1](y) - df[1](x); }).slice(0, 5);
@@ -3497,17 +3619,30 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       '<script>\n(function () {\n  var tabs = document.querySelectorAll("#evn .evn-tab"), panes = document.querySelectorAll(".evn-pane");\n' +
       '  function show(id) {\n    tabs.forEach(function (t) { t.classList.toggle("active", t.getAttribute("data-t") === id); });\n    panes.forEach(function (p) { p.classList.toggle("active", p.id === "evn-" + id); });\n  }\n' +
       '  tabs.forEach(function (t) { t.addEventListener("click", function () { show(t.getAttribute("data-t")); }); });\n' +
-      '  var h = (location.hash || "").slice(1);\n  if (h && document.getElementById("evn-" + h)) show(h);\n})();\n<\/script>\n';
+      '  var h = (location.hash || "").slice(1);\n  if (h && document.getElementById("evn-" + h)) show(h);\n})();\n<' + '/script>\n';
   }
-  function renderBracketMatchHtml(aId, sa, bId, sb, ev, key) {
+  function renderBracketMatchHtml(aId, sa, bId, sb, ev, key, bare) {
     var html = renderBracketMatchHtmlBase(aId, sa, bId, sb);
+    if (bare) html = html.replace('<div class="po-item">', '<div style="position:relative;max-width:220px">');
     var lm = null;
     if (ev && key) (ev.matches || []).forEach(function (m) { if (m.slot === key && m.id) lm = m; });
     if (!lm) return html;
     var when = lm.status === 'upcoming' ? (String(lm.date || '').slice(0, 5) + ' ' + (lm.time || '')).trim() : (String(lm.date || '').slice(0, 5) + ' · ' + (lm.format || '')).replace(/^ · /, '');
     html = html.replace(/<a class="po-slot/g, '<span class="po-slot').replace(/<\/a>/g, '</span>').replace(new RegExp(' ?hr' + 'ef="team-[0-9]+\\.html"', 'g'), '');
-    return html.replace('<div class="po-match">', '<div class="po-match" style="cursor:pointer" onclick="location=\'match-' + lm.id + '.html\'">')
+    return html.replace('<div class="po-match">', '<div class="po-match' + (lm.status === 'upcoming' ? ' po-match--next' : '') + '" onclick="location=\'match-' + lm.id + '.html\'">')
       .replace(/<\/div><\/div>$/, '</div><a class="po-when' + (lm.status === 'upcoming' ? ' po-when--next' : '') + '" ' + H('match-' + lm.id + '.html') + '>' + esc(when) + '</a></div>');
+  }
+  function evPrizesPanelHtml(ev) {
+    var pr = ev.prizes || {};
+    if (!(pr.p1 || pr.p2 || pr.p3)) return '';
+    function box(label, val, color) {
+      return '<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:16px;text-align:center"><div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">' + label + '</div><div style="font-size:20px;font-weight:800;color:' + color + '">' + esc(val) + '</div></div>\n';
+    }
+    var b = '';
+    if (pr.p1) b += box('1-е место', pr.p1, 'var(--gold)');
+    if (pr.p2) b += box('2-е место', pr.p2, '#cbd5e1');
+    if (pr.p3) b += box('3-е место', pr.p3, '#d97706');
+    return '<div class="panel">\n<div class="panel-head">Распределение призовых</div>\n<div class="panel-body">\n<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">\n' + b + '</div>\n</div>\n</div>\n';
   }
   function buildAimEventPage(ev) {
     var dates = [ev.dateStart, ev.dateEnd].filter(Boolean).join(' — ');
@@ -3517,49 +3652,62 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     var pod = '';
     [[2, 'silver', aw.win2, ['#f1f5f9', '#cbd5e1', '#7c8794', '#cbd5e1']], [1, 'gold', aw.win1, ['#ffe89a', '#f5b301', '#a87400', '#f5b301']], [3, 'bronze', aw.win3, ['#f6c99a', '#c97a3a', '#7a4418', '#c97a3a']]].forEach(function (p) {
       if (!p[2]) return;
-      pod += '<a class="podium-card ' + p[1] + '" ' + H('player-' + p[2] + '.html') + '>\n<span class="podium-medal">' + shieldSvg(p[0], p[3][0], p[3][1], p[3][2], p[3][3]) + '</span>\n<span class="podium-place">' + p[0] + ' место</span>\n<span class="podium-nick">' + esc(playerNick(p[2])) + '</span>\n<span class="podium-team">' + esc(pTag(p[2])) + '</span> </a>\n';
+      pod += '<a class="podium-card ' + p[1] + '" ' + H('player-' + p[2] + '.html') + '>\n<span class="podium-medal">' + shieldSvg(p[0], p[3][0], p[3][1], p[3][2], p[3][3]) + '</span>\n<span class="podium-place">' + p[0] + ' место</span>\n<span class="podium-nick">' + esc(playerNick(p[2])) + '</span>\n<span class="podium-team">' + esc(pTag(p[2])) + (ev.prizes && ev.prizes['p' + p[0]] ? ' · ' + esc(ev.prizes['p' + p[0]]) : '') + '</span> </a>\n';
     });
     var podHtml = pod ? '<div class="panel">\n<div class="panel-head">Призовые места</div>\n<div class="panel-body">\n<div class="podium">\n' + pod + '</div>\n</div>\n</div>\n' : '';
     var br = ev.bracket || { upper: [], lower: [], final: null };
-    var cols = (br.upper || []).map(function (r) { return { title: r.title, matches: r.matches || [] }; });
-    if (br.final) cols.push({ title: br.final.title || 'Гранд-финал', matches: [br.final] });
-    function bbRow(pid, win) {
-      if (!pid) return '<span class="bb-row"><span class="bb-nick">TBD</span></span>\n';
+    var upCols = (br.upper || []).map(function (r) { return { title: r.title, matches: r.matches || [] }; });
+    if (br.final) upCols.push({ title: br.final.title || 'Гранд-финал', matches: [br.final] });
+    var loCols = (br.lower || []).map(function (r) { return { title: r.title, matches: r.matches || [] }; });
+    function bbRow(pid, win, sc) {
+      var scHtml = (sc === '' || sc === undefined || sc === null) ? '' : '<span style="font-weight:800;font-variant-numeric:tabular-nums;color:' + (win ? '#fff' : 'var(--dim)') + '">' + esc(String(sc)) + '</span>';
+      if (!pid) return '<span class="bb-row"><span class="bb-nick">TBD</span>' + scHtml + '</span>\n';
       var n = playerNick(pid);
-      return '<a class="bb-row' + (win ? ' is-win' : '') + '" ' + H('player-' + pid + '.html') + '>\n<span class="bb-ava bb-ava--txt">' + esc(n.slice(0, 1).toUpperCase()) + '</span> <span class="bb-nick">' + esc(n) + '</span>\n' + (pTag(pid) ? '<span class="bb-team">' + esc(pTag(pid)) + '</span> ' : '') + '</a>\n';
+      return '<a class="bb-row' + (win ? ' is-win' : '') + '" ' + H('player-' + pid + '.html') + '>\n<span class="bb-ava bb-ava--txt">' + esc(n.slice(0, 1).toUpperCase()) + '</span> <span class="bb-nick">' + esc(n) + '</span>\n' + (pTag(pid) ? '<span class="bb-team">' + esc(pTag(pid)) + '</span> ' : '') + scHtml + '</a>\n';
+    }
+    function bbCols(cols) {
+      return '<div class="bracket" style="--rounds:' + cols.length + '">\n' + cols.map(function (c) {
+        return '<div class="bracket-col">\n<div class="bracket-round">' + esc(c.title) + '</div>\n<div class="bracket-matches">\n' + c.matches.map(function (bm) {
+          var na = parseInt(bm.sa, 10), nb = parseInt(bm.sb, 10), has = !isNaN(na) && !isNaN(nb);
+          return '<div class="bracket-match">\n' + bbRow(bm.a, has && na > nb, has ? na : '') + bbRow(bm.b, has && nb > na, has ? nb : '') + '</div>\n';
+        }).join('') + '</div>\n</div>\n';
+      }).join('') + '</div>\n';
     }
     var bracket = '';
-    if (cols.length) {
-      bracket = '<div class="panel">\n<div class="panel-head">Сетка турнира</div>\n<div class="panel-body">\n<div class="bracket-scroll">\n<div class="bracket" style="--rounds:' + cols.length + '">\n' +
-        cols.map(function (c) {
-          return '<div class="bracket-col">\n<div class="bracket-round">' + esc(c.title) + '</div>\n<div class="bracket-matches">\n' + c.matches.map(function (bm) {
-            var na = parseInt(bm.sa, 10), nb = parseInt(bm.sb, 10), has = !isNaN(na) && !isNaN(nb);
-            return '<div class="bracket-match">\n' + bbRow(bm.a, has && na > nb) + bbRow(bm.b, has && nb > na) + '</div>\n';
-          }).join('') + '</div>\n</div>\n';
-        }).join('') + '</div>\n</div>\n</div>\n</div>\n';
+    if (upCols.length || loCols.length) {
+      bracket = '<div class="panel">\n<div class="panel-head">Сетка турнира</div>\n<div class="panel-body">\n<div class="bracket-scroll">\n' +
+        (upCols.length ? bbCols(upCols) : '') +
+        (loCols.length ? '<div class="po-lower-label" style="margin:22px 0 12px">Нижняя сетка (Lower Bracket)</div>\n' + bbCols(loCols) : '') +
+        '</div>\n</div>\n</div>\n';
     }
+    var bannerHtml = ev.banner ? '<img alt="' + esc(ev.name) + '" ' + S(ev.banner) + ' style="display:block;width:100%;max-height:260px;object-fit:cover"/>\n' : '';
     return '---\nog_url: https://' + 'open-league.online/index.php?page=event&amp;id=' + ev.id + '\nactive: events.html\n---\n' +
-      '<div class="aim-theme">\n<div class="panel">\n<div class="panel-head">' + esc(ev.name) + '</div>\n<div class="ev-hero">\n<div class="ev-hero-info">\n<h1>' + esc(ev.name) + '</h1>\n<div class="ev-hero-meta">\n' +
+      '<div class="aim-theme">\n<div class="panel">\n<div class="panel-head">' + esc(ev.name) + '</div>\n' + bannerHtml + '<div class="ev-hero">\n<div class="ev-hero-info">\n<h1>' + esc(ev.name) + '</h1>\n<div class="ev-hero-meta">\n' +
       (dates ? '<span>' + esc(dates) + '</span> ' : '') + '<span class="ev-badge' + (st === 'finished' ? ' is-done' : '') + '">' + esc(evStatusLabel(st)) + '</span>\n' +
       '<span class="ev-badge">Индивидуальный турнир · 1 vs 1</span>\n' + (ev.prize ? '<span class="ev-badge ev-badge--prize">Призовой фонд ' + esc(ev.prize) + '</span> ' : '') + '</div>\n' + champ + '</div>\n</div>\n</div>\n' +
-      podHtml + bracket + AIM_STYLE + '</div>\n' +
+      podHtml + evPrizesPanelHtml(ev) + bracket + AIM_STYLE + '</div>\n' +
       shareBlockHtml('event-' + ev.id + '.html', 'https://' + 'open-league.online/index.php?page=event&id=' + ev.id, ev.name);
   }
   function cabMapHasStats(m) {
     return (m.maps || []).some(function (mp) { return mp.stats && ((mp.stats.teamA || []).length || (mp.stats.teamB || []).length); });
   }
   function cabMatchTabsHtml(m, logoA, nameA, logoB, nameB, tableFn, stA, stB) {
-    var tabs = '<button class="stat-tab active" data-st="overall" type="button"><span>Общая</span></button>';
-    var panes = '<div class="stat-content" id="tab-overall" style="display:block;padding:20px"><div class="match-stats-cols">\n' + tableFn(logoA, nameA, stA) + tableFn(logoB, nameB, stB) + '</div>\n</div>\n';
-    (m.maps || []).forEach(function (mp, i) {
+    var maps = m.maps || [];
+    var names = maps.map(function (mp) { return String(mp.map || '').trim().toLowerCase(); });
+    var tabs = '<button class="tab-btn active" onclick="showStatTab(\'tab-overall\', this)">Общая</button>\n';
+    var panes = '<!-- Вкладка ОБЩАЯ -->\n<div class="stat-content" id="tab-overall" style="display:block; padding: 20px;">\n<div class="match-stats-cols">\n' + tableFn(logoA, nameA, stA) + tableFn(logoB, nameB, stB) + '</div>\n</div>\n<!-- Вкладки ПО КАРТАМ -->\n';
+    function mapSide(logo, name, rows) { return tableFn(logo, name, rows).split('background:var(--surface-2)').join('background:rgba(31, 34, 41, 0.9)'); }
+    maps.forEach(function (mp, i) {
+      var id = 'tab-map-' + (i + 1);
       var sa = (mp.stats && mp.stats.teamA) || [], sb = (mp.stats && mp.stats.teamB) || [];
-      tabs += '<button class="stat-tab" data-st="map-' + (i + 1) + '" type="button" style="background-image:url(\'' + mapImgOf(mp.map) + '\')"><span>Карта ' + (i + 1) + ': ' + esc(mp.map) + ' · ' + mp.scoreA + ':' + mp.scoreB + '</span></button>';
-      panes += '<div class="stat-content" id="tab-map-' + (i + 1) + '" style="display:none;padding:20px"><div class="match-stats-cols">\n' + tableFn(logoA, nameA, sa) + tableFn(logoB, nameB, sb) + '</div>\n</div>\n';
+      var dup = names.indexOf(names[i]) !== names.lastIndexOf(names[i]);
+      tabs += '<button class="tab-btn" onclick="showStatTab(\'' + id + '\', this)">' + esc(mp.map) + (dup ? ' ' + (i + 1) : '') + '</button>\n';
+      panes += '<div class="stat-content" id="' + id + '" style="display:none; padding: 20px; position: relative; background-image: url(\'' + mapImgOf(mp.map) + '\'); background-size: cover; background-position: center; border-radius: 0 0 4px 4px;">\n' +
+        '<div style="position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(15,17,21,0.75); z-index:1;"></div>\n' +
+        '<div class="match-stats-cols" style="position: relative; z-index:2;">\n' + mapSide(logoA, nameA, sa) + mapSide(logoB, nameB, sb) + '</div>\n</div>\n';
     });
-    return '<div class="panel-head">Scoreboard</div>\n<div class="stat-tabs">' + tabs + '</div>\n' + panes +
-      '<script>\n(function () {\n  var tabs = document.querySelectorAll(".stat-tab"), panes = document.querySelectorAll(".stat-content");\n' +
-      '  window.showStatTab = function (id) {\n    tabs.forEach(function (t) { t.classList.toggle("active", t.getAttribute("data-st") === id); });\n    panes.forEach(function (p) { p.style.display = p.id === "tab-" + id ? "block" : "none"; });\n  };\n' +
-      '  tabs.forEach(function (t) { t.addEventListener("click", function () { window.showStatTab(t.getAttribute("data-st")); }); });\n})();\n<\/script>\n';
+    return '<div class="panel-head">Scoreboard</div>\n<div class="tabs-nav">\n' + tabs + '</div>\n' + panes +
+      '<script>\nfunction showStatTab(id, btn) {\n  document.querySelectorAll(".stat-content").forEach(function (el) { el.style.display = "none"; });\n  document.getElementById(id).style.display = "block";\n  document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });\n  btn.classList.add("active");\n}\n<' + '/script>\n';
   }
   function collectStatEntries(allEvents, opts) {
     opts = opts || {};
@@ -3590,14 +3738,20 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
           });
         } else if (m.stats) {
           var rounds = matchRoundsOf(m);
-          push(m.stats.teamA, rounds, label, ''); push(m.stats.teamB, rounds, label, '');
+          var oneMap = '';
+          if (opts.perMap) {
+            var nMaps = (m.maps || []).length, bo = parseInt(String(m.format || '').replace(/\D/g, ''), 10) || 1;
+            if (nMaps > 1 || (nMaps === 0 && bo > 1)) return;
+            if (nMaps === 1) oneMap = String(m.maps[0].map || '');
+          }
+          push(m.stats.teamA, rounds, label, oneMap); push(m.stats.teamB, rounds, label, oneMap);
         }
       });
     });
     return out;
   }
-  function evTourTabs(allEvents, prefix, curId) {
-    return '<div class="metric-tabs">' + '<a class="metric-tab' + (!curId ? ' is-active' : '') + '" ' + H(prefix + '.html') + '>Все турниры</a>' +
+  function evTourTabs(allEvents, prefix, curId, inHead) {
+    return '<div class="metric-tabs"' + (inHead ? ' style="margin:0"' : '') + '>' + '<a class="metric-tab' + (!curId ? ' is-active' : '') + '" ' + H(prefix + '.html') + '>Все турниры</a>' +
       allEvents.map(function (ev) { return '<a class="metric-tab' + (curId === ev.id ? ' is-active' : '') + '" ' + H(prefix + '-tour-' + ev.id + '.html') + '>' + esc(ev.name) + '</a>'; }).join('') + '</div>';
   }
   function buildRecordsPage(allEvents, tourId) {
@@ -3609,16 +3763,18 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       { title: 'Больше всех ассистов за карту', val: function (e) { return e.a; }, fmt: function (v) { return String(v); }, cls: 'is-gold' }
     ];
     var cards = defs.map(function (df) {
-      var top = ents.slice().sort(function (x, y) { return df.val(y) - df.val(x); }).slice(0, 10);
+      var top = ents.filter(function (e) { return df.val(e) > 0; }).sort(function (x, y) { return df.val(y) - df.val(x); }).slice(0, 10);
       var body = top.length ? top.map(function (e, i) {
-        return '<a class="record-row" ' + H('match-' + e.mid + '.html') + '><span class="record-pos">' + (i + 1) + '</span>' +
-          '<span class="record-player">' + esc(playerNick(e.pid)) + ' <span>' + esc(playerTeamTag(e.pid)) + '</span></span>' +
-          '<span class="record-meta">' + esc(e.label) + '</span><span class="record-val ' + df.cls + '">' + df.fmt(df.val(e)) + '</span></a>\n';
+        return '<div class="record-row">\n<span class="record-pos">' + (i + 1) + '</span>\n' +
+          '<a class="record-player" ' + H('player-' + e.pid + '.html') + '>' + esc(playerNick(e.pid)) + ' <span>' + esc(playerTeamTag(e.pid)) + '</span></a>\n' +
+          '<a class="record-meta" ' + H('match-' + e.mid + '.html') + '>' + esc(e.map || e.label) + ' · ' + e.k + '/' + e.d + '/' + e.a + '</a>\n' +
+          '<span class="record-val ' + df.cls + '">' + df.fmt(df.val(e)) + '</span>\n</div>\n';
       }).join('') : '<div class="ev-empty">Нет данных</div>\n';
-      return '<div class="panel">\n<div class="panel-head">' + esc(df.title) + '</div>\n<div class="record-list">\n' + body + '</div>\n</div>\n';
+      return '<div class="panel record-panel">\n<div class="panel-head">' + esc(df.title) + '</div>\n<div class="record-list">\n' + body + '</div>\n</div>\n';
     }).join('');
     return '---\nog_url: https://' + 'open-league.online/index.php?page=records\nactive: records.html\n---\n' +
-      evTourTabs(allEvents, 'records', tourId) + '\n<div class="records-grid">\n' + cards + '</div>\n';
+      '<div class="panel">\n<div class="panel-head">Records\n' + evTourTabs(allEvents, 'records', tourId, true) + '\n</div>\n</div>\n' +
+      '<div class="records-grid">\n' + cards + '</div>\n';
   }
   function buildMapsPage(allEvents, tourId) {
     var stat = {}, wr = {};
@@ -3644,9 +3800,20 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     var ents = collectStatEntries(allEvents, { perMap: true, tourId: tourId });
     var cards = MAPS.map(function (mp) {
       var s = stat[mp.key], avg = s.games ? (s.rounds / s.games).toFixed(1) : '0.0';
-      var best = null;
-      ents.forEach(function (e) { if (e.map === mp.key && (!best || e.rating > best.rating)) best = e; });
-      var bestHtml = best ? '<a class="map-best" ' + H('player-' + best.pid + '.html') + '><span class="map-best-cap">Лучший игрок карты</span><span class="map-best-name">' + esc(playerNick(best.pid)) + '</span><span class="map-best-meta">Rating <b>' + best.rating.toFixed(2) + '</b> · ' + best.k + '/' + best.d + '/' + best.a + '</span></a>\n' : '';
+      var best = null, byPl = {};
+      ents.forEach(function (e) {
+        if (String(e.map).toLowerCase() !== String(mp.key).toLowerCase()) return;
+        var a = byPl[e.pid] || (byPl[e.pid] = { pid: e.pid, k: 0, d: 0, rounds: 0, ratW: 0 });
+        a.k += e.k; a.d += e.d; a.rounds += e.rounds; a.ratW += e.rating * e.rounds;
+      });
+      Object.keys(byPl).forEach(function (pid) {
+        var a = byPl[pid];
+        if (a.rounds <= 0) return;
+        a.rating = a.ratW / a.rounds;
+        if (!best || a.rating > best.rating) best = a;
+      });
+      var bestTag = best ? playerTeamTag(best.pid) : '';
+      var bestHtml = best ? '<a class="map-best" ' + H('player-' + best.pid + '.html') + '>\n<span class="map-best-cap">Лучший игрок</span>\n<span class="map-best-name">' + esc(playerNick(best.pid)) + (bestTag ? ' · ' + esc(bestTag) : '') + '</span>\n<span class="map-best-meta">' + best.k + '/' + best.d + ' · рейтинг <b>' + best.rating.toFixed(2) + '</b></span>\n</a>\n' : '';
       return '<div class="map-card">\n<div class="map-card-img" style="background-image:url(\'' + mp.file + '\')">\n<span class="map-card-name">' + esc(mp.key) + '</span>\n</div>\n' +
         '<div class="map-card-body">\n<div class="map-stats-row"><span>Игр</span><b>' + s.games + '</b></div>\n' +
         '<div class="map-stats-row"><span>Банов</span><b class="is-red">' + s.bans + '</b></div>\n' +
@@ -3664,7 +3831,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       return '<tr>\n<td class="map-wr-team">' + esc(teamTag(t)) + '</td>\n' + tds + '\n</tr>\n';
     }).join('');
     return '---\nog_url: https://' + 'open-league.online/index.php?page=maps\nactive: maps.html\n---\n' +
-      '<div class="panel">\n<div class="panel-head">Карты</div>\n<div class="panel-body">\n' + evTourTabs(allEvents, 'maps', tourId) + '\n<div class="maps-grid">\n' + cards + '</div>\n</div>\n</div>\n' +
+      '<div class="panel">\n<div class="panel-head">Карты\n' + evTourTabs(allEvents, 'maps', tourId, true) + '\n</div>\n<div class="maps-grid">\n' + cards + '</div>\n</div>\n' +
       '<div class="panel">\n<div class="panel-head">Винрейт команд по картам</div>\n<div class="map-table-wrap">\n' +
       '<table class="map-wr-table"><thead><tr><th>Команда</th>\n' + ths + '</tr></thead><tbody>\n' + rows + '</tbody></table>\n</div>\n</div>\n';
   }
@@ -3701,10 +3868,15 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     var cards = eventsArr.map(function (ev) {
       var dates = [ev.dateStart, ev.dateEnd].filter(Boolean).join(' — ');
       var mCount = (ev.matches || []).length;
-      var tCount = (ev.teams || []).length;
+      var isAim = ev.format === 'aim_1v1';
+      var tCount = isAim ? (ev.players || []).length : (ev.teams || []).length;
       var facts = [];
       if (mCount) facts.push('<span>' + mCount + ' матчей</span>');
-      if (tCount) facts.push('<span>' + tCount + ' команд</span>');
+      if (tCount) {
+        var pl10 = tCount % 10, pl100 = tCount % 100;
+        var plWord = (pl10 === 1 && pl100 !== 11) ? 'игрок' : ((pl10 >= 2 && pl10 <= 4 && (pl100 < 12 || pl100 > 14)) ? 'игрока' : 'игроков');
+        facts.push('<span>' + tCount + ' ' + (isAim ? plWord : 'команд') + '</span>');
+      }
       if (dates) facts.push('<span>' + esc(dates) + '</span>');
       if (!mCount && !tCount) facts.push('<span>Матчи ещё не начались</span>');
 
@@ -3713,8 +3885,11 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
         ? '<img alt="' + esc(ev.name) + '" loading="lazy" ' + S(ev.banner) + '/>\n'
         : SVG_TROPHY + '\n';
 
-      var winTeam = ev.awards && ev.awards.win1 ? teamById(ev.awards.win1) : null;
-      var rightHtml = (ev.status === 'finished' && winTeam)
+      var winTeam = (!isAim && ev.awards && ev.awards.win1) ? teamById(ev.awards.win1) : null;
+      var winPlayer = (isAim && ev.awards && ev.awards.win1) ? playerNick(ev.awards.win1) : '';
+      var rightHtml = (ev.status === 'finished' && isAim && winPlayer)
+        ? '<div class="ev-winner">\n' + SVG_TROPHY + '\n<b style="color:#fff">' + esc(winPlayer) + '</b>\n</div>'
+        : (ev.status === 'finished' && winTeam)
         ? '<div class="ev-winner">\n' + SVG_TROPHY + '\n<img alt="" ' + S(winTeam.logo) + ' style="width:16px;height:16px;object-fit:contain;border-radius:2px"/>\n<b style="color:#fff">' + esc(teamTag(winTeam)) + '</b>\n</div>'
         : '<div class="ev-cta">Смотреть →</div>';
 
@@ -3807,31 +3982,37 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
 
     var bracketHtml = '';
     var br = ev.bracket || { upper: [], lower: [], final: null };
-    if ((br.upper && br.upper.length) || (br.lower && br.lower.length) || br.final) {
+    if ((br.upper && br.upper.length) || (br.lower && br.lower.length) || br.final || br.third) {
+      var hasLower = Boolean(br.lower && br.lower.length);
+      var brRoundCls = function (rnds, ri, isUpper) {
+        var n = (rnds[ri].matches || []).length;
+        var nextN = rnds[ri + 1] ? (rnds[ri + 1].matches || []).length : (br.final ? 1 : 0);
+        var cls = 'po-round';
+        if (n === 2 && nextN === 1) cls += ' po-round--merge';
+        if (isUpper && !hasLower && !br.final && ri === rnds.length - 1 && n === 1) cls += ' po-round--final';
+        if (hasLower && br.final && ri === rnds.length - 1) cls += ' po-round--feed';
+        return cls;
+      };
       function rndsHtml(rnds, side) {
         if (!rnds || !rnds.length) return '';
         return '<div class="po-bracket">\n' + rnds.map(function (r, ri) {
-          return '<div class="po-round">\n<div class="po-head">' + esc(r.title) + '</div>\n<div class="po-body">\n' +
+          return '<div class="' + brRoundCls(rnds, ri, side === 'U') + '">\n<div class="po-head">' + esc(r.title) + '</div>\n<div class="po-body">\n' +
             (r.matches || []).map(function (bm, mi) { return renderBracketMatchHtml(bm.a, bm.sa, bm.b, bm.sb, ev, side + (ri + 1) + '-' + (mi + 1)); }).join('') +
             '\n</div>\n</div>\n';
         }).join('') + '</div>\n';
       }
       var finHtml = br.final
-        ? '<div class="po-final">\n<div class="po-head">' + esc(br.final.title || 'Grand Final') + '</div>\n<div class="po-body">\n' + renderBracketMatchHtml(br.final.a, br.final.sa, br.final.b, br.final.sb, ev, 'GF') + '\n</div>\n</div>\n'
+        ? '<div class="po-final po-round--final">\n<div class="po-head">' + esc(br.final.title || 'Grand Final') + '</div>\n<div class="po-body">\n' + renderBracketMatchHtml(br.final.a, br.final.sa, br.final.b, br.final.sb, ev, 'GF') + '\n</div>\n</div>\n'
         : '';
-      bracketHtml = '<div class="panel">\n<div class="panel-head">Плей-офф</div>\n<div class="panel-body">\n<div class="po-scroll">\n<div class="po-layout po-layout--flat">\n' +
-        '<div class="po-rows">\n' + rndsHtml(br.upper, 'U') + rndsHtml(br.lower, 'L') + '</div>\n' + finHtml +
-        '</div>\n</div>\n<div class="po-legend">TBD — участник определится по ходу плей-офф. Нажмите на команду, чтобы открыть её профиль.</div>\n</div>\n</div>\n';
+      var thirdHtml = br.third
+        ? '<div class="po-lower-label" style="margin:22px 0 12px">' + esc(br.third.title || '3rd Place Match') + '</div>\n' + renderBracketMatchHtml(br.third.a, br.third.sa, br.third.b, br.third.sb, ev, '3RD', true) + '\n'
+        : '';
+      bracketHtml = '<div class="panel">\n<div class="panel-head">Плей-офф</div>\n<div class="panel-body">\n<div class="po-scroll">\n<div class="po-layout">\n' +
+        '<div class="po-rows">\n' + rndsHtml(br.upper, 'U') + (hasLower ? '<div class="po-lower-label">Нижняя сетка (Lower Bracket)</div>\n' : '') + rndsHtml(br.lower, 'L') + '</div>\n' + finHtml +
+        '</div>\n' + thirdHtml + '</div>\n<div class="po-legend">TBD — участник определится по ходу плей-офф. Нажмите на команду, чтобы открыть её профиль.</div>\n</div>\n</div>\n';
     }
 
-    var prizesHtml = '';
-    if (ev.prizes && (ev.prizes.p1 || ev.prizes.p2 || ev.prizes.p3)) {
-      var pBoxes = '';
-      if (ev.prizes.p1) pBoxes += '<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:16px;text-align:center"><div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">1-е место</div><div style="font-size:20px;font-weight:800;color:var(--gold)">' + esc(ev.prizes.p1) + '</div></div>\n';
-      if (ev.prizes.p2) pBoxes += '<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:16px;text-align:center"><div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">2-е место</div><div style="font-size:20px;font-weight:800;color:#cbd5e1">' + esc(ev.prizes.p2) + '</div></div>\n';
-      if (ev.prizes.p3) pBoxes += '<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:16px;text-align:center"><div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">3-е место</div><div style="font-size:20px;font-weight:800;color:#d97706">' + esc(ev.prizes.p3) + '</div></div>\n';
-      prizesHtml = '<div class="panel">\n<div class="panel-head">Распределение призовых</div>\n<div class="panel-body">\n<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">\n' + pBoxes + '</div>\n</div>\n</div>\n';
-    }
+    var prizesHtml = evPrizesPanelHtml(ev);
 
     var standingsHtml = '';
     if ((!ev.groups || !ev.groups.length) && tCount && !evIsSwiss(ev) && ev.format !== 'round_robin') {
@@ -4023,7 +4204,13 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       return '---\nog_url: ' + og + '\nactive: calendar.html\n---\n' +
         '<div class="panel">\n<div class="panel-head">Календарь матчей\n' + tabs + '</div>\n<div class="ev-empty">Матчей в календаре пока нет</div>\n</div>\n';
     }
-    items.sort(function (x, y) { return parseRuDate(y.m.date) - parseRuDate(x.m.date) || (y.m.id - x.m.id); });
+    function calMin(t) {
+      var mm = String(t || '').match(/(\d{1,2})\s*[:.]\s*(\d{2})/);
+      return mm ? (parseInt(mm[1], 10) * 60 + parseInt(mm[2], 10)) : -1;
+    }
+    items.sort(function (x, y) {
+      return parseRuDate(y.m.date) - parseRuDate(x.m.date) || (calMin(y.m.time) - calMin(x.m.time)) || (y.m.id - x.m.id);
+    });
     var byDay = {}, dayOrder = [];
     items.forEach(function (it) {
       var d = it.m.date || 'Без даты';
@@ -4032,8 +4219,10 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     });
     var daysHtml = dayOrder.map(function (d) {
       var rows = byDay[d].map(function (it) {
-        var m = it.m, tA = teamById(m.teamA), tB = teamById(m.teamB);
-        var tagA = tA ? teamTag(tA) : 'TBD', tagB = tB ? teamTag(tB) : 'TBD';
+        var m = it.m, isAim = it.ev.format === 'aim_1v1';
+        var tA = isAim ? null : teamById(m.teamA), tB = isAim ? null : teamById(m.teamB);
+        var tagA = isAim ? (m.teamA ? playerNick(m.teamA) : 'TBD') : (tA ? teamTag(tA) : 'TBD');
+        var tagB = isAim ? (m.teamB ? playerNick(m.teamB) : 'TBD') : (tB ? teamTag(tB) : 'TBD');
         var sc = m.status === 'upcoming' ? '<b>vs</b>' : ('<b>' + m.scoreA + ' : ' + m.scoreB + '</b>');
         return '<a class="cal-row" ' + H('match-' + m.id + '.html') + '>\n<span class="cal-time">' + esc(m.time || '—') + '</span>\n' +
           '<span class="cal-teams">' + esc(tagA) + ' ' + sc + ' ' + esc(tagB) + '</span>\n' +
@@ -4069,33 +4258,57 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       return p;
     });
     var defs = [
-      { title: 'Rating 3.0', val: function (p) { return p.rating; }, fmt: function (v) { return v.toFixed(2); } },
-      { title: 'K-D Diff', val: function (p) { return p.diff; }, fmt: function (v) { return (v > 0 ? '+' : '') + v; } },
-      { title: 'Total kills', val: function (p) { return p.k; }, fmt: function (v) { return String(v); } },
-      { title: 'Kills per round', val: function (p) { return p.kpr; }, fmt: function (v) { return v.toFixed(2); } },
-      { title: 'Deaths per round (Best)', val: function (p) { return p.dpr; }, fmt: function (v) { return v.toFixed(2); }, asc: true },
-      { title: 'Total assists', val: function (p) { return p.a; }, fmt: function (v) { return String(v); } },
-      { title: 'Assists per round', val: function (p) { return p.apr; }, fmt: function (v) { return v.toFixed(2); } },
-      { title: 'KAST%', val: function (p) { return p.kast; }, fmt: function (v) { return v.toFixed(1) + '%'; } },
-      { title: 'Impact', val: function (p) { return p.impact; }, fmt: function (v) { return v.toFixed(2); } }
+      { title: 'Rating 3.0', val: function (p) { return p.rating; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-green' },
+      { title: 'K-D Diff', val: function (p) { return p.diff; }, fmt: function (v) { return (v > 0 ? '+' : '') + v; }, cls: 'lb-right-green' },
+      { title: 'Total kills', val: function (p) { return p.k; }, fmt: function (v) { return String(v); }, cls: 'lb-right-cyan' },
+      { title: 'Kills per round', val: function (p) { return p.kpr; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-cyan' },
+      { title: 'Deaths per round (Best)', val: function (p) { return p.dpr; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-green', asc: true },
+      { title: 'Total assists', val: function (p) { return p.a; }, fmt: function (v) { return String(v); }, cls: 'lb-right-cyan' },
+      { title: 'Assists per round', val: function (p) { return p.apr; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-cyan' },
+      { title: 'KAST%', val: function (p) { return p.kast; }, fmt: function (v) { return v.toFixed(1) + '%'; }, cls: 'lb-right-cyan' },
+      { title: 'Impact', val: function (p) { return p.impact; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-green' }
     ];
+    var teamCache = {};
+    function lbTeamOf(pid) {
+      var tag = playerTeamTag(pid);
+      if (!tag) return null;
+      if (!(tag in teamCache)) {
+        teamCache[tag] = (state.ranking || []).filter(function (t) { return teamTag(t).toUpperCase() === tag.toUpperCase(); })[0] || null;
+      }
+      return teamCache[tag];
+    }
+    function lbFlag(pid) {
+      var f = state.playerFlags && state.playerFlags[String(pid)];
+      var t = lbTeamOf(pid);
+      var code = f || (t && t.flag) || '';
+      return code ? flagImg(code) + ' ' : '';
+    }
+    function lbGo(pid) { return 'onclick="location=\'player-' + pid + '.html\'"'; }
     var cards = defs.map(function (df) {
-      var top = list.slice().sort(function (x, y) { return df.asc ? df.val(x) - df.val(y) : df.val(y) - df.val(x); }).slice(0, 5);
+      var top = list.filter(function (p) { return p.rounds > 0; }).sort(function (x, y) {
+        return df.asc ? df.val(x) - df.val(y) : df.val(y) - df.val(x);
+      }).slice(0, 5);
       var body;
       if (!top.length) {
         body = '<div class="ev-empty">Нет данных</div>\n';
       } else {
         body = top.map(function (p, i) {
-          var tag = playerTeamTag(p.pid);
+          var tag = playerTeamTag(p.pid), nick = playerNick(p.pid), t = lbTeamOf(p.pid);
           if (i === 0) {
-            return '<a class="lb-top1" ' + H('player-' + p.pid + '.html') + '><span class="lb-top1-name">' + esc(playerNick(p.pid)) +
-              (tag ? ' <small>' + esc(tag) + '</small>' : '') + '</span><b class="lb-top1-val">' + df.fmt(df.val(p)) + '</b></a>\n';
+            return '<div class="lb-top1" ' + lbGo(p.pid) + ' style="cursor:pointer">\n' +
+              (t && t.logo ? '<img class="lb-top1-logo" ' + S(t.logo) + '/>\n' : '') +
+              '<div class="lb-avatar-empty">' + esc(nick.slice(0, 2).toUpperCase()) + '</div>\n' +
+              '<div class="lb-info">\n<div class="lb-name">' + lbFlag(p.pid) + esc(nick) + '</div>\n' +
+              '<div class="lb-team">' + esc(tag) + '</div>\n</div>\n' +
+              '<div class="lb-stat ' + df.cls + '">' + df.fmt(df.val(p)) + '</div>\n</div>\n';
           }
-          return '<a class="lb-row" ' + H('player-' + p.pid + '.html') + '><span class="lb-pos">' + (i + 1) + '</span><span class="lb-name">' +
-            esc(playerNick(p.pid)) + '</span><b class="lb-val">' + df.fmt(df.val(p)) + '</b></a>\n';
+          return '<div class="lb-row" ' + lbGo(p.pid) + '>\n<div class="lb-row-left">\n' + lbFlag(p.pid) +
+            '<span style="color:#fff">' + esc(nick) + '</span>\n' +
+            (tag ? '<span class="lb-row-team">(' + esc(tag) + ')</span>\n' : '') + '</div>\n' +
+            '<div class="lb-row-right ' + df.cls + '">' + df.fmt(df.val(p)) + '</div>\n</div>\n';
         }).join('');
       }
-      return '<div class="lb-card">\n<div class="panel-head">' + esc(df.title) + '</div>\n' + body + '</div>\n';
+      return '<div class="lb-card">\n<div class="lb-header">' + esc(df.title) + '</div>\n' + body + '</div>\n';
     }).join('');
     return '---\nog_url: https://' + 'open-league.online/index.php?page=players\nactive: players.html\n---\n' +
       '<div class="lb-grid">\n' + cards + '</div>\n';
@@ -4157,6 +4370,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
         if (!m.id) m.id = ++maxMid;
       });
 
+      var oldEvents = JSON.parse(JSON.stringify(allEvents));
       var idx = allEvents.findIndex(function (x) { return x.id === eid; });
       if (idx >= 0) allEvents[idx] = curEv; else allEvents.unshift(curEv);
 
@@ -4170,6 +4384,10 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       });
       buildEventSharedPages(allEvents, treeItems);
 
+      if (document.getElementById('evUpdateProfiles').checked) {
+        await evUpdateProfilePages(c, snap, allEvents, oldEvents, treeItems, function (t) { setMsg(evMsgEl, 'wait', esc(t)); });
+      }
+
       setMsg(evMsgEl, 'wait', 'Отправляю коммит на GitHub…');
       await commitTree(c, snap, treeItems, 'Save event: ' + curEv.name);
       deletedMatchIds = [];
@@ -4182,6 +4400,327 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     }
   });
 
+  // ==================== ШАГ 4: ПРОФИЛИ ИГРОКОВ И КОМАНД ====================
+  var EV_AWARD_ORDER = { p1: 0, p2: 1, p3: 2, mvp: 3 };
+  var EV_AWARD_CLS = { p1: 'is-gold', p2: 'is-silver', p3: 'is-bronze', mvp: 'is-mvp' };
+  var EV_AWARD_CLR = { p1: '#fbbf24', p2: '#cbd5e1', p3: '#f0a25c', mvp: '#fbbf24' };
+  var EV_AWARD_TXT = { p1: '1 место', p2: '2 место', p3: '3 место', mvp: 'MVP' };
+  var SVG_STAR = '<svg fill="currentColor" viewbox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1L12 2z"></path></svg>';
+
+  function evTimeMin(t) {
+    var mm = String(t || '').match(/(\d{1,2})\s*[:.]\s*(\d{2})/);
+    return mm ? (parseInt(mm[1], 10) * 60 + parseInt(mm[2], 10)) : 0;
+  }
+  function evMatchTs(m) { return (parseRuDate(m.date) || 0) + evTimeMin(m.time) * 60000 + (parseInt(m.id, 10) || 0); }
+
+  function evAggPlayerStats(events) {
+    var agg = {};
+    collectStatEntries(events || []).forEach(function (e) {
+      var p = agg[e.pid] || (agg[e.pid] = { pid: e.pid, k: 0, d: 0, a: 0, matches: 0, rounds: 0, ratW: 0, ratR: 0, kastW: 0, kastR: 0 });
+      p.k += e.k; p.d += e.d; p.a += e.a; p.matches++; p.rounds += e.rounds;
+      if (e.rating > 0) { p.ratW += e.rating * e.rounds; p.ratR += e.rounds; }
+      if (e.kast > 0) { p.kastW += e.kast * e.rounds; p.kastR += e.rounds; }
+    });
+    Object.keys(agg).forEach(function (pid) {
+      var p = agg[pid];
+      p.rating = p.ratR ? p.ratW / p.ratR : 0;
+      p.kast = p.kastR ? p.kastW / p.kastR : 0;
+      p.kd = p.d > 0 ? p.k / p.d : p.k;
+      p.kpm = p.matches ? p.k / p.matches : 0;
+      p.dpm = p.matches ? p.d / p.matches : 0;
+    });
+    return agg;
+  }
+  function evRatingCls(v) { return v >= 1.1 ? 'is-good' : (v >= 0.9 ? 'is-mid' : 'is-low'); }
+
+  function evPlayerMatchLog(events) {
+    var out = {};
+    (events || []).forEach(function (ev) {
+      if (ev.format === 'aim_1v1') return;
+      (ev.matches || []).forEach(function (m) {
+        if (m.status !== 'finished' || !m.stats) return;
+        var sa = parseInt(m.scoreA, 10) || 0, sb = parseInt(m.scoreB, 10) || 0, ts = evMatchTs(m);
+        [['teamA', m.teamB, sa, sb], ['teamB', m.teamA, sb, sa]].forEach(function (x) {
+          (m.stats[x[0]] || []).forEach(function (r) {
+            if (!r.pid) return;
+            var rt = parseFloat(r.rating) || 0;
+            if (!(rt > 0 || (parseFloat(r.k) || 0) + (parseFloat(r.d) || 0) > 0)) return;
+            var key = String(r.pid);
+            (out[key] || (out[key] = [])).push({ mid: m.id, ts: ts, rating: rt, win: x[2] > x[3], loss: x[2] < x[3], opp: x[1], my: x[2], their: x[3] });
+          });
+        });
+      });
+    });
+    Object.keys(out).forEach(function (k) { out[k].sort(function (a, b) { return a.ts - b.ts || a.mid - b.mid; }); });
+    return out;
+  }
+  function evTeamMatchLog(events) {
+    var out = {};
+    (events || []).forEach(function (ev) {
+      if (ev.format === 'aim_1v1') return;
+      (ev.matches || []).forEach(function (m) {
+        if (m.status !== 'finished' || !m.teamA || !m.teamB) return;
+        var sa = parseInt(m.scoreA, 10) || 0, sb = parseInt(m.scoreB, 10) || 0, ts = evMatchTs(m);
+        [[m.teamA, m.teamB, sa, sb], [m.teamB, m.teamA, sb, sa]].forEach(function (x) {
+          var key = String(x[0]);
+          (out[key] || (out[key] = [])).push({ mid: m.id, ts: ts, opp: x[1], my: x[2], their: x[3], win: x[2] > x[3], loss: x[2] < x[3] });
+        });
+      });
+    });
+    Object.keys(out).forEach(function (k) { out[k].sort(function (a, b) { return a.ts - b.ts || a.mid - b.mid; }); });
+    return out;
+  }
+  function evEventTeamPlayers(events) {
+    var out = {};
+    (events || []).forEach(function (ev) {
+      if (ev.format === 'aim_1v1') return;
+      (ev.matches || []).forEach(function (m) {
+        if (m.status !== 'finished' || !m.stats) return;
+        [['teamA', m.teamA], ['teamB', m.teamB]].forEach(function (x) {
+          if (!x[1]) return;
+          var key = ev.id + '_' + x[1];
+          (m.stats[x[0]] || []).forEach(function (r) {
+            if (!r.pid) return;
+            (out[key] || (out[key] = {}))[String(r.pid)] = true;
+          });
+        });
+      });
+    });
+    return out;
+  }
+  function evAwardsByPlayer(events, teamPlayers, rosterOf) {
+    var out = {};
+    function add(pid, ev, kind) { (out[String(pid)] || (out[String(pid)] = [])).push({ ev: ev, kind: kind }); }
+    (events || []).forEach(function (ev) {
+      if (ev.status !== 'finished' || !ev.awards) return;
+      var aim = ev.format === 'aim_1v1', a = ev.awards;
+      ['win1', 'win2', 'win3'].forEach(function (k, i) {
+        var id = a[k]; if (!id) return;
+        var kind = ['p1', 'p2', 'p3'][i];
+        if (aim) { add(id, ev, kind); return; }
+        var set = teamPlayers[ev.id + '_' + id];
+        (set ? Object.keys(set) : (rosterOf(id) || [])).forEach(function (pid) { add(pid, ev, kind); });
+      });
+      if (a.mvp) add(a.mvp, ev, 'mvp');
+    });
+    Object.keys(out).forEach(function (pid) {
+      out[pid].sort(function (x, y) { return (y.ev.id - x.ev.id) || (EV_AWARD_ORDER[x.kind] - EV_AWARD_ORDER[y.kind]); });
+    });
+    return out;
+  }
+  function evAwardsByTeam(events) {
+    var out = {};
+    (events || []).forEach(function (ev) {
+      if (ev.status !== 'finished' || !ev.awards || ev.format === 'aim_1v1') return;
+      ['win1', 'win2', 'win3'].forEach(function (k, i) {
+        var id = ev.awards[k]; if (!id) return;
+        (out[String(id)] || (out[String(id)] = [])).push({ ev: ev, kind: ['p1', 'p2', 'p3'][i] });
+      });
+    });
+    Object.keys(out).forEach(function (tid) {
+      out[tid].sort(function (x, y) { return (y.ev.id - x.ev.id) || (EV_AWARD_ORDER[x.kind] - EV_AWARD_ORDER[y.kind]); });
+    });
+    return out;
+  }
+
+  function evPlayerStatsHtml(st) {
+    var r = st ? st.rating : 0, kd = st ? st.kd : 0, ka = st ? st.kast : 0, kp = st ? st.kpm : 0, dp = st ? st.dpm : 0;
+    return '\n<div class="pp-stat"><b class="is-green">' + r.toFixed(2) + '</b><span>Rating</span></div>\n' +
+      '<div class="pp-stat"><b>' + kd.toFixed(2) + '</b><span>K/D</span></div>\n' +
+      '<div class="pp-stat"><b>' + ka.toFixed(1) + '%</b><span>KAST</span></div>\n' +
+      '<div class="pp-stat"><b>' + kp.toFixed(1) + '</b><span>Убийств/матч</span></div>\n' +
+      '<div class="pp-stat"><b>' + dp.toFixed(1) + '</b><span>Смертей/матч</span></div>\n';
+  }
+  function evHlBar(el, val, max, color, txt) {
+    var bar = el.querySelector('.hl-bar i'), v = el.querySelector('.hl-val');
+    if (bar) bar.setAttribute('style', 'width:' + Math.max(2, Math.min(100, Math.round(val / max * 100))) + '%;background:' + color);
+    if (v) v.textContent = txt;
+  }
+  function evPlayerFormHtml(log) {
+    if (!log || !log.length) return '';
+    var last = log.slice(-5), prev = log.slice(-10, -5);
+    function avg(a) { return a.reduce(function (s, x) { return s + x.rating; }, 0) / (a.length || 1); }
+    var trend = '';
+    if (prev.length) {
+      var diff = avg(last) - avg(prev);
+      if (diff >= 0.01) trend = '<span class="form-trend is-up">▲ +' + diff.toFixed(2) + '</span>';
+      else if (diff <= -0.01) trend = '<span class="form-trend is-down">▼ ' + diff.toFixed(2) + '</span>';
+    }
+    var items = last.map(function (x) {
+      var oppT = teamById(x.opp), oppTag = oppT ? teamTag(oppT) : 'TBD';
+      return '<a class="pform-item' + (x.win ? ' is-win' : (x.loss ? ' is-loss' : '')) + '" ' + H('match-' + x.mid + '.html') + ' title="vs ' + esc(oppTag) + ' ' + x.my + ':' + x.their + '">' +
+        '<span class="pform-rating">' + (x.rating > 0 ? x.rating.toFixed(2) : '—') + '</span><span class="pform-dot"></span></a>';
+    }).join('\n');
+    return '<div class="panel">\n<div class="panel-head">Форма ' + trend + '</div>\n<div class="pform">\n' + items + '\n</div>\n</div>\n';
+  }
+  function evPlayerAwardsHtml(list) {
+    if (!list || !list.length) return '';
+    var cards = list.map(function (a) {
+      var ico = a.kind === 'mvp' ? SVG_STAR : SVG_TROPHY;
+      return '<a class="achb-card ' + EV_AWARD_CLS[a.kind] + '" ' + H('event-' + a.ev.id + '.html') + '>\n<span class="achb-shine"></span>\n' +
+        '<div class="achb-icon" style="color:' + EV_AWARD_CLR[a.kind] + '">' + ico + '</div>\n' +
+        '<div class="achb-name">' + esc(a.ev.name) + '</div>\n<div class="achb-place">' + EV_AWARD_TXT[a.kind] + '</div>\n</a>';
+    }).join('\n');
+    return '<div class="panel">\n<div class="panel-head">Достижения</div>\n<div class="ach-strip">\n' + cards + '\n</div>\n</div>\n';
+  }
+  function evRemoveWithGap(el) {
+    if (!el || !el.parentNode) return;
+    var nx = el.nextSibling;
+    if (nx && nx.nodeType === 3 && !/\S/.test(nx.nodeValue)) nx.parentNode.removeChild(nx);
+    el.parentNode.removeChild(el);
+  }
+  function evPatchPlayerPage(raw, st, log, awards) {
+    var sp = splitFront(raw);
+    var doc = new DOMParser().parseFromString(sp.body, 'text/html');
+    var statsEl = doc.querySelector('.pp-stats');
+    if (!statsEl) return raw;
+    statsEl.innerHTML = evPlayerStatsHtml(st);
+
+    var hl = doc.querySelector('.hl-stats'), hlPanel = hl ? hl.closest('.panel') : null;
+    if (hl && hlPanel) {
+      var rows = hl.querySelectorAll('.hl-row');
+      var has = Boolean(st && st.matches);
+      if (has && rows.length >= 5) {
+        var good = '#4ade80', mid = '#fbbf24', low = '#dc2626';
+        evHlBar(rows[0], st.rating, 2, st.rating >= 1.1 ? good : (st.rating >= 0.9 ? mid : low), st.rating.toFixed(2));
+        evHlBar(rows[1], st.kd, 2, st.kd >= 1.1 ? good : (st.kd >= 0.9 ? mid : low), st.kd.toFixed(2));
+        evHlBar(rows[2], st.kast, 100, st.kast >= 70 ? good : (st.kast >= 60 ? mid : low), st.kast.toFixed(1));
+        evHlBar(rows[3], st.kpm, 30, st.kpm >= 18 ? good : (st.kpm >= 14 ? mid : low), st.kpm.toFixed(1));
+        evHlBar(rows[4], st.dpm, 30, st.dpm <= 14 ? good : (st.dpm <= 18 ? mid : low), st.dpm.toFixed(1));
+        hlPanel.removeAttribute('style');
+      } else if (!has) {
+        hlPanel.setAttribute('style', 'display:none');
+      }
+    }
+    Array.from(doc.querySelectorAll('.pform, .ach-strip')).forEach(function (el) {
+      evRemoveWithGap(el.closest('.panel'));
+    });
+    var anchor = hlPanel || doc.querySelector('.pp-hero');
+    var extra = evPlayerFormHtml(log) + evPlayerAwardsHtml(awards);
+    if (anchor && extra) anchor.insertAdjacentHTML('afterend', extra);
+    return sp.front + doc.body.innerHTML;
+  }
+
+  function evTeamFormHtml(log) {
+    var pills = (log || []).filter(function (x) { return x.win || x.loss; }).slice(-5).map(function (x) {
+      var oppT = teamById(x.opp), oppTag = oppT ? teamTag(oppT) : 'TBD';
+      return '<a class="form-pill ' + (x.win ? 'is-win' : 'is-loss') + '" ' + H('match-' + x.mid + '.html') + ' title="vs ' + esc(oppTag) + ' ' + x.my + ':' + x.their + '">' + (x.win ? 'W' : 'L') + '</a>';
+    }).join('\n');
+    return '\n<span class="team-form-cap">Форма</span>\n' + pills + (pills ? '\n' : '');
+  }
+  function evTeamAwardsHtml(list) {
+    if (!list || !list.length) return '';
+    return '<div class="team-awards">\n' + list.map(function (a) {
+      return '<a class="team-award ' + EV_AWARD_CLS[a.kind] + '" ' + H('event-' + a.ev.id + '.html') + '>\n<span class="team-award-shine"></span>\n' +
+        '<span class="team-award-ico" style="color:' + EV_AWARD_CLR[a.kind] + '">' + SVG_TROPHY + '</span>\n' +
+        '<span class="team-award-txt"><b>' + esc(a.ev.name) + '</b><i>' + EV_AWARD_TXT[a.kind] + '</i></span>\n</a>';
+    }).join('\n') + '\n</div>\n';
+  }
+  function evSetStatCell(b, text, cls) {
+    if (!b) return;
+    b.textContent = text;
+    b.classList.remove('is-good', 'is-mid', 'is-low');
+    if (cls) b.classList.add(cls);
+  }
+  function evPatchTeamPage(raw, log, awards, agg) {
+    var sp = splitFront(raw);
+    var doc = new DOMParser().parseFromString(sp.body, 'text/html');
+    var hero = doc.querySelector('.prof-hero');
+    if (!hero) return raw;
+    var w = 0, l = 0;
+    (log || []).forEach(function (x) { if (x.win) w++; else if (x.loss) l++; });
+    Array.from(doc.querySelectorAll('.prof-sub span')).forEach(function (sp2) {
+      var t = sp2.textContent.trim();
+      if (/^\d+W$/.test(t)) sp2.textContent = w + 'W';
+      else if (/^\d+L$/.test(t)) sp2.textContent = l + 'L';
+    });
+    var formEl = doc.querySelector('.team-form');
+    if (!formEl) {
+      var subEl = doc.querySelector('.prof-sub');
+      if (subEl) { subEl.insertAdjacentHTML('afterend', '\n<div class="team-form"></div>'); formEl = doc.querySelector('.team-form'); }
+    }
+    if (formEl) {
+      formEl.innerHTML = evTeamFormHtml(log);
+      Array.from(doc.querySelectorAll('.team-awards')).forEach(evRemoveWithGap);
+      var aw = evTeamAwardsHtml(awards);
+      if (aw) formEl.insertAdjacentHTML('afterend', aw);
+    }
+    doc.querySelectorAll('a.pcard').forEach(function (a) {
+      var m = (a.getAttribute('hr' + 'ef') || '').match(/player-(\d+)\.html/);
+      if (!m) return;
+      var st = agg[m[1]], bs = a.querySelectorAll('.pcard-stat b');
+      evSetStatCell(bs[0], (st ? st.rating : 0).toFixed(2), evRatingCls(st ? st.rating : 0));
+      evSetStatCell(bs[1], (st ? st.kd : 0).toFixed(2), '');
+      evSetStatCell(bs[2], (st ? st.kast : 0).toFixed(1) + '%', '');
+    });
+    doc.querySelectorAll('a.bcard').forEach(function (a) {
+      var m = (a.getAttribute('hr' + 'ef') || '').match(/player-(\d+)\.html/);
+      if (!m) return;
+      var st = agg[m[1]], bs = a.querySelectorAll('.bstats b');
+      evSetStatCell(bs[0], (st ? st.rating : 0).toFixed(2), evRatingCls(st ? st.rating : 0));
+      evSetStatCell(bs[1], (st ? st.kd : 0).toFixed(2), '');
+    });
+    return sp.front + doc.body.innerHTML;
+  }
+
+  async function evReadMany(c, snap, paths) {
+    var out = {}, i = 0;
+    async function worker() {
+      while (i < paths.length) { var p = paths[i++]; out[p] = await readBlobText(c, snap, p); }
+    }
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    return out;
+  }
+
+  // Пересобирает статистику, форму и награды в player-*.html и team-*.html по ВСЕМ турнирам.
+  // newEvents — данные после изменения; oldEvents — до изменения (чтобы обнулить тех, кто выпал из статистики).
+  async function evUpdateProfilePages(c, snap, newEvents, oldEvents, treeItems, report) {
+    var both = oldEvents ? newEvents.concat(oldEvents) : newEvents;
+    var agg = evAggPlayerStats(newEvents);
+    var pLog = evPlayerMatchLog(newEvents), tLog = evTeamMatchLog(newEvents);
+    var tAwards = evAwardsByTeam(newEvents);
+    var tp = evEventTeamPlayers(newEvents);
+
+    var tset = {};
+    Object.keys(evTeamMatchLog(both)).forEach(function (t) { tset[t] = true; });
+    Object.keys(evAwardsByTeam(both)).forEach(function (t) { tset[t] = true; });
+    var tids = Object.keys(tset).filter(function (t) { return snap.blobMap['src/pages/teams/team-' + t + '.html']; });
+
+    report('Профили: читаю страницы команд (' + tids.length + ')…');
+    var tRaw = await evReadMany(c, snap, tids.map(function (t) { return 'src/pages/teams/team-' + t + '.html'; }));
+    var rosters = {};
+    tids.forEach(function (t) {
+      var raw = tRaw['src/pages/teams/team-' + t + '.html'];
+      if (raw) rosters[t] = parseTeamHtml(raw, t).mainIds;
+    });
+    function rosterOf(t) { return rosters[String(t)] || []; }
+
+    var pAwards = evAwardsByPlayer(newEvents, tp, rosterOf);
+    var oldAwards = oldEvents ? evAwardsByPlayer(oldEvents, evEventTeamPlayers(oldEvents), rosterOf) : {};
+    var pset = {};
+    [agg, evAggPlayerStats(oldEvents || []), pAwards, oldAwards].forEach(function (o) {
+      Object.keys(o).forEach(function (pid) { pset[pid] = true; });
+    });
+    var pids = Object.keys(pset).filter(function (p) { return snap.blobMap['src/pages/players/player-' + p + '.html']; });
+
+    report('Профили: читаю страницы игроков (' + pids.length + ')…');
+    var pRaw = await evReadMany(c, snap, pids.map(function (p) { return 'src/pages/players/player-' + p + '.html'; }));
+    var changed = 0;
+    pids.forEach(function (p) {
+      var path = 'src/pages/players/player-' + p + '.html', raw = pRaw[path];
+      if (!raw) return;
+      var upd = evPatchPlayerPage(raw, agg[p] || null, pLog[p] || [], pAwards[p] || []);
+      if (upd !== raw) { treeItems.push({ path: path, mode: '100644', type: 'blob', content: upd }); changed++; }
+    });
+    tids.forEach(function (t) {
+      var path = 'src/pages/teams/team-' + t + '.html', raw = tRaw[path];
+      if (!raw) return;
+      var upd = evPatchTeamPage(raw, tLog[t] || [], tAwards[t] || [], agg);
+      if (upd !== raw) { treeItems.push({ path: path, mode: '100644', type: 'blob', content: upd }); changed++; }
+    });
+    return changed;
+  }
+
   async function deleteEvent(eid) {
     if (!confirm('Удалить турнир #' + eid + ' и все его матчи с сайта?')) return;
     var c = getGhCreds();
@@ -4193,7 +4732,9 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       var rest = allEvents.filter(function (x) { return x.id !== eid; });
       var treeItems = [
         { path: 'src/pages/events/event-' + eid + '.html', mode: '100644', type: 'blob', sha: null },
-        { path: 'src/pages/calendar/calendar-tour-' + eid + '.html', mode: '100644', type: 'blob', sha: null }
+        { path: 'src/pages/calendar/calendar-tour-' + eid + '.html', mode: '100644', type: 'blob', sha: null },
+        { path: 'src/pages/maps/maps-tour-' + eid + '.html', mode: '100644', type: 'blob', sha: null },
+        { path: 'src/pages/records/records-tour-' + eid + '.html', mode: '100644', type: 'blob', sha: null }
       ];
       if (target && target.matches) {
         target.matches.forEach(function (m) {
@@ -4201,6 +4742,10 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
         });
       }
       buildEventSharedPages(rest, treeItems);
+      var updCb = document.getElementById('evUpdateProfiles');
+      if (updCb && updCb.checked) {
+        await evUpdateProfilePages(c, snap, rest, allEvents, treeItems, function (t) { setMsg(testEl, 'wait', esc(t)); });
+      }
       await commitTree(c, snap, treeItems, 'Delete event #' + eid);
       if (curEv && curEv.id === eid) {
         document.getElementById('evEditorWrap').style.display = 'none';
@@ -4233,6 +4778,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     ['evBrType', 'brType', 'double'], ['evBrSize', 'brSize', '4'], ['evBrBoFinal', 'brBoFinal', 'BO5'],
     ['evLgRounds', 'lgRounds', '1'], ['evLgPtsWin', 'lgPtsWin', '3'], ['evLgPtsLoss', 'lgPtsLoss', '0'],
     ['evLgPrizeZone', 'lgPrizeZone', '3'], ['evLgRelZone', 'lgRelZone', '0'],
+    ['evLgBo', 'lgBo', 'BO1'], ['evLgPtsDraw', 'lgPtsDraw', '1'],
     ['evAimBracket', 'aimBracket', 'single'], ['evAimSize', 'aimSize', '8'], ['evAimBo', 'aimBo', 'BO1']
   ];
   function cabEl(id) { return document.getElementById(id); }
@@ -4314,6 +4860,20 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     curEv.rules.br3rd = cabEl('evBr3rd').checked;
     if (!curEv.players) curEv.players = [];
   }
+
+  // ---- Синхронизация правил формата с полями (чтобы кнопки видели актуальные значения) ----
+  function cabSyncRules() {
+    if (!curEv) return;
+    if (!curEv.rules) curEv.rules = {};
+    CAB_RULES.forEach(function (r) { var el = cabEl(r[0]); if (el) curEv.rules[r[1]] = el.value; });
+    curEv.rules.br3rd = cabEl('evBr3rd').checked;
+  }
+  function cabIsRuleId(id) { return CAB_RULES.some(function (r) { return r[0] === id; }); }
+  document.addEventListener('input', function (e) { if (e.target && cabIsRuleId(e.target.id)) cabSyncRules(); });
+  document.addEventListener('change', function (e) {
+    if (e.target && cabIsRuleId(e.target.id) && curEv) { cabSyncRules(); cabRefreshStages(); }
+  });
+  cabEl('evBr3rd').addEventListener('change', function () { cabSyncRules(); cabApply3rd(); });
 
   // ---- Выход из кабинета ----
   cabEl('evBackBtn').addEventListener('click', function () {
@@ -4420,6 +4980,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       });
     });
     if (b.final) ss += '<option value="GF">' + esc(b.final.title || 'Grand Final') + ': ' + esc(cabTeamLabel(b.final.a)) + ' vs ' + esc(cabTeamLabel(b.final.b)) + '</option>';
+    if (b.third) ss += '<option value="3RD">' + esc(b.third.title || '3rd Place Match') + ': ' + esc(cabTeamLabel(b.third.a)) + ' vs ' + esc(cabTeamLabel(b.third.b)) + '</option>';
     cabEl('mSlot').innerHTML = ss;
     cabEl('mSlot').value = m && m.slot ? m.slot : '';
   }
@@ -4510,6 +5071,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     if (typeof mStatTab !== 'number' || mStatTab < 1 || !mDraftMaps[0]) { setMsg(evMsgEl, 'err', 'Откройте вкладку Карты 2, 3… — состав копируется с Карты 1.'); return; }
     var src = cabMapStats(mDraftMaps[0]), dst = cabMapStats(mDraftMaps[mStatTab]);
     ['teamA', 'teamB'].forEach(function (side) {
+      for (var q = dst[side].length - 1; q >= 0; q--) { if (!dst[side][q].pid) dst[side].splice(q, 1); }
       if (dst[side].length) return;
       src[side].forEach(function (r) { if (r.pid) dst[side].push(newStatRow(r.pid)); });
     });
@@ -4550,23 +5112,25 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
   function cabRoundMatches() {
     return (curEv.matches || []).filter(function (m) { return m.round; });
   }
-  function cabStandings(ptsWin, ptsLoss) {
+  function cabStandings(ptsWin, ptsLoss, ptsDraw) {
+    var withDraw = ptsDraw !== undefined;
     var tab = {};
-    (curEv.teams || []).forEach(function (id) { tab[String(id)] = { id: String(id), w: 0, l: 0, diff: 0, mw: 0, ml: 0, played: 0, form: [], opp: {} }; });
+    (curEv.teams || []).forEach(function (id) { tab[String(id)] = { id: String(id), w: 0, l: 0, d: 0, diff: 0, mw: 0, ml: 0, played: 0, form: [], opp: {} }; });
     var list = cabRoundMatches().slice().reverse();
     list.forEach(function (m) {
       var a = tab[String(m.teamA)], b = tab[String(m.teamB)];
       if (a && b) { a.opp[String(m.teamB)] = true; b.opp[String(m.teamA)] = true; }
       if (m.status === 'upcoming' || !a || !b) return;
       var sa = parseInt(m.scoreA, 10) || 0, sb = parseInt(m.scoreB, 10) || 0;
-      if (sa === sb) return;
+      if (sa === sb && !withDraw) return;
       var d = cabMatchDiff(m);
       a.played++; b.played++; a.diff += d; b.diff -= d;
       a.mw += sa; a.ml += sb; b.mw += sb; b.ml += sa;
-      if (sa > sb) { a.w++; b.l++; a.form.push('w'); b.form.push('l'); } else { b.w++; a.l++; a.form.push('l'); b.form.push('w'); }
+      if (sa === sb) { a.d++; b.d++; a.form.push('d'); b.form.push('d'); }
+      else if (sa > sb) { a.w++; b.l++; a.form.push('w'); b.form.push('l'); } else { b.w++; a.l++; a.form.push('l'); b.form.push('w'); }
     });
     var arr = Object.keys(tab).map(function (k) {
-      var t = tab[k]; t.pts = t.w * (ptsWin || 0) + t.l * (ptsLoss || 0); t.seed = cabSeed(t.id); return t;
+      var t = tab[k]; t.pts = t.w * (ptsWin || 0) + t.l * (ptsLoss || 0) + t.d * (ptsDraw || 0); t.seed = cabSeed(t.id); return t;
     });
     return arr;
   }
@@ -4756,7 +5320,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
           if (have[key]) continue; have[key] = true;
           curEv.matches.push({
             id: 0, teamA: parseInt(a, 10), teamB: parseInt(b, 10), scoreA: 0, scoreB: 0, status: 'upcoming',
-            format: cabRule('grBo', 'BO1'), stage: 'Тур ' + tour, date: todayStr(), time: '19:00', autoloss: '', maps: [],
+            format: cabRule('lgBo', 'BO1'), stage: 'Тур ' + tour, date: todayStr(), time: '19:00', autoloss: '', maps: [],
             veto: { bans: [], picks: [] }, stats: { teamA: [], teamB: [] }, round: tour, slot: ''
           }); added++;
         }
@@ -4768,9 +5332,9 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
   }
   function cabRenderLeague() {
     var box = cabEl('evLgStandings');
-    var pw = parseInt(cabRule('lgPtsWin', 3), 10) || 0, pl = parseInt(cabRule('lgPtsLoss', 0), 10) || 0;
+    var pw = parseInt(cabRule('lgPtsWin', 3), 10) || 0, pl = parseInt(cabRule('lgPtsLoss', 0), 10) || 0, pd = parseInt(cabRule('lgPtsDraw', 1), 10) || 0;
     var prize = parseInt(cabRule('lgPrizeZone', 3), 10) || 0, rel = parseInt(cabRule('lgRelZone', 0), 10) || 0;
-    var t = cabStandings(pw, pl);
+    var t = cabStandings(pw, pl, pd);
     t.sort(function (x, y) { return (y.pts - x.pts) || (y.diff - x.diff) || (x.seed - y.seed); });
     if (!t.length) { box.innerHTML = '<div style="color:var(--dim);font-size:12px">Выберите команды на шаге «Участники».</div>'; }
     else {
@@ -4779,7 +5343,7 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
         var zone = (i < prize) ? ' sw-row--zone-top' : ((rel && i >= t.length - rel) ? ' sw-row--elim' : '');
         var form = r.form.slice(-5).map(function (x) { return '<i class="' + x + '"></i>'; }).join('');
         h += '<div class="sw-row' + zone + '"><span class="sw-pos">' + (i + 1) + '</span>' + cabTeamCell(r.id) +
-          '<span class="sw-num"><span class="sw-rec">' + r.w + '-' + r.l + '</span></span>' +
+          '<span class="sw-num"><span class="sw-rec">' + (r.d ? r.w + '-' + r.d + '-' + r.l : r.w + '-' + r.l) + '</span></span>' +
           '<span class="sw-num sw-diff' + (r.diff > 0 ? ' is-pos' : (r.diff < 0 ? ' is-neg' : '')) + '">' + (r.diff > 0 ? '+' : '') + r.diff + '</span>' +
           '<span class="sw-num"><b>' + r.pts + '</b></span><span class="sw-st"><span class="lg-form">' + form + '</span></span></div>';
       });
@@ -4798,12 +5362,35 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
     });
   }
   function cabGF() { return { title: 'Grand Final', a: '', sa: '', b: '', sb: '' }; }
+  function cabNew3rd() { return { title: '3rd Place Match', a: '', sa: '', b: '', sb: '' }; }
+  function cabHasLower() {
+    var b = curEv && curEv.bracket ? curEv.bracket : {};
+    return (b.lower || []).some(function (r) { return (r.matches || []).length > 0; });
+  }
+  function cabApply3rd() {
+    if (!curEv) return;
+    if (!curEv.bracket) curEv.bracket = { upper: [], lower: [], final: null };
+    var chk = cabEl('evBr3rd'), b = curEv.bracket;
+    if (chk.checked) {
+      if (cabHasLower() || cabFmt() === 'aim_1v1') {
+        chk.checked = false; cabSyncRules();
+        setMsg(evMsgEl, 'err', 'Матч за 3-е место доступен только для Single Elimination (без нижней сетки).');
+      } else if (!b.third) b.third = cabNew3rd();
+    } else if (b.third) {
+      var t = b.third;
+      if ((t.a || t.b || t.sa || t.sb) && !confirm('Удалить заполненный матч за 3-е место?')) { chk.checked = true; cabSyncRules(); return; }
+      delete b.third;
+    }
+    renderBracketEditor();
+  }
   function cabPreset(upT, upS, loT, loS) {
     curEv.bracket = { upper: cabMk(upT, upS), lower: loT ? cabMk(loT, loS) : [], final: cabGF() };
+    if (!loT && cabEl('evBr3rd').checked) curEv.bracket.third = cabNew3rd();
     renderBracketEditor();
   }
   cabEl('brPresetSE8').addEventListener('click', function () { cabPreset(['Quarter-finals', 'Semi-finals'], [4, 2]); });
   cabEl('brPresetSE16').addEventListener('click', function () { cabPreset(['Round of 16', 'Quarter-finals', 'Semi-finals'], [8, 4, 2]); });
+  cabEl('brPresetSE32').addEventListener('click', function () { cabPreset(['Round of 32', 'Round of 16', 'Quarter-finals', 'Semi-finals'], [16, 8, 4, 2]); });
   cabEl('brPresetDE8').addEventListener('click', function () {
     cabPreset(['Quarter-finals', 'Semi-finals', 'Upper Final'], [4, 2, 1], ['Lower R1', 'Lower R2', 'Lower R3', 'Lower Final'], [2, 2, 1, 1]);
   });
@@ -4812,29 +5399,31 @@ body.cab-open #ghPanel, body.cab-open #mainNavPanel, body.cab-open #evListPanel 
       ['Lower R1', 'Lower R2', 'Lower R3', 'Lower R4', 'Lower R5', 'Lower Final'], [4, 4, 2, 2, 1, 1]);
   });
   function cabFindBracketMatch(bm, key) {
-    if (!bm.a || !bm.b) return null;
-    var best = null;
+    var bound = null, best = null;
     (curEv.matches || []).forEach(function (m) {
-      if (m.status === 'upcoming') return;
+      if (m.slot === key) { if (!bound) bound = m; return; }
+      if (m.status === 'upcoming' || !bm.a || !bm.b) return;
       var same = (String(m.teamA) === String(bm.a) && String(m.teamB) === String(bm.b)) || (String(m.teamA) === String(bm.b) && String(m.teamB) === String(bm.a));
       if (!same) return;
-      if (m.slot === key) best = m;
-      else if (!best && !m.slot && !m.round && !/^(group|swiss|тур)/i.test(String(m.stage || ''))) best = m;
+      if (!best && !m.slot && !m.round && !/^(group|swiss|тур)/i.test(String(m.stage || ''))) best = m;
     });
-    return best;
+    return bound || best;
   }
   cabEl('evBrPullBtn').addEventListener('click', function () {
     var b = curEv.bracket || {}, n = 0;
     function fill(bm, key) {
       var m = cabFindBracketMatch(bm, key); if (!m) return;
-      var straight = String(m.teamA) === String(bm.a);
-      bm.sa = String(straight ? m.scoreA : m.scoreB); bm.sb = String(straight ? m.scoreB : m.scoreA);
+      var straight = true;
+      if (m.slot === key) { bm.a = m.teamA; bm.b = m.teamB; }
+      else straight = String(m.teamA) === String(bm.a);
+      if (m.status !== 'upcoming') { bm.sa = String(straight ? m.scoreA : m.scoreB); bm.sb = String(straight ? m.scoreB : m.scoreA); }
       if (!m.slot) m.slot = key; n++;
     }
     ['upper', 'lower'].forEach(function (side) {
       (b[side] || []).forEach(function (r, ri) { (r.matches || []).forEach(function (bm, mi) { fill(bm, (side === 'upper' ? 'U' : 'L') + (ri + 1) + '-' + (mi + 1)); }); });
     });
     if (b.final) fill(b.final, 'GF');
+    if (b.third) fill(b.third, '3RD');
     renderBracketEditor();
     setMsg(evMsgEl, n ? 'ok' : 'err', n ? 'Подтянуто счетов из матчей: ' + n + '.' : 'Подходящих сыгранных матчей не найдено (команды в слоте должны совпадать с матчем).');
   });
