@@ -211,8 +211,16 @@ def empty_state(icon, title, hint=None, cta=None):
 
 
 # ---------------------------------------------------------------- статистика игрока (нулевая)
+def _rating_green(i, k, v):
+    """is-green только у Rating >= 1.10 (раньше ставился жёстко первому показателю)"""
+    try:
+        return ' class="is-green"' if i == 0 and "rating" in str(k).lower() and float(str(v).replace(",", ".")) >= 1.10 else ""
+    except ValueError:
+        return ""
+
+
 def _cells(items):
-    return "\n" + "".join('<div class="pp-stat"><b%s>%s</b><span>%s</span></div>\n' % ("" if i else ' class="is-green"', v, k)
+    return "\n" + "".join('<div class="pp-stat"><b%s>%s</b><span>%s</span></div>\n' % (_rating_green(i, k, v), v, k)
                           for i, (k, v) in enumerate(items))
 
 
