@@ -150,6 +150,12 @@ def wrap_page(fn, content, nav, head, top, bottom, ranking, transfers):
     if fn.startswith("match-") and "assets/match-card.js" not in body:
         tag = '<script defer src="assets/match-card.js"></script>\n'
         body = body.replace("</body>", tag + "</body>") if "</body>" in body else (body + "\n" + tag)
+    if fn.startswith("event-") and "assets/event-card.js" not in body:
+        tag = '<script defer src="assets/event-card.js"></script>\n'
+        body = body.replace("</body>", tag + "</body>") if "</body>" in body else (body + "\n" + tag)
+    if "assets/ui-enhance.js" not in body:
+        tag = '<script defer src="assets/ui-enhance.js"></script>\n'
+        body = body.replace("</body>", tag + "</body>") if "</body>" in body else (body + "\n" + tag)
     return head + body
 
 

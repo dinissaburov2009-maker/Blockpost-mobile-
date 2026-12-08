@@ -513,8 +513,8 @@ def build_rk_block(t, rank, cards):
 
     def bar(c, v, mx, cap):
         pc = int(clamp(jsround(100 * fnum(v) / mx), 0, 100))
-        return '<span class="rk-bar%s" title="%s %d / %d"><i style="width:%d%%"></i></span>' % (
-            " " + c if c else "", cap, jsround(fnum(v)), mx, pc)
+        return '<span class="rk-bar%s" data-s="%s %d" title="%s %d / %d"><i style="width:%d%%"></i></span>' % (
+            " " + c if c else "", cap, jsround(fnum(v)), cap, jsround(fnum(v)), mx, pc)
 
     logo = ('<img class="rk-logo" src="%s" alt=""/>' % esc(t["logo"]) if t.get("logo")
             else '<span class="rk-logo rk-logo--empty">%s</span>' % esc(nm[:2].upper()))
