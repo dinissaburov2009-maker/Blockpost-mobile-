@@ -2,6 +2,7 @@
 """
 Удаляет команды, всех их игроков и все трансферы (механика трансферов остаётся).
 
+Поддерживает и старый teams.html, и новый (div.team-block с data-team-id / data-pts).
 Лежит в tools/ и запускается кнопкой в GitHub: Actions -> Delete teams -> Run workflow.
 Локально (из любой папки):
     python3 tools/delete_teams.py          # удалить
@@ -16,6 +17,7 @@ import json
 import os
 import re
 import sys
+from html.parser import HTMLParser
 
 # Всегда работаем от корня репозитория (папка выше tools/), откуда бы ни запустили.
 _here = os.path.dirname(os.path.abspath(__file__))
@@ -60,102 +62,6 @@ def remove(path):
         if not DRY:
             os.remove(path)
 
-
-for needed in ("data", "src"):
-    if not os.path.isdir(needed):
-        sys.exit(f"Не найдена папка {needed}/ - запустите скрипт из корня репозитория.")
-
-# Игроки удаляемых команд (страницы уже могли быть удалены прошлым запуском - id нужны для архива)
-dead_players = {"57", "62", "63", "64", "65", "66", "68", "69", "73", "78", "83", "84", "87", "88", "92",
-                "151", "157", "160", "161", "162", "168", "179", "182", "274"}
-
-# 1. Страница Teams: убрать блоки команд и собрать игроков из их составов
-print("Страница Teams")
-s = read(TEAMS_PAGE)
-parts = re.split(r'(?=<div class="team-block">)', s)
-head, blocks = parts[0], parts[1:]
-
-last = blocks[-1]
-m = re.search(r"</div>\n</div>\n</div>\n</div>\n<script>", last)
-if not m:
-    sys.exit("Не удалось разобрать конец teams.html - структура страницы изменилась.")
-cut = m.start() + len("</div>\n</div>\n")
-tail = last[cut:]
-blocks[-1] = last[:cut]
-
-keep = []
-for b in blocks:
-    tid = int(re.search(r"toggleRoster\((\d+)\)", b).group(1))
-    if tid in DELETE_TEAMS:
-        print("  убрана команда id", tid)
-        dead_players |= set(re.findall(r'href="player-(\d+)\.html"', b))
-    else:
-        keep.append(b)
-
-place = 0
-
-
-def renumber(block):
-    """Пересчитать места #1, #2, ... у оставшихся команд."""
-    global place
-    place += 1
-    return re.sub(r"#\d+(\s*</div>)", lambda mm: "#%d%s" % (place, mm.group(1)), block, count=1)
-
-
-write(TEAMS_PAGE, head + "".join(renumber(b) for b in keep) + tail)
-
-# 2. Игроки, чьи страницы ссылаются на удалённые команды (запасные и т.п.)
-team_link = re.compile(r"team-(%s)\.html" % "|".join(map(str, DELETE_TEAMS)))
-players_dir = f"{PAGES}/players"
-for name in os.listdir(players_dir):
-    mm = re.fullmatch(r"player-(\d+)\.html", name)
-    if mm and team_link.search(read(f"{players_dir}/{name}")):
-        dead_players.add(mm.group(1))
-
-# 3. Удалить страницы команд и игроков
-print("Страницы команд и игроков")
-for t in sorted(DELETE_TEAMS):
-    remove(f"{PAGES}/teams/team-{t}.html")
-for p in sorted(dead_players, key=int):
-    remove(f"{players_dir}/player-{p}.html")
-
-# 4. Рейтинг в правой колонке
-print("data/ranking.json")
-ranking = json.loads(read("data/ranking.json"))
-dead_logos = {os.path.basename(t["logo"]) for t in ranking if t["id"] in DELETE_TEAMS}
-ranking = [t for t in ranking if t["id"] not in DELETE_TEAMS]
-write(
-    "data/ranking.json",
-    "[\n" + ",\n".join(" " + json.dumps(t, ensure_ascii=False) for t in ranking) + "\n]\n",
-)
-
-# 5. База игроков для страницы сравнения (compare.html без <select>, список берётся из data/players.json)
-print(PLAYERS_JSON)
-if os.path.exists(PLAYERS_JSON):
-    try:
-        players = json.loads(read(PLAYERS_JSON))
-    except ValueError:
-        sys.exit(f"Не удалось прочитать {PLAYERS_JSON}: файл повреждён.")
-    if not isinstance(players, list):
-        sys.exit(f"{PLAYERS_JSON}: ожидался список игроков.")
-    dead_teams = {str(t) for t in DELETE_TEAMS}
-    kept = [
-        pl for pl in players
-        if not (isinstance(pl, dict)
-                and (str(pl.get("id")) in dead_players or str(pl.get("teamId")) in dead_teams))
-    ]
-    print("  убрано игроков:", len(players) - len(kept))
-    write(PLAYERS_JSON, json.dumps(kept, ensure_ascii=False, indent=1) + "\n")
-else:
-    print("  файла нет - пропускаю (его создаёт «Миграция v2» в админке)")
-
-# 6. Трансферы: очистить список, сама механика (блок, иконки, сборка) остаётся
-print("data/transfers.json -> пусто")
-write("data/transfers.json", "[]\n")
-
-
-# 7. Архив (archive/): матчи, новости, записи рекордов, таблицы - насовсем
-from html.parser import HTMLParser
 
 VOID = {"img", "br", "hr", "input", "meta", "link", "source", "area", "col", "embed", "param", "track", "wbr", "base"}
 
@@ -208,6 +114,170 @@ class Tree(HTMLParser):
                 return
 
 
+
+def cut(text, ranges):
+    ranges = sorted(set(ranges))
+    merged = []
+    for a, b in ranges:
+        if merged and a < merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(b, merged[-1][1]))
+        else:
+            merged.append((a, b))
+    for a, b in reversed(merged):
+        if text[b:b + 1] == "\n":
+            b += 1
+        text = text[:a] + text[b:]
+    return text
+
+
+TEAM_ID_RES = (
+    re.compile(r'data-team-id="(\d+)"'),
+    re.compile(r"toggleRoster\((\d+)\)"),
+    re.compile(r'href="team-(\d+)\.html"'),
+)
+TOP_RE = re.compile(r"top-\d+")
+PLACE_PATTERNS = (
+    # старая вёрстка: "#3" прямо перед закрывающим </div>
+    re.compile(r"(#)\d+(\s*</div>)"),
+    # новая вёрстка: <span class="...">#3</span>
+    re.compile(r"(>\s*#)\d+(\s*<)"),
+    # число без решётки в элементе с классом места/ранга
+    re.compile(r'(<[^>]*class="[^"]*(?:rk-(?:pos|place|num|rank)|team-(?:place|rank))[^"]*"[^>]*>\s*)\d+(\s*<)'),
+)
+
+
+def team_blocks(tree):
+    return [n for n in tree.nodes if n.tag == "div" and "team-block" in n.cls]
+
+
+def block_team_id(text):
+    """id команды из блока: data-team-id (новый teams.html), toggleRoster(id) или ссылка team-id.html (старый)."""
+    for rx in TEAM_ID_RES:
+        m = rx.search(text)
+        if m:
+            return int(m.group(1))
+    return None
+
+
+def renumber_team_blocks(text):
+    """Пересчитать места (#1, #2, ...) и классы top-1/top-2/top-3 у блоков команд.
+    Работает и со старым teams.html, и с новым (data-team-id / data-pts, .rk-row)."""
+    tree = Tree(text)
+    edits, changed = [], 0
+    for place, b in enumerate(team_blocks(tree), 1):
+        chunk = text[b.start:b.end]
+        new = chunk
+        for rx in PLACE_PATTERNS:
+            m = rx.search(new)
+            if m:
+                new = new[:m.start()] + m.group(1) + str(place) + m.group(2) + new[m.end():]
+                break
+        new = re.sub(r'(data-(?:place|rank)=")\d+(")', lambda mm: mm.group(1) + str(place) + mm.group(2), new, count=1)
+        done = [False]
+
+        def fix_class(mm, place=place, done=done):
+            tokens = mm.group(1).split()
+            has_top = any(TOP_RE.fullmatch(t) for t in tokens)
+            if done[0] or ("rk-row" not in tokens and not has_top):
+                return mm.group(0)
+            done[0] = True
+            tokens = [t for t in tokens if not TOP_RE.fullmatch(t)]
+            if place <= 3:
+                tokens.append("top-%d" % place)
+            return 'class="%s"' % " ".join(tokens)
+
+        new = re.sub(r'class="([^"]*)"', fix_class, new)
+        if new != chunk:
+            edits.append((b.start, b.end, new))
+            changed += 1
+    for a, b, v in sorted(edits, reverse=True):
+        text = text[:a] + v + text[b:]
+    return text, changed
+
+
+for needed in ("data", "src"):
+    if not os.path.isdir(needed):
+        sys.exit(f"Не найдена папка {needed}/ - запустите скрипт из корня репозитория.")
+
+# Игроки удаляемых команд (страницы уже могли быть удалены прошлым запуском - id нужны для архива)
+dead_players = {"57", "62", "63", "64", "65", "66", "68", "69", "73", "78", "83", "84", "87", "88", "92",
+                "151", "157", "160", "161", "162", "168", "179", "182", "274"}
+
+# 1. Страница Teams: убрать блоки команд и собрать игроков из их составов
+#    (поддерживаются старый <div class="team-block"> и новый с data-team-id / data-pts)
+print("Страница Teams")
+s = read(TEAMS_PAGE)
+blocks = team_blocks(Tree(s))
+if not blocks:
+    sys.exit("Не удалось найти блоки команд (div.team-block) в teams.html - структура страницы изменилась.")
+
+cut_ranges = []
+for blk in blocks:
+    text = s[blk.start:blk.end]
+    tid = block_team_id(text)
+    if tid is None:
+        print("  ВНИМАНИЕ: у блока команды не найден id, блок оставлен (позиция %d)" % blk.start)
+    elif tid in DELETE_TEAMS:
+        print("  убрана команда id", tid)
+        dead_players |= set(re.findall(r'href="player-(\d+)\.html"', text))
+        cut_ranges.append((blk.start, blk.end))
+
+s = cut(s, cut_ranges)
+s, renumbered = renumber_team_blocks(s)
+print("  оставлено команд: %d, обновлено мест/классов: %d" % (len(blocks) - len(cut_ranges), renumbered))
+write(TEAMS_PAGE, s)
+
+# 2. Игроки, чьи страницы ссылаются на удалённые команды (запасные и т.п.)
+team_link = re.compile(r"team-(%s)\.html" % "|".join(map(str, DELETE_TEAMS)))
+players_dir = f"{PAGES}/players"
+for name in os.listdir(players_dir):
+    mm = re.fullmatch(r"player-(\d+)\.html", name)
+    if mm and team_link.search(read(f"{players_dir}/{name}")):
+        dead_players.add(mm.group(1))
+
+# 3. Удалить страницы команд и игроков
+print("Страницы команд и игроков")
+for t in sorted(DELETE_TEAMS):
+    remove(f"{PAGES}/teams/team-{t}.html")
+for p in sorted(dead_players, key=int):
+    remove(f"{players_dir}/player-{p}.html")
+
+# 4. Рейтинг в правой колонке
+print("data/ranking.json")
+ranking = json.loads(read("data/ranking.json"))
+dead_logos = {os.path.basename(t["logo"]) for t in ranking if t["id"] in DELETE_TEAMS}
+ranking = [t for t in ranking if t["id"] not in DELETE_TEAMS]
+write(
+    "data/ranking.json",
+    "[\n" + ",\n".join(" " + json.dumps(t, ensure_ascii=False) for t in ranking) + "\n]\n",
+)
+
+# 5. База игроков для страницы сравнения (compare.html без <select>, список берётся из data/players.json)
+print(PLAYERS_JSON)
+if os.path.exists(PLAYERS_JSON):
+    try:
+        players = json.loads(read(PLAYERS_JSON))
+    except ValueError:
+        sys.exit(f"Не удалось прочитать {PLAYERS_JSON}: файл повреждён.")
+    if not isinstance(players, list):
+        sys.exit(f"{PLAYERS_JSON}: ожидался список игроков.")
+    dead_teams = {str(t) for t in DELETE_TEAMS}
+    kept = [
+        pl for pl in players
+        if not (isinstance(pl, dict)
+                and (str(pl.get("id")) in dead_players or str(pl.get("teamId")) in dead_teams))
+    ]
+    print("  убрано игроков:", len(players) - len(kept))
+    write(PLAYERS_JSON, json.dumps(kept, ensure_ascii=False, indent=1) + "\n")
+else:
+    print("  файла нет - пропускаю (его создаёт «Миграция v2» в админке)")
+
+# 6. Трансферы: очистить список, сама механика (блок, иконки, сборка) остаётся
+print("data/transfers.json -> пусто")
+write("data/transfers.json", "[]\n")
+
+
+# 7. Архив (archive/): матчи, новости, записи рекордов, таблицы - насовсем
 # Что считается "строкой", которую надо вырезать целиком, если внутри есть упоминание
 ROW_TYPES = [
     ("div", "team-block"), ("div", "match-card-new"), ("a", "cal-row"), ("div", "match-row"),
@@ -231,21 +301,6 @@ def innermost(nodes, pos):
         if n.start <= pos < n.end and (best is None or n.start >= best.start):
             best = n
     return best
-
-
-def cut(text, ranges):
-    ranges = sorted(set(ranges))
-    merged = []
-    for a, b in ranges:
-        if merged and a < merged[-1][1]:
-            merged[-1] = (merged[-1][0], max(b, merged[-1][1]))
-        else:
-            merged.append((a, b))
-    for a, b in reversed(merged):
-        if text[b:b + 1] == "\n":
-            b += 1
-        text = text[:a] + text[b:]
-    return text
 
 
 def renumber(text):
@@ -356,15 +411,9 @@ if os.path.isdir(ARCHIVE_DIR):
                 empty = [(n.start, n.end) for n in t2.nodes
                          if n.tag == "div" and "cal-day" in n.cls and "cal-row" not in new[n.start:n.end]]
                 new = cut(new, empty)
-            # пересчёт мест на странице команд
-            if "team-block" in new and "team-header" in new and ranges:
-                k = [0]
-
-                def bump(mm2):
-                    k[0] += 1
-                    return "#%d%s" % (k[0], mm2.group(1))
-
-                new = re.sub(r"#\d+(\s*</div>)", bump, new)
+            # пересчёт мест на странице команд (старая и новая вёрстка)
+            if ranges and "team-block" in new:
+                new, _ = renumber_team_blocks(new)
             if new != text:
                 print(f"  {path}: убрано строк/блоков {len(set(ranges))}")
                 write(path, new)
