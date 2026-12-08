@@ -80,6 +80,18 @@
     later();
   });
   document.addEventListener('change', later);
+  /* при открытии другого матча / новом матче сбрасываем «Раундов» от предыдущего */
+  function resetRounds() {
+    var r = document.getElementById('bmRounds');
+    if (r && r.value !== '') {
+      r.value = '';
+      if (typeof window.BM.recalc === 'function') window.BM.recalc();
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('.m-edit, #evAddMatchBtn')) resetRounds();
+  });
   document.addEventListener('click', later);
   [boxA, boxB].forEach(function (box) { new MutationObserver(later).observe(box, { childList: true }); });
   update();
@@ -146,7 +158,7 @@
         Math.min(1, (data.roster[team.id] || 0) / 5) * 40;
       var fMaps = Math.round(clamp(maps, 0, 250));
       var bonus = Number(team.bonus) || 0;
-      return Object.assign({}, team, { w: w, l: l, bonus: bonus, breakdown: { form: fForm, events: fEvents, maps: fMaps },
+      return Object.assign({}, team, { w: w, l: l, weeks: Number(team.weeks) || 0, bonus: bonus, breakdown: { form: fForm, events: fEvents, maps: fMaps },
         pts: Math.round(clamp(fForm + fEvents + fMaps + bonus, 0, 1000)) });
     }
 
@@ -175,7 +187,7 @@
     result.forEach(function (t, i) {
       var old = data.ranking[t.prev_rank - 1], tr = document.createElement('tr');
       [i + 1, t.prev_rank, t.name, Number(old.pts) || 0, t.pts, t.breakdown.form + ' / ' + t.breakdown.events + ' / ' + t.breakdown.maps, t.w + '-' + t.l]
-        .forEach(function (v) { var td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+        .forEach(function (v, ci) { var td = document.createElement('td'); if (ci === 2) td.className = 'l'; td.textContent = v; tr.appendChild(td); });
       var input = document.createElement('input');
       input.type = 'number'; input.className = 'input'; input.style.width = '80px'; input.value = t.bonus;
       input.addEventListener('change', function () { old.bonus = Number(input.value) || 0; draw(); });
@@ -183,6 +195,22 @@
       body.appendChild(tr);
     });
     save.disabled = false;
+  }
+
+  /* после пересборки обновляем состояние админки (списки игроков/команд, теги, флаги) без перезагрузки страницы */
+  async function afterRebuild() {
+    var note = '';
+    try {
+      if (window.BM && typeof window.BM.refresh === 'function') await window.BM.refresh();
+      document.dispatchEvent(new CustomEvent('bm:refreshed'));
+      note = ' Интерфейс админки обновлён.';
+    } catch (e) {
+      note = ' Интерфейс не обновился (' + e.message + '), перезагрузите страницу.';
+    }
+    data = null; result = null;
+    preview.innerHTML = '';
+    save.disabled = true;
+    report(msg.textContent + note + ' Для нового предпросмотра нажмите «Пересчитать рейтинг…».');
   }
 
   async function run(task) {
@@ -195,10 +223,10 @@
     run(async function () { report('Загружаю данные…'); data = await window.BM.data(); draw(); report('Предпросмотр готов, ничего ещё не сохранено.'); });
   });
   save.addEventListener('click', function () {
-    run(async function () { await window.BM.rebuildAll(result, report); save.disabled = true; });
+    run(async function () { await window.BM.rebuildAll(result, report); await afterRebuild(); });
   });
   box.querySelector('#bmMigrate').addEventListener('click', function () {
     if (!confirm('Пересобрать все страницы одним коммитом?')) return;
-    run(async function () { report('Считаю рейтинг…'); data = await window.BM.data(); await window.BM.rebuildAll(calc(data), report); });
+    run(async function () { report('Считаю рейтинг…'); data = await window.BM.data(); await window.BM.rebuildAll(calc(data), report); await afterRebuild(); });
   });
 })();
