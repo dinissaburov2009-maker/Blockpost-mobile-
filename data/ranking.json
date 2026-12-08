@@ -13,7 +13,7 @@
    "maps": 174
   },
   "pts": 210,
-  "prev_rank": 10
+  "prev_rank": 1
  },
  {
   "id": 17,
@@ -29,7 +29,7 @@
    "maps": 62
   },
   "pts": 62,
-  "prev_rank": 9
+  "prev_rank": 2
  },
  {
   "id": 1,
@@ -45,7 +45,7 @@
    "maps": 40
   },
   "pts": 40,
-  "prev_rank": 1
+  "prev_rank": 3
  },
  {
   "id": 2,
@@ -61,7 +61,7 @@
    "maps": 40
   },
   "pts": 40,
-  "prev_rank": 2
+  "prev_rank": 4
  },
  {
   "id": 4,
@@ -77,7 +77,7 @@
    "maps": 40
   },
   "pts": 40,
-  "prev_rank": 3
+  "prev_rank": 5
  },
  {
   "id": 3,
@@ -93,7 +93,7 @@
    "maps": 40
   },
   "pts": 40,
-  "prev_rank": 4
+  "prev_rank": 6
  },
  {
   "id": 5,
@@ -109,7 +109,7 @@
    "maps": 40
   },
   "pts": 40,
-  "prev_rank": 6
+  "prev_rank": 7
  },
  {
   "id": 16,
@@ -141,7 +141,7 @@
    "maps": 40
   },
   "pts": 40,
-  "prev_rank": 11
+  "prev_rank": 9
  },
  {
   "id": 6,
@@ -157,7 +157,7 @@
    "maps": 32
   },
   "pts": 32,
-  "prev_rank": 5
+  "prev_rank": 10
  },
  {
   "id": 15,
@@ -173,6 +173,6 @@
    "maps": 16
   },
   "pts": 16,
-  "prev_rank": 7
+  "prev_rank": 11
  }
 ]
