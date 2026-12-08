@@ -254,8 +254,6 @@ tbody tr:last-child td { border-bottom: none; }
 a.po-when:hover { color: var(--red-hi); border-color: var(--red-hi); }
 .po-when--next { color: var(--red-hi); border-color: rgba(220,38,38,0.55); background: #16090a; font-weight: 700; }
 .po-legend { margin-top: 12px; font-size: 11px; color: var(--dim); }
-/* Сетка по стадиям: без линий-коннекторов */
-.po-layout--flat .po-item::after { display: none; }
 
 /* =========================================
    ВКЛАДКИ (TABS)
@@ -1150,7 +1148,7 @@ a[title] { cursor: pointer; }
 
 
 /* Достижения — горизонтальная лента трофеев как на HLTV */
-.ach-strip { display: flex; align-items: center; gap: 8px; padding: 16px 18px; overflow-x: auto; }
+.ach-strip { display: flex; align-items: stretch; gap: 12px; padding: 18px; overflow-x: auto; }
 .ach-tile { position: relative; flex: 0 0 auto; width: 54px; height: 54px; border-radius: 4px; display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, #232833, #171b23); border: 1px solid rgba(255,255,255,.10); text-decoration: none; transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease; }
 .ach-tile:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(0,0,0,.45); }
 .ach-tile-ico { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; }
@@ -1307,7 +1305,7 @@ a.sw-pair:hover { border-color: var(--red-hi); transform: translateY(-1px); }
 /* ---- Адаптив ---- */
 @media (max-width: 720px) {
   .sw-head, .sw-row { grid-template-columns: 26px minmax(0, 1fr) 54px 54px 86px; gap: 6px; padding: 9px 10px; }
-  .sw-head > :nth-child(5), .sw-row > :nth-child(5) { display: none; } /* прячем колонку разницы */
+  .sw-head > :nth-child(4), .sw-row > :nth-child(4) { display: none; } /* прячем 4-ю колонку: Диф / Раунды ± */
   .sw-round { flex-basis: 180px; }
   .evn-tab { padding: 10px 12px; }
 }
@@ -1320,11 +1318,72 @@ a.sw-row, a.sw-pair, a.sw-bucket-team { color: inherit; }
 .evn-pane > .panel:first-child { margin-top: 0; }
 .po-match[onclick]:hover { border-color: var(--red-hi); box-shadow: 0 6px 18px rgba(0,0,0,.4); }
 .po-item .po-when { z-index: 2; }
-.stat-tabs { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 20px 0; }
-.stat-tab { position: relative; overflow: hidden; padding: 10px 16px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface-2) center / cover no-repeat; color: var(--dim); font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; cursor: pointer; transition: border-color .15s, color .15s, box-shadow .15s; }
-.stat-tab::before { content: ''; position: absolute; inset: 0; background: rgba(8,10,14,.78); transition: background .15s; }
-.stat-tab span { position: relative; }
-.stat-tab:hover { color: #fff; border-color: var(--border-hi); }
-.stat-tab.active { color: #fff; border-color: var(--red); box-shadow: 0 0 12px rgba(220,38,38,.35); }
-.stat-tab.active::before { background: rgba(8,10,14,.55); }
-@media (max-width: 720px) { .stat-tabs { padding: 12px 12px 0; } .stat-tab { flex: 1 0 45%; } }
+
+/* =========================================================
+   ШАГ 1: награды профилей, плей-офф без конфликтов
+   (вынесено из player-13.html и team-1.html; .share-bar и .views-badge уже есть выше)
+   ========================================================= */
+/* Награды игрока (.ach-strip объявлен выше) */
+.achb-card {
+  position: relative; flex: 0 0 auto; width: 146px; min-height: 168px; padding: 16px 10px 13px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px;
+  border-radius: 8px; text-decoration: none; overflow: hidden;
+  background: linear-gradient(170deg, #171b23, #0c0f14);
+  border: 1px solid rgba(255,255,255,.08);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.achb-card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,.22); box-shadow: 0 16px 32px rgba(0,0,0,.5); }
+.achb-card.is-gold { border-color: rgba(251,191,36,.42); background: radial-gradient(120% 90% at 50% 0%, rgba(251,191,36,.16), #14100a 60%); }
+.achb-card.is-silver { border-color: rgba(203,213,225,.32); background: radial-gradient(120% 90% at 50% 0%, rgba(203,213,225,.12), #0f1218 60%); }
+.achb-card.is-bronze { border-color: rgba(217,119,6,.35); background: radial-gradient(120% 90% at 50% 0%, rgba(217,119,6,.13), #14100c 60%); }
+.achb-card.is-mvp { border-color: rgba(251,191,36,.35); background: radial-gradient(120% 90% at 50% 0%, rgba(251,191,36,.12), #121016 60%); }
+.achb-icon { display: flex; align-items: center; justify-content: center; width: 84px; height: 84px; flex: 0 0 auto; filter: drop-shadow(0 6px 12px rgba(0,0,0,.45)); }
+.achb-card.is-gold .achb-icon { filter: drop-shadow(0 0 16px rgba(251,191,36,.35)); }
+.achb-icon svg { width: 78px; height: 78px; display: block; }
+.achb-name { font-size: 10.5px; font-weight: 700; color: #e5e9f2; text-align: center; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  overflow-wrap: anywhere; word-break: break-word; width: 100%; }
+.achb-place { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: #8b93a3; text-align: center; }
+.achb-card.is-gold .achb-place { color: #fbbf24; }
+.achb-card.is-silver .achb-place { color: #cbd5e1; }
+.achb-card.is-bronze .achb-place { color: #f0a25c; }
+.achb-card.is-mvp .achb-place { color: #fbbf24; }
+.achb-shine { position: absolute; top: -60%; left: -80%; width: 60%; height: 220%; transform: rotate(18deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent); pointer-events: none;
+  transition: left .55s ease; }
+.achb-card:hover .achb-shine { left: 120%; }
+@media (max-width: 640px) { .achb-card { width: 112px; min-height: 136px; } }
+
+/* Награды команды */
+.team-awards { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.team-award { position: relative; display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 10px;
+  border-radius: 8px; text-decoration: none; overflow: hidden; min-width: 216px;
+  background: linear-gradient(120deg, #171b23, #0c0f14); border: 1px solid rgba(255,255,255,.08);
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
+.team-award:hover { transform: translateY(-3px); box-shadow: 0 14px 28px rgba(0,0,0,.45); border-color: rgba(255,255,255,.22); }
+.team-award.is-gold { border-color: rgba(251,191,36,.45); background: linear-gradient(120deg, rgba(251,191,36,.14), #13100a 65%); }
+.team-award.is-silver { border-color: rgba(203,213,225,.34); background: linear-gradient(120deg, rgba(203,213,225,.10), #0f1218 65%); }
+.team-award.is-bronze { border-color: rgba(217,119,6,.38); background: linear-gradient(120deg, rgba(217,119,6,.12), #14100c 65%); }
+.team-award-ico { display: flex; width: 62px; height: 62px; align-items: center; justify-content: center; flex: 0 0 auto;
+  filter: drop-shadow(0 5px 10px rgba(0,0,0,.45)); }
+.team-award.is-gold .team-award-ico { filter: drop-shadow(0 0 14px rgba(251,191,36,.4)); }
+.team-award-ico svg { width: 58px; height: 58px; display: block; }
+.team-award-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.team-award-txt b { font-size: 12.5px; font-weight: 800; color: #fff; line-height: 1.25;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.team-award-txt i { font-style: normal; font-size: 9.5px; letter-spacing: 1.2px; text-transform: uppercase; color: #8b93a3; }
+.team-award.is-gold .team-award-txt i { color: #fbbf24; }
+.team-award.is-silver .team-award-txt i { color: #cbd5e1; }
+.team-award.is-bronze .team-award-txt i { color: #f0a25c; }
+.team-award-shine { position: absolute; top: -60%; left: -70%; width: 45%; height: 220%; transform: rotate(16deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.16), transparent); transition: left .55s ease; pointer-events: none; }
+.team-award:hover .team-award-shine { left: 120%; }
+@media (max-width: 640px) { .team-award { min-width: 100%; } }
+
+/* Плей-офф: исправление конфликтов */
+.po-match[onclick] { cursor: pointer; }
+.po-match--next:hover { border-color: rgba(220,38,38,.85); }
+.po-round--final { padding-right: 0; }
+.po-round--final .po-item::after { display: none; }
+.po-round--final .po-match--next { border-color: rgba(220,38,38,.6); }
+.po-round--feed .po-item::after { display: none; }
