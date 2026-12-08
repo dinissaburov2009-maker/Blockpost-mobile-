@@ -3852,6 +3852,170 @@
   }
   function evMatchTs(m) { return (parseRuDate(m.date) || 0) + evTimeMin(m.time) * 60000 + (parseInt(m.id, 10) || 0); }
 
+  // ---- Журналы матчей, награды и помощники пересборки профилей (Шаг 6b) ----
+  var EV_ACH_CSS = '@layer ach-fallback{.ach-strip { display: flex; align-items: stretch; gap: 12px; padding: 18px; overflow-x: auto; } .achb-card { position: relative; flex: 0 0 auto; width: 146px; min-height: 168px; padding: 16px 10px 13px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; border-radius: 8px; text-decoration: none; overflow: hidden; background: linear-gradient(170deg, #171b23, #0c0f14); border: 1px solid rgba(255,255,255,.08); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; } .achb-card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,.22); box-shadow: 0 16px 32px rgba(0,0,0,.5); } .achb-card.is-gold { border-color: rgba(251,191,36,.42); background: radial-gradient(120% 90% at 50% 0%, rgba(251,191,36,.16), #14100a 60%); } .achb-card.is-silver { border-color: rgba(203,213,225,.32); background: radial-gradient(120% 90% at 50% 0%, rgba(203,213,225,.12), #0f1218 60%); } .achb-card.is-bronze { border-color: rgba(217,119,6,.35); background: radial-gradient(120% 90% at 50% 0%, rgba(217,119,6,.13), #14100c 60%); } .achb-card.is-mvp { border-color: rgba(251,191,36,.35); background: radial-gradient(120% 90% at 50% 0%, rgba(251,191,36,.12), #121016 60%); } .achb-icon { display: flex; align-items: center; justify-content: center; width: 84px; height: 84px; flex: 0 0 auto; filter: drop-shadow(0 6px 12px rgba(0,0,0,.45)); } .achb-card.is-gold .achb-icon { filter: drop-shadow(0 0 16px rgba(251,191,36,.35)); } .achb-icon svg { width: 78px; height: 78px; display: block; } .achb-name { font-size: 10.5px; font-weight: 700; color: #e5e9f2; text-align: center; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; word-break: break-word; width: 100%; } .achb-place { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: #8b93a3; text-align: center; } .achb-card.is-gold .achb-place { color: #fbbf24; } .achb-card.is-silver .achb-place { color: #cbd5e1; } .achb-card.is-bronze .achb-place { color: #f0a25c; } .achb-card.is-mvp .achb-place { color: #fbbf24; } .achb-shine { position: absolute; top: -60%; left: -80%; width: 60%; height: 220%; transform: rotate(18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent); pointer-events: none; transition: left .55s ease; } .achb-card:hover .achb-shine { left: 120%; } @media (max-width: 640px) { .achb-card { width: 112px; min-height: 136px; } }}';
+  var EV_FORM_CSS = '@layer pform-fallback{.pform{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pform .form-pill{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:4px;font-size:12px;font-weight:800;text-decoration:none}.pform .form-pill.is-win{background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.5);color:#4ade80}.pform .form-pill.is-loss{background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.5);color:#f87171}}';
+
+  function evIsTeamEvent(ev) { return Boolean(ev) && ev.format !== 'aim_1v1'; }
+  function evFinishedMatches(events) {
+    var list = [];
+    (events || []).forEach(function (ev) {
+      if (!evIsTeamEvent(ev)) return;
+      (ev.matches || []).forEach(function (m) {
+        if (m.status === 'finished' && m.teamA != null && m.teamA !== '' && m.teamB != null && m.teamB !== '') {
+          list.push({ ev: ev, m: m, ts: evMatchTs(m) });
+        }
+      });
+    });
+    list.sort(function (x, y) { return x.ts - y.ts; });
+    return list;
+  }
+  function evLogEntry(m, ts, side) {
+    var a = parseInt(m.scoreA, 10) || 0, b = parseInt(m.scoreB, 10) || 0;
+    var my = side === 'A' ? a : b, their = side === 'A' ? b : a;
+    return { mid: m.id, win: my > their, loss: my < their, opp: side === 'A' ? m.teamB : m.teamA, my: my, their: their, ts: ts };
+  }
+  // { teamId: [ {mid, win, loss, opp, my, their, ts} ] } по возрастанию времени
+  function evTeamMatchLog(events) {
+    var log = {};
+    evFinishedMatches(events).forEach(function (x) {
+      [['A', x.m.teamA], ['B', x.m.teamB]].forEach(function (s) {
+        var key = String(s[1]);
+        (log[key] || (log[key] = [])).push(evLogEntry(x.m, x.ts, s[0]));
+      });
+    });
+    return log;
+  }
+  // Игроки, у которых в матче есть статистика, и сторона A/B, за которую они играли
+  function evMatchRows(m) {
+    var seen = {}, rows = [];
+    function take(list, side) {
+      (list || []).forEach(function (s) {
+        if (!s || !s.pid || !(+s.k || +s.d || +s.a || +s.rating)) return;
+        var key = side + ':' + s.pid;
+        if (seen[key]) return;
+        seen[key] = true;
+        rows.push({ pid: String(s.pid), side: side });
+      });
+    }
+    if (m.stats) { take(m.stats.teamA, 'A'); take(m.stats.teamB, 'B'); }
+    (m.maps || []).forEach(function (mp) { if (mp && mp.stats) { take(mp.stats.teamA, 'A'); take(mp.stats.teamB, 'B'); } });
+    return rows;
+  }
+  // { playerId: [ {mid, win, loss, opp, my, their, ts} ] }
+  function evPlayerMatchLog(events) {
+    var log = {};
+    evFinishedMatches(events).forEach(function (x) {
+      var done = {};
+      evMatchRows(x.m).forEach(function (r) {
+        if (done[r.pid]) return;
+        done[r.pid] = true;
+        (log[r.pid] || (log[r.pid] = [])).push(evLogEntry(x.m, x.ts, r.side));
+      });
+    });
+    return log;
+  }
+  // { eventId: { teamId: [playerId] } } кто реально играл за команду на турнире
+  function evEventTeamPlayers(events) {
+    var res = {};
+    (events || []).forEach(function (ev) {
+      if (!evIsTeamEvent(ev)) return;
+      var byTeam = {};
+      (ev.matches || []).forEach(function (m) {
+        if (m.status !== 'finished') return;
+        evMatchRows(m).forEach(function (r) {
+          var t = String(r.side === 'A' ? m.teamA : m.teamB);
+          (byTeam[t] || (byTeam[t] = {}))[r.pid] = true;
+        });
+      });
+      res[ev.id] = {};
+      Object.keys(byTeam).forEach(function (t) { res[ev.id][t] = Object.keys(byTeam[t]); });
+    });
+    return res;
+  }
+  function evAwardList(ev) {
+    var aw = ev.awards || {}, list = [];
+    [['win1', 'p1'], ['win2', 'p2'], ['win3', 'p3']].forEach(function (k) {
+      if (aw[k[0]]) list.push({ kind: k[1], id: String(aw[k[0]]) });
+    });
+    return list;
+  }
+  function evSortAwards(list) {
+    function ts(ev) { return parseRuDate(ev.dateEnd || ev.dateStart) || 0; }
+    return list.sort(function (x, y) { return EV_AWARD_ORDER[x.kind] - EV_AWARD_ORDER[y.kind] || ts(y.ev) - ts(x.ev); });
+  }
+  // { teamId: [ {kind: p1|p2|p3, ev} ] }
+  function evAwardsByTeam(events) {
+    var res = {};
+    (events || []).forEach(function (ev) {
+      if (!evIsTeamEvent(ev)) return;
+      evAwardList(ev).forEach(function (a) { (res[a.id] || (res[a.id] = [])).push({ kind: a.kind, ev: ev }); });
+    });
+    Object.keys(res).forEach(function (t) { evSortAwards(res[t]); });
+    return res;
+  }
+  // { playerId: [ {kind: p1|p2|p3|mvp, ev} ] }
+  function evAwardsByPlayer(events, tp, rosterOf) {
+    var res = {};
+    function give(pid, kind, ev) {
+      pid = String(pid);
+      var list = res[pid] || (res[pid] = []);
+      if (!list.some(function (x) { return x.ev === ev && x.kind === kind; })) list.push({ kind: kind, ev: ev });
+    }
+    (events || []).forEach(function (ev) {
+      if (!evIsTeamEvent(ev)) {
+        evAwardList(ev).forEach(function (a) { give(a.id, a.kind, ev); });
+      } else {
+        evAwardList(ev).forEach(function (a) {
+          var played = tp && tp[ev.id] && tp[ev.id][a.id];
+          (played && played.length ? played : (rosterOf ? rosterOf(a.id) : [])).forEach(function (pid) { give(pid, a.kind, ev); });
+        });
+      }
+      if (ev.awards && ev.awards.mvp) give(ev.awards.mvp, 'mvp', ev);
+    });
+    Object.keys(res).forEach(function (p) { evSortAwards(res[p]); });
+    return res;
+  }
+  function evRatingCls(r) {
+    r = Number(r) || 0;
+    if (!r) return '';
+    return r >= 1.1 ? 'is-good' : (r >= 0.9 ? 'is-mid' : 'is-low');
+  }
+  // Строка .hl-row: ширина полосы (в процентах от max, минимум 2%), цвет и подпись
+  function evHlBar(row, value, max, color, text) {
+    if (!row) return;
+    var bar = row.querySelector('.hl-bar i'), val = row.querySelector('.hl-val');
+    var v = Number(value) || 0;
+    var pct = max > 0 ? Math.max(2, Math.min(100, Math.round(v / max * 100))) : 2;
+    if (bar) bar.setAttribute('style', 'width:' + pct + '%;background:' + color);
+    if (val) val.textContent = text;
+  }
+  // Удаляет элемент вместе с пустым текстовым узлом перед ним, чтобы не копились пустые строки
+  function evRemoveWithGap(el) {
+    if (!el || !el.parentNode) return;
+    var prev = el.previousSibling;
+    if (prev && prev.nodeType === 3 && !prev.textContent.trim()) prev.parentNode.removeChild(prev);
+    el.parentNode.removeChild(el);
+  }
+  function evPlayerFormHtml(log) {
+    var last = (log || []).filter(function (x) { return x.win || x.loss; }).slice(-5);
+    if (!last.length) return '';
+    var pills = last.map(function (x) {
+      var oppT = teamById(x.opp), oppTag = oppT ? teamTag(oppT) : 'TBD';
+      return '<a class="form-pill ' + (x.win ? 'is-win' : 'is-loss') + '" ' + H('match-' + x.mid + '.html') + ' title="vs ' + esc(oppTag) + ' ' + x.my + ':' + x.their + '">' + (x.win ? 'W' : 'L') + '</a>';
+    }).join('\n');
+    return '\n<div class="panel">\n<div class="panel-head">Форма <span style="font-weight:600;font-size:10px;color:var(--dim);letter-spacing:.5px">последние 5 матчей</span></div>\n<div class="panel-body">\n<style>' + EV_FORM_CSS + '</style>\n<div class="pform">\n' + pills + '\n</div>\n</div>\n</div>\n';
+  }
+  function evPlayerAwardsHtml(list) {
+    if (!list || !list.length) return '';
+    return '\n<div class="panel">\n<div class="panel-head">Награды</div>\n<style>' + EV_ACH_CSS + '</style>\n<div class="ach-strip">\n' + list.map(function (a) {
+      var icon = a.kind === 'mvp' ? SVG_STAR : SVG_TROPHY;
+      return '<a class="achb-card ' + EV_AWARD_CLS[a.kind] + '" ' + H('event-' + a.ev.id + '.html') + '>\n<span class="achb-shine"></span>\n' +
+        '<span class="achb-icon" style="color:' + EV_AWARD_CLR[a.kind] + '">' + icon + '</span>\n' +
+        '<span class="achb-name">' + esc(a.ev.name) + '</span>\n<span class="achb-place">' + EV_AWARD_TXT[a.kind] + '</span>\n</a>';
+    }).join('\n') + '\n</div>\n</div>\n';
+  }
+
   function evAggPlayerStats(events) {
     var agg = {};
     collectStatEntries(events || []).forEach(function (e) {
