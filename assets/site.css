@@ -1451,6 +1451,34 @@ details.pp-detail[open]>summary.panel-head::after{content:'▾'}
 details.pp-detail>summary.panel-head:hover::after{color:var(--red-hi)}
 
 /* рейтинг команд (teams.html) */
+/* базовые стили (перенесены из инлайн @layer rk-fallback; ниже — переопределения и мобильная версия) */
+.rk-cap{margin-left:8px;font-size:10px;font-weight:600;letter-spacing:.5px;color:var(--dim);text-transform:none}
+.rk-head{display:grid;grid-template-columns:44px 44px 1fr 90px 70px 150px;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase}
+.rk-row{cursor:pointer;background:var(--surface-2);font-variant-numeric:tabular-nums;transition:background .15s}
+.rk-row:hover,.rk-row[aria-expanded="true"]{background:var(--surface-3)}
+.rk-pos{text-align:center}
+.rk-delta{font-size:12px;font-weight:700;color:var(--dim)}
+.rk-delta.up{color:var(--green)}
+.rk-delta.down{color:var(--red-hi)}
+.rk-delta.new{color:var(--cyan)}
+.rk-team{display:flex;align-items:center;gap:10px;min-width:0}
+.rk-logo{width:36px;height:36px;object-fit:contain;border-radius:3px;flex-shrink:0}
+.rk-logo--empty{display:inline-flex;align-items:center;justify-content:center;background:var(--surface-3);color:var(--dim);font-size:12px;font-weight:800}
+.rk-name{min-width:0;font-size:16px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk-pts b{display:block;font-size:16px;color:var(--red-hi)}
+.rk-pts span,.rk-wl span{display:block;font-size:10px;font-weight:600;color:var(--dim)}
+.rk-wl{font-size:13px;font-weight:700;color:var(--dim)}
+.rk-wl .w{color:var(--green)}
+.rk-wl .l{color:var(--red-hi)}
+.hltv-player-role{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:6px 6px 0}
+.hltv-player-rating{display:flex;flex-direction:column;align-items:center;padding:6px 0 8px}
+.hltv-player-rating b{font-size:15px;font-weight:800;color:#fff}
+.hltv-player-rating b.is-good{color:var(--green)}
+.hltv-player-rating b.is-mid{color:var(--gold)}
+.hltv-player-rating b.is-low{color:var(--red-hi)}
+.hltv-player-rating span{font-size:10px;color:var(--dim);text-transform:uppercase}
+.rk-team-link{grid-column:1/-1;justify-self:end;font-size:12px;font-weight:700;color:var(--red-hi);text-decoration:none}
+@media(max-width:860px){.rk-head{display:none}}
 .rk-row{display:grid;grid-template-columns:44px 44px 1fr 90px 70px 150px;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border)}
 .rk-pos{font:700 20px Oswald,sans-serif;color:var(--dim)}
 .rk-row.top-1 .rk-pos{color:var(--gold)}.rk-row.top-2 .rk-pos{color:#cbd5e1}.rk-row.top-3 .rk-pos{color:#d08a4e}
