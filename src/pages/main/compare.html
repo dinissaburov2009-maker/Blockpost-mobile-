@@ -3,7 +3,6 @@ og_url: https://open-league.online/index.php?page=compare
 active: compare.html
 ---
 <style>
-@layer cmp-fallback {
   #cmpRoot .cmp-slots { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: start; }
   #cmpRoot .cmp-slot { background: var(--surface-2, #1b1f27); border: 1px solid var(--border, rgba(255,255,255,.08)); border-radius: 6px; padding: 12px; min-width: 0; }
   #cmpRoot .cmp-slot-label { font-size: 10px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: var(--dim, #8b93a3); margin-bottom: 8px; }
@@ -18,9 +17,10 @@ active: compare.html
   #cmpRoot .cmp-opt-main b { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #cmpRoot .cmp-opt-tag { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 3px; background: var(--surface-3, #242934); color: var(--dim, #8b93a3); }
   #cmpRoot .cmp-empty { padding: 12px; font-size: 12px; color: var(--dim, #8b93a3); }
-  #cmpRoot .cmp-avatar { width: 34px; height: 34px; border-radius: 4px; object-fit: cover; flex-shrink: 0; background: var(--bg, #0b0d11); border: 1px solid var(--border, rgba(255,255,255,.08)); }
-  #cmpRoot .cmp-avatar.is-big { width: 56px; height: 56px; }
-  #cmpRoot .cmp-avatar-empty { display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: var(--dim, #8b93a3); }
+  #cmpRoot .cmp-avatar, #cmpResult .cmp-avatar { width: 34px; height: 34px; border-radius: 4px; object-fit: cover; flex-shrink: 0; background: var(--bg, #0b0d11); border: 1px solid var(--border, rgba(255,255,255,.08)); }
+  #cmpRoot .cmp-avatar.is-big, #cmpResult .cmp-avatar.is-big { width: 56px; height: 56px; }
+  #cmpRoot .cmp-avatar-empty, #cmpResult .cmp-avatar-empty { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; font-size: 12px; font-weight: 800; color: #cbd5e1; background: #10131a; border: 1px solid rgba(255,255,255,.14); border-radius: 4px; }
+  #cmpRoot .cmp-avatar-empty.is-big, #cmpResult .cmp-avatar-empty.is-big { font-size: 16px; }
   #cmpRoot .cmp-card-top { display: flex; align-items: center; gap: 12px; }
   #cmpRoot .cmp-card-info { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
   #cmpRoot .cmp-card-roles, #cmpRoot .cmp-roles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
@@ -74,7 +74,34 @@ active: compare.html
     #cmpResult .cmp-form { grid-template-columns: 1fr; justify-items: center; }
     #cmpResult .cmp-form-side, #cmpResult .cmp-form-side.is-right { justify-content: center; }
   }
-}
+
+  /* ===== фиксы: аватары-заглушки, шапка, тулбар, выпадающий список, форма ===== */
+  #cmpRoot.panel { overflow: visible; }
+  #cmpRoot .cmp-slot { position: relative; }
+  #cmpRoot .cmp-slot:focus-within { z-index: 40; }
+  #cmpRoot .cmp-nick { color: #fff; text-decoration: none; font-weight: 900; font-size: 18px; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  #cmpRoot .cmp-nick:hover { color: var(--red-hi, #ef4444); }
+  #cmpRoot .cmp-team, #cmpResult .cmp-team { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim, #8b93a3); }
+  #cmpResult .cmp-nick { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+  #cmpResult .cmp-side, #cmpResult .cmp-side:hover { color: #fff; text-decoration: none; }
+  #cmpResult .cmp-toolbar { padding: 12px 16px; border-top: 1px solid var(--border, rgba(255,255,255,.08)); border-bottom: 1px solid var(--border, rgba(255,255,255,.08)); }
+  #cmpResult .cmp-rows { padding-top: 8px; }
+  #cmpResult .cmp-bar.neutral i { background: #4b5263; }
+  #cmpResult .cmp-form { grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  #cmpResult .cmp-form-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  #cmpResult .cmp-form-col.is-right { align-items: flex-end; text-align: right; }
+  #cmpResult .cmp-form-nick { font-size: 12px; font-weight: 800; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  @media (max-width: 720px) {
+    #cmpResult .cmp-head { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; padding: 14px 10px; justify-items: stretch; }
+    #cmpResult .cmp-side, #cmpResult .cmp-side.is-right { align-items: center; text-align: center; }
+    #cmpResult .cmp-nick { font-size: 16px; justify-content: center; flex-wrap: wrap; }
+    #cmpResult .cmp-team { justify-content: center; flex-wrap: wrap; font-size: 11px; }
+    #cmpResult .cmp-mid { font-size: 15px; }
+    #cmpResult .cmp-side .cmp-avatar.is-big { width: 48px; height: 48px; }
+    #cmpResult .cmp-form { grid-template-columns: 1fr 1fr; justify-items: stretch; }
+    #cmpResult .cmp-form-side { justify-content: flex-start; }
+    #cmpResult .cmp-form-side.is-right { justify-content: flex-end; }
+  }
 </style>
 <div class="panel" id="cmpRoot">
 <div class="panel-head">Сравнение игроков</div>
@@ -351,6 +378,13 @@ active: compare.html
     return null;
   }
 
+  /* сколько матчей сыграл игрок; нет матчей или вся статистика нулевая → false */
+  function played(prof) {
+    var m = num(prof.stats[norm('Матчи')]);
+    if (m !== null) return m > 0;
+    return ['Rating', 'K/D', 'ADR', 'KAST'].some(function (k) { var v = num(prof.stats[norm(k)]); return v !== null && v > 0; });
+  }
+
   var runId = 0, mode = 'simple', current = null;
   function msg(t) { out.innerHTML = '<div class="panel"><div class="ev-empty">' + t + '</div></div>'; }
 
@@ -374,9 +408,10 @@ active: compare.html
   function render() {
     if (!current) return;
     var A = current.a, B = current.b, aw = 0, bw = 0;
+    var pa = played(A), pb = played(B), cmpOk = pa && pb;
     var rows = METRICS.filter(function (m) { return mode === 'full' || m.simple; }).map(function (m) {
-      var sa = stat(A, m), sb = stat(B, m), x = num(sa), y = num(sb);
-      var both = x !== null && y !== null && x !== y;
+      var sa = pa ? stat(A, m) : null, sb = pb ? stat(B, m) : null, x = num(sa), y = num(sb);
+      var both = cmpOk && x !== null && y !== null && x !== y;
       var aWin = both && (m.low ? x < y : x > y), bWin = both && (m.low ? y < x : y > x);
       if (aWin) aw++; if (bWin) bw++;
       var max = Math.max(x || 0, y || 0);
@@ -387,18 +422,20 @@ active: compare.html
         diff = '<small class="cmp-diff">' + diff + '</small>';
       }
       return '<div class="cmp-metric"><span class="cmp-val' + (aWin ? ' win' : '') + '">' + esc(sa == null ? '—' : sa) + '</span>' +
-        '<span class="cmp-bar left' + (aWin ? ' win' : '') + '"><i style="width:' + w(x) + '%"></i></span>' +
+        '<span class="cmp-bar left' + (aWin ? ' win' : '') + (cmpOk ? '' : ' neutral') + '"><i style="width:' + w(x) + '%"></i></span>' +
         '<span class="cmp-label">' + esc(m.label) + diff + '</span>' +
-        '<span class="cmp-bar' + (bWin ? ' win' : '') + '"><i style="width:' + w(y) + '%"></i></span>' +
+        '<span class="cmp-bar' + (bWin ? ' win' : '') + (cmpOk ? '' : ' neutral') + '"><i style="width:' + w(y) + '%"></i></span>' +
         '<span class="cmp-val is-right' + (bWin ? ' win' : '') + '">' + esc(sb == null ? '—' : sb) + '</span></div>';
     }).join('');
     function btn(m, t) { return '<button class="' + (mode === m ? 'active' : '') + '" data-cmp-mode="' + m + '" type="button">' + t + '</button>'; }
     out.innerHTML = '<div class="panel cmp-panel"><div class="cmp-head">' + side('a', A, false) + '<span class="cmp-mid">VS</span>' + side('b', B, true) + '</div>' +
       '<div class="cmp-toolbar"><div class="stats-switch">' + btn('simple', 'Поверхностная') + btn('full', 'Подробная') + '</div>' +
-      '<span class="cmp-tally">Преимущество по метрикам: <b>' + esc(byId[slots.a.id].nick) + ' ' + aw + '</b> : <b>' + bw + ' ' + esc(byId[slots.b.id].nick) + '</b></span></div>' +
+      '<span class="cmp-tally">' + (cmpOk ? 'Преимущество по метрикам: <b>' + esc(byId[slots.a.id].nick) + ' ' + aw + '</b> : <b>' + bw + ' ' + esc(byId[slots.b.id].nick) + '</b>'
+        : 'Преимущество не считается: нет сыгранных матчей у <b>' + esc(!pa && !pb ? byId[slots.a.id].nick + ' и ' + byId[slots.b.id].nick : (!pa ? byId[slots.a.id].nick : byId[slots.b.id].nick)) + '</b>') + '</span></div>' +
       '<div class="cmp-rows">' + rows + '</div></div>' +
       '<div class="panel cmp-formpanel"><div class="panel-head">Форма: последние 5 матчей</div><div class="panel-body cmp-form">' +
-      '<div class="cmp-form-side">' + pills(A.form) + '</div><span class="cmp-label">Форма</span><div class="cmp-form-side is-right">' + pills(B.form) + '</div></div></div>';
+      '<div class="cmp-form-col"><span class="cmp-form-nick">' + esc(byId[slots.a.id].nick) + '</span><div class="cmp-form-side">' + pills(A.form) + '</div></div>' +
+      '<div class="cmp-form-col is-right"><span class="cmp-form-nick">' + esc(byId[slots.b.id].nick) + '</span><div class="cmp-form-side is-right">' + pills(B.form) + '</div></div></div></div>';
   }
   out.addEventListener('click', function (e) {
     var b = e.target.closest('[data-cmp-mode]');
