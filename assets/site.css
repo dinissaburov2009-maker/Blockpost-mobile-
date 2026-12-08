@@ -1,25 +1,13 @@
-/* Общие стили сайта. Склеено из inline-блоков <style> всех страниц (порядок важен). */
+/* Общие стили сайта. Склеено из inline-стилей всех страниц (порядок важен). */
 
 
 /* =========================================
    ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ
    ========================================= */
 :root {
-    --bg: #0f1115;
-    --surface: #181a20;
-    --surface-2: #1f2229;
-    --surface-3: #2a2e37;
-    --border: #2a2e37;
-    --border-hi: #3f4552;
     --text: #c8cbd0;
     --text-white: #f1f3f5;
     --dim: #71717a;
-    --red: #dc2626;
-    --red-hi: #ef4444;
-    --green: #22c55e;
-    --cyan: #22d3ee;
-    --gold: #eab308;
-    --blue: #3b82f6;
 }
 
 body { 
@@ -650,8 +638,6 @@ a.po-when:hover { color: var(--red-hi); border-color: var(--red-hi); }
 .header-user { flex-shrink: 0; }
 .nav-search.nav-search-2 { color: var(--dim); font-size: 17px; text-decoration: none; line-height: 1; }
 .nav-search.nav-search-2:hover { color: #fff; }
-
-<style>
 /* mobile nav scroll */
 @media (max-width: 860px) {
   .header-inner { gap: 10px; padding: 8px 12px; }
@@ -663,11 +649,8 @@ a.po-when:hover { color: var(--red-hi); border-color: var(--red-hi); }
   .site-nav .nav-search { display: none; }
 }
 @media (max-width: 640px) {
-  .logo span, .logo { font-size: 15px; }
   .header-user a, .header-user span { white-space: nowrap; }
 }
-
-<style>
 /* mobile overflow guard */
 @media (max-width: 860px) {
   html, body { overflow-x: hidden !important; max-width: 100%; }
@@ -678,8 +661,6 @@ a.po-when:hover { color: var(--red-hi); border-color: var(--red-hi); }
   .pp-main { align-items: center; }
   .pp-stats { width: 100%; }
 }
-
-<style>
 /* ===== Поделиться (глобально) ===== */
 .share-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .share-cap { font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--dim); margin-right: 2px; }
@@ -1387,3 +1368,126 @@ a.sw-row, a.sw-pair, a.sw-bucket-team { color: inherit; }
 .po-round--final .po-item::after { display: none; }
 .po-round--final .po-match--next { border-color: rgba(220,38,38,.6); }
 .po-round--feed .po-item::after { display: none; }
+
+/* ================= Blockpost mobile HLTV: редизайн v2 ================= */
+:root{
+  --bg:#0b0d11; --surface:#14171d; --surface-2:#1b1f27; --surface-3:#242934; --hover:#242934;
+  --border:rgba(255,255,255,.08); --border-hi:rgba(255,255,255,.16);
+  --red:#dc2626; --red-hi:#ef4444; --green:#22c55e; --cyan:#22d3ee; --gold:#eab308; --blue:#3b82f6;
+  --text:#c8cbd0; --text-white:#f1f3f5; --white:#f1f3f5; --dim:#7c828d;
+}
+body{font-family:Inter,Arial,sans-serif;font-variant-numeric:tabular-nums}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* шапка и навигация */
+.site-header{background:rgba(11,13,17,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:2px solid var(--red)}
+.header-inner{border-bottom:0!important;box-shadow:none!important;gap:18px}
+.site-nav{overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;min-width:0}
+.site-nav::-webkit-scrollbar{display:none}
+.site-nav a,.site-nav a.active{padding:8px 2px;margin:0;border:0}
+.site-nav a::after{bottom:0;background:var(--red)}
+.site-nav a:hover::after{opacity:.45}
+.site-nav a.active::after{opacity:1}
+.logo{text-transform:none;gap:6px}
+
+/* панели */
+.panel{background:var(--surface);border-color:var(--border);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 8px 24px rgba(0,0,0,.28);transition:border-color .15s}
+.panel:hover{border-color:var(--border-hi)}
+.panel-head{background:linear-gradient(90deg,var(--surface-3),var(--surface-2));border-left:3px solid var(--red)}
+.panel-head--gold{border-left-color:var(--gold)}
+
+/* таблицы и scoreboard */
+th{background:var(--surface-2)}
+tbody tr:nth-child(even){background:rgba(255,255,255,.022)}
+tbody tr:hover{background:var(--surface-3)}
+tbody tr.is-leader{box-shadow:inset 3px 0 0 var(--gold)}
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.rating-badge{display:inline-block;min-width:44px;padding:2px 7px;border-radius:4px;font-weight:800;text-align:center}
+.r-high{color:var(--green);background:rgba(34,197,94,.14)}
+.r-mid{color:var(--text-white);background:rgba(255,255,255,.07)}
+.r-low{color:var(--red-hi);background:rgba(239,68,68,.14)}
+
+/* Поверхностная / Подробная */
+.stats-switch{display:inline-flex;gap:2px;padding:3px;background:var(--bg);border:1px solid var(--border);border-radius:6px}
+.stats-switch button{border:0;background:none;color:var(--dim);font:700 12px Inter,sans-serif;padding:6px 12px;border-radius:4px;cursor:pointer}
+.stats-switch button.active{background:var(--red);color:#fff}
+[data-stats="simple"] .col-full{display:none!important}
+[data-stats="full"] .col-simple{display:none!important}
+
+/* роли, капитан, подроли */
+.role-badge{--rc:#94a3b8;display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:700;color:var(--rc);border:1px solid var(--rc);background:rgba(255,255,255,.04);white-space:nowrap}
+.role-badge svg{width:13px;height:13px;flex-shrink:0}
+.role-entry{--rc:#fb6a3c}.role-awp{--rc:#22c55e}.role-lurker{--rc:#a78bfa}.role-support{--rc:#8ea3c0}
+.role-igl{--rc:#60a5fa}.role-hybrid{--rc:#2dd4bf}.role-rifler{--rc:#a8b0bc}
+.cap-crown{display:inline-flex;color:var(--gold);vertical-align:middle}
+.cap-crown svg{width:14px;height:14px}
+.subroles{display:flex;flex-wrap:wrap;gap:4px}
+.subrole-chip{font-size:10px;font-weight:600;padding:2px 7px;border-radius:99px;border:1px solid var(--border-hi);color:var(--text)}
+
+/* правый сайдбар */
+.side-rank-row{display:flex;align-items:center;gap:7px;transition:background .15s}
+.side-rank-num{min-width:24px;font-family:Oswald,sans-serif;font-weight:700}
+.side-rank-delta{min-width:30px}
+.side-rank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.side-rank-pts{color:var(--text-white);opacity:.75}
+.transfer-item{transition:background .15s}
+.transfer-item:hover{background:var(--surface-3)}
+
+/* матчи и турниры */
+.match-card-new,.ev-card,.tt-card,.lb-card,.po-match{border-color:var(--border);transition:border-color .15s,transform .15s}
+.match-card-new:hover,.ev-card:hover{border-color:var(--red);transform:translateY(-2px)}
+.m-score,.po-score,.match-hero-score h1{font-family:Oswald,sans-serif}
+.po-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.mvp-card{border:1px solid rgba(234,179,8,.45);background:linear-gradient(135deg,rgba(234,179,8,.12),var(--surface) 60%)}
+
+/* профили игроков и команд */
+.prof-hero{background:radial-gradient(600px 260px at 0 0,rgba(220,38,38,.2),transparent 70%),var(--surface);border-color:var(--border)}
+.prof-name{font-family:Oswald,sans-serif;letter-spacing:.01em}
+.pcard,.bcard{border-color:var(--border);transition:border-color .15s,transform .15s}
+.pcard:hover,.bcard:hover{border-color:var(--border-hi);transform:translateY(-2px)}
+.hl-bar i{border-radius:inherit}
+
+/* рейтинг команд (teams.html) */
+.rk-row{display:grid;grid-template-columns:44px 44px 1fr 90px 70px 150px;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.rk-pos{font:700 20px Oswald,sans-serif;color:var(--dim)}
+.rk-row.top-1 .rk-pos{color:var(--gold)}.rk-row.top-2 .rk-pos{color:#cbd5e1}.rk-row.top-3 .rk-pos{color:#d08a4e}
+.rk-pts{font-weight:800;color:var(--text-white)}
+.rk-bars{display:grid;gap:3px}
+.rk-bar{height:5px;border-radius:3px;background:var(--surface-3);overflow:hidden}
+.rk-bar i{display:block;height:100%;background:var(--red)}
+.rk-bar.events i{background:var(--gold)}.rk-bar.maps i{background:var(--cyan)}
+
+/* сравнение игроков */
+.cmp-slots{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:start}
+.cmp-slot{position:relative;min-width:0}
+.cmp-search{width:100%;box-sizing:border-box;padding:11px 13px;background:var(--bg);border:1px solid var(--border-hi);border-radius:6px;color:var(--text-white);font:500 14px Inter,sans-serif}
+.cmp-results{position:absolute;z-index:20;left:0;right:0;max-height:280px;overflow-y:auto;background:var(--surface-2);border:1px solid var(--border-hi);border-radius:6px}
+.cmp-results:empty{display:none}
+.cmp-option{display:flex;align-items:center;gap:8px;padding:9px 11px;cursor:pointer}
+.cmp-option:hover,.cmp-option.active{background:var(--surface-3)}
+.cmp-card{position:relative;margin-top:10px;padding:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;text-align:center}
+.cmp-avatar{width:64px;height:64px;object-fit:cover;border-radius:50%}
+.cmp-clear{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--dim);font-size:18px;cursor:pointer}
+.cmp-swap{border:1px solid var(--border-hi);background:var(--surface-2);color:var(--text-white);border-radius:6px;padding:10px 12px;cursor:pointer}
+.cmp-metric{display:grid;grid-template-columns:60px 1fr 90px 1fr 60px;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
+.cmp-label{text-align:center;font-size:11px;color:var(--dim)}
+.cmp-bar{display:flex;height:7px;background:var(--surface-3);border-radius:4px;overflow:hidden}
+.cmp-bar.left{justify-content:flex-end}
+.cmp-bar i{background:var(--red)}
+.cmp-metric .win{color:var(--green);font-weight:800}
+.cmp-bar i.win{background:var(--green)}
+
+/* телефоны */
+@media (max-width:860px){
+  html,body{overflow-x:clip!important;height:auto}
+  .header-inner{flex-wrap:wrap;height:auto}
+  .site-nav{order:3;flex:1 0 100%;width:100%;gap:16px}
+  .rk-row{grid-template-columns:36px 34px 1fr auto}
+  .rk-row>:nth-child(n+5){grid-column:3/-1}
+}
+@media (max-width:560px){
+  .cmp-slots{grid-template-columns:1fr}
+  .cmp-swap{justify-self:center}
+  .cmp-metric{grid-template-columns:48px 1fr 70px 1fr 48px;gap:5px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
