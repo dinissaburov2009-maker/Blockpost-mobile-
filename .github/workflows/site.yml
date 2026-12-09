@@ -487,6 +487,15 @@ jobs:
           git add -A
           git diff --cached --quiet || (git commit -m "Замена текста" && git push origin HEAD)
 
+      - name: Очистка инлайн-дублей (одноразово, шаги 2А + 2Б)
+        run: |
+          [ -f tools/clean_inline_step1.py ] && python tools/clean_inline_step1.py
+          [ -f tools/clean_inline_step2.py ] && python tools/clean_inline_step2.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A src tools
+          git diff --cached --quiet || (git commit -m "Рефакторинг: убрать инлайн style/script из страниц (шаги 2А/2Б)" && git push origin HEAD)
+
       - name: Сборка
         run: python tools/build.py
 
