@@ -147,12 +147,15 @@ def wrap_page(fn, content, nav, head, top, bottom, ranking, transfers):
     top_p = top.replace('<div class="main-wrap">', f'<div class="main-wrap {page_cls}">', 1)
     side_rank = "" if fn == "teams.html" else ranking
     body = top_p.replace("{{nav}}", nav) + content + bottom.replace("{{ranking}}{{transfers}}", side_rank + transfers)
-    if fn.startswith("match-") and "assets/match-card.js" not in body:
-        tag = '<script defer src="assets/match-card.js"></script>\n'
-        body = body.replace("</body>", tag + "</body>") if "</body>" in body else (body + "\n" + tag)
-    if fn.startswith("event-") and "assets/event-card.js" not in body:
-        tag = '<script defer src="assets/event-card.js"></script>\n'
-        body = body.replace("</body>", tag + "</body>") if "</body>" in body else (body + "\n" + tag)
+    # Canvas-инфографика: общий модуль card-core.js должен идти ПЕРЕД match-card.js / event-card.js
+    # (defer-скрипты выполняются в порядке следования в документе).
+    for prefix, script in (("match-", "match-card.js"), ("event-", "event-card.js")):
+        if fn.startswith(prefix) and "assets/" + script not in body:
+            tag = ""
+            if "assets/card-core.js" not in body:
+                tag += '<script defer src="assets/card-core.js"></script>\n'
+            tag += '<script defer src="assets/%s"></script>\n' % script
+            body = body.replace("</body>", tag + "</body>") if "</body>" in body else (body + "\n" + tag)
     if "assets/ui-enhance.js" not in body:
         tag = '<script defer src="assets/ui-enhance.js"></script>\n'
         body = body.replace("</body>", tag + "</body>") if "</body>" in body else (body + "\n" + tag)
