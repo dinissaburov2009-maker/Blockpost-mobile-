@@ -2,17 +2,21 @@
    Подключается build.py ко всем event-*.html. Кнопки скачивания создаются здесь, поэтому генераторы страниц менять не нужно. */
 (function () {
   'use strict';
+  var C = window.BP_CARD;           /* общий модуль assets/card-core.js (подключается раньше) */
+  if (!C) return;
+  var SANS = C.SANS, COND = C.COND;
+  var txt = C.txt, absUrl = C.absUrl, rrect = C.rrect, loadImg = C.loadImg;
+  function cover(ctx, img, x, y, w, h, alpha) { C.drawCover(ctx, img, x, y, w, h, alpha, 0); }
+  function logo(ctx, img, name, x, y, size) { C.drawLogo(ctx, img, name, x, y, size, { minRad: 4, minPad: 2, font: 0.36, lw: 1.2 }); }
+  function save(canvas, name) { return C.savePng(canvas, name); }
+  function slug(s) { return C.slug(s, 'event'); }
   var hero = document.querySelector('.ev-hero-title');
   var evn = document.getElementById('evn');
   if (!hero) return;
 
-  var SANS = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-  var COND = 'Oswald, "Arial Narrow", Inter, system-ui, sans-serif';
   var SCALE = 2, W = 1200, PAD = 40, CW = W - PAD * 2;
 
   /* ======================= чтение данных из DOM ======================= */
-  function txt(el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
-  function absUrl(src) { try { return new URL(src, location.href).href; } catch (e) { return src; } }
 
   function readEvent() {
     var meta = {};
@@ -154,47 +158,6 @@
     pane.appendChild(panel);
   }
 
-  /* ======================= PNG ======================= */
-  var imgCache = {};
-  function loadImg(src) {
-    if (!src) return Promise.resolve(null);
-    var url = absUrl(src);
-    if (imgCache[url]) return imgCache[url];
-    imgCache[url] = new Promise(function (resolve) {
-      var img = new Image(), done = false;
-      function fin(ok) { if (done) return; done = true; resolve(ok && img.naturalWidth ? img : null); }
-      if (!/^data:/.test(url) && url.indexOf(location.origin) !== 0) img.crossOrigin = 'anonymous';
-      img.onload = function () { fin(true); };
-      img.onerror = function () { fin(false); };
-      img.src = url;
-      setTimeout(function () { fin(!!(img.complete && img.naturalWidth)); }, 6000);
-    });
-    return imgCache[url];
-  }
-  function rrect(ctx, x, y, w, h, r) {
-    r = Math.min(r, w / 2, h / 2);
-    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-  }
-  function cover(ctx, img, x, y, w, h, alpha) {
-    if (!img) return;
-    ctx.save(); ctx.globalAlpha = alpha; ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-    var s = Math.max(w / img.naturalWidth, h / img.naturalHeight), dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); ctx.restore();
-  }
-  function logo(ctx, img, name, x, y, size) {
-    ctx.save(); var rad = Math.max(4, Math.round(size * .14));
-    rrect(ctx, x, y, size, size, rad); ctx.fillStyle = '#1b1f27'; ctx.fill();
-    if (img) {
-      rrect(ctx, x + 1, y + 1, size - 2, size - 2, rad); ctx.clip();
-      var p = Math.max(2, Math.round(size * .06)), s = Math.min((size - p * 2) / img.naturalWidth, (size - p * 2) / img.naturalHeight);
-      ctx.drawImage(img, x + (size - img.naturalWidth * s) / 2, y + (size - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
-    } else {
-      ctx.fillStyle = '#9ca3af'; ctx.font = '800 ' + Math.round(size * .36) + 'px ' + SANS; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText((name || '?').slice(0, 2).toUpperCase(), x + size / 2, y + size / 2 + 1);
-    }
-    ctx.restore(); ctx.save(); rrect(ctx, x, y, size, size, rad); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.stroke(); ctx.restore();
-  }
   function text(ctx, s, x, y, o) {
     o = o || {}; var size = o.size || 14, fam = o.family || SANS;
     ctx.textAlign = o.align || 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = o.color || '#f1f3f5';
@@ -219,7 +182,7 @@
   var statusColors = { adv: ['#4ade80', 'rgba(34,197,94,.14)'], elim: ['#f87171', 'rgba(239,68,68,.14)'] };
 
   async function render(ev, mode) {
-    if (document.fonts && document.fonts.ready) { try { await Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 1200); })]); } catch (e) {} }
+    await C.fontsReady(1200);
     var full = mode === 'full';
     var srcs = [ev.banner, 'assets/logo.png'];
     ev.table.forEach(function (t) { srcs.push(t.logo); });
@@ -444,19 +407,6 @@
     return canvas;
   }
 
-  function slug(s) { return (s || 'event').toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').replace(/^-+|-+$/g, '') || 'event'; }
-  function save(canvas, name) {
-    return new Promise(function (resolve, reject) {
-      try {
-        canvas.toBlob(function (blob) {
-          if (!blob) { try { var a0 = document.createElement('a'); a0.href = canvas.toDataURL('image/png'); a0.download = name; document.body.appendChild(a0); a0.click(); a0.remove(); resolve(); } catch (e) { reject(e); } return; }
-          var url = URL.createObjectURL(blob), a = document.createElement('a');
-          a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(function () { URL.revokeObjectURL(url); }, 8000); resolve();
-        }, 'image/png');
-      } catch (e) { reject(e); }
-    });
-  }
 
   function addButtons(ev) {
     if (!evn || document.getElementById('evcBar')) return;

@@ -4,8 +4,12 @@
   if (!bar || !document.querySelector('.mh')) return;
   if (!document.querySelector('.stat-table-side table tbody tr')) return;
 
-  var SANS = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-  var COND = 'Oswald, "Arial Narrow", Inter, system-ui, sans-serif';
+  var C = window.BP_CARD;           /* общий модуль assets/card-core.js (подключается раньше) */
+  if (!C) return;
+  var SANS = C.SANS, COND = C.COND;
+  var txt = C.txt, absUrl = C.absUrl, rrect = C.rrect, loadImg = C.loadImg;
+  var drawCover = C.drawCover, drawLogo = C.drawLogo, fitText = C.fitText;
+  var triggerSave = C.download;
   var SCALE = 2;
 
   var actions = document.createElement('div');
@@ -22,7 +26,7 @@
     bar.parentNode.insertBefore(actions, bar.nextSibling);
   }
 
-  var dlIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+  var dlIcon = C.DL_ICON;
   var albumIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M7 21h12a2 2 0 0 0 2-2V7"/></svg>';
 
   var btnOne = document.createElement('button');
@@ -45,14 +49,6 @@
     actions.appendChild(btnAll);
   }
 
-  /* ---------- утилиты ---------- */
-  function txt(el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
-
-  function absUrl(src) {
-    if (!src) return '';
-    try { return new URL(src, location.href).href; } catch (e) { return src; }
-  }
-
   function bgUrl(el) {
     if (!el) return '';
     var s = el.getAttribute('style') || '';
@@ -64,110 +60,6 @@
       if (m2 && m2[2]) return m2[2];
     } catch (e) {}
     return '';
-  }
-
-  function rrect(ctx, x, y, w, h, r) {
-    r = Math.max(0, Math.min(r, w / 2, h / 2));
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
-
-  var imgCache = {};
-  function loadImg(src) {
-    var url = absUrl(src);
-    if (!url) return Promise.resolve(null);
-    if (imgCache[url]) return imgCache[url];
-    imgCache[url] = new Promise(function (resolve) {
-      var img = new Image();
-      var done = false;
-      function finish(ok) {
-        if (done) return;
-        done = true;
-        resolve(ok && img.naturalWidth > 0 ? img : null);
-      }
-      try {
-        if (new URL(url).origin !== location.origin) img.crossOrigin = 'anonymous';
-      } catch (e) {}
-      img.onload = function () {
-        if (img.decode) img.decode().then(function () { finish(true); }, function () { finish(true); });
-        else finish(true);
-      };
-      img.onerror = function () { finish(false); };
-      setTimeout(function () { finish(!!(img.complete && img.naturalWidth)); }, 6000);
-      img.src = url;
-    });
-    return imgCache[url];
-  }
-
-  function drawCover(ctx, img, x, y, w, h, alpha, radius) {
-    if (!img || !img.naturalWidth) return;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    rrect(ctx, x, y, w, h, radius || 0);
-    ctx.clip();
-    var s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-    var dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-    ctx.restore();
-  }
-
-  /* Логотип: contain по пропорциям внутри скруглённой подложки; буквы только если файла нет */
-  function drawLogo(ctx, img, name, x, y, size) {
-    ctx.save();
-    var rad = Math.max(6, Math.round(size * 0.14));
-    rrect(ctx, x, y, size, size, rad);
-    ctx.fillStyle = '#1b1f27';
-    ctx.fill();
-    if (img && img.naturalWidth) {
-      var pad = Math.max(3, Math.round(size * 0.06));
-      rrect(ctx, x + 1, y + 1, size - 2, size - 2, rad);
-      ctx.clip();
-      var s = Math.min((size - pad * 2) / img.naturalWidth, (size - pad * 2) / img.naturalHeight);
-      var dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-      ctx.drawImage(img, x + (size - dw) / 2, y + (size - dh) / 2, dw, dh);
-      ctx.restore();
-      ctx.save();
-    } else {
-      ctx.fillStyle = '#9ca3af';
-      ctx.font = '800 ' + Math.round(size * 0.34) + 'px ' + SANS;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText((name || '?').slice(0, 2).toUpperCase(), x + size / 2, y + size / 2 + 1);
-    }
-    rrect(ctx, x, y, size, size, rad);
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  /* Рисует текст с авто-уменьшением/обрезкой, возвращает реальную ширину */
-  function fitText(ctx, text, x, y, maxW, fontSize, weight, color, align, family) {
-    ctx.save();
-    ctx.fillStyle = color;
-    ctx.textAlign = align || 'left';
-    ctx.textBaseline = 'middle';
-    var fam = family || SANS;
-    var fs = fontSize;
-    while (fs > 10) {
-      ctx.font = weight + ' ' + fs + 'px ' + fam;
-      if (ctx.measureText(text).width <= maxW) break;
-      fs -= 1;
-    }
-    var out = String(text);
-    if (ctx.measureText(out).width > maxW) {
-      while (out.length > 2 && ctx.measureText(out + '…').width > maxW) out = out.slice(0, -1);
-      out += '…';
-    }
-    ctx.fillText(out, x, y);
-    var w = ctx.measureText(out).width;
-    ctx.restore();
-    return w;
   }
 
   function pill(ctx, x, y, w, h, label, color, bg, border, size) {
@@ -295,9 +187,7 @@
 
   /* ---------- рендер ---------- */
   async function renderPng(base, paneInfo) {
-    if (document.fonts && document.fonts.ready) {
-      try { await Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 1000); })]); } catch (e) {}
-    }
+    await C.fontsReady(1000);
 
     var mapObj = paneInfo.mapObj;
     var isMapView = !!mapObj;
@@ -707,35 +597,11 @@
     ctx.textAlign = 'right';
     ctx.fillText(isMapView ? mapObj.name : 'Full Series Infographic', W - PAD, H - 20);
 
-    return new Promise(function (resolve, reject) {
-      if (canvas.toBlob) {
-        canvas.toBlob(function (blob) {
-          if (blob) resolve(blob);
-          else {
-            try { resolve(canvas.toDataURL('image/png')); } catch (e) { reject(new Error('Не удалось сформировать PNG')); }
-          }
-        }, 'image/png');
-      } else {
-        try { resolve(canvas.toDataURL('image/png')); } catch (e) { reject(e); }
-      }
-    });
-  }
-
-  function triggerSave(blobOrUrl, fileName) {
-    var isBlob = typeof blobOrUrl !== 'string';
-    var url = isBlob ? URL.createObjectURL(blobOrUrl) : blobOrUrl;
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    if (isBlob) setTimeout(function () { URL.revokeObjectURL(url); }, 8000);
+    return C.toBlob(canvas);
   }
 
   function safeSlug(s) {
-    return (s || 'match').toLowerCase().replace(/[^a-zа-я0-9]+/gi, '-').replace(/^-|-$/g, '') || 'match';
+    return C.slug(s, 'match');
   }
 
   function resetBtns(ms) {
