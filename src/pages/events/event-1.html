@@ -313,43 +313,4 @@ active: events.html
 </div>
 </div>
 </div>
-<script>
-(function () {
-  var tabs = document.querySelectorAll("#evn .evn-tab"), panes = document.querySelectorAll(".evn-pane");
-  function show(id) {
-    tabs.forEach(function (t) { t.classList.toggle("active", t.getAttribute("data-t") === id); });
-    panes.forEach(function (p) { p.classList.toggle("active", p.id === "evn-" + id); });
-  }
-  tabs.forEach(function (t) { t.addEventListener("click", function () { show(t.getAttribute("data-t")); }); });
-  var h = (location.hash || "").slice(1);
-  if (h && document.getElementById("evn-" + h)) show(h);
-})();
-</script>
-<style>
-.ev-awards .panel-body { display: flex; flex-direction: column; gap: 16px; }
-.podium--teams { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 12px; align-items: end; }
-.podium-card { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 16px 12px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); text-decoration: none; transition: transform .15s ease, border-color .15s ease; }
-.podium-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.3); }
-.podium-card.gold { border-color: rgba(251,191,36,.55); background: linear-gradient(180deg, rgba(251,191,36,.13), transparent 70%); padding-top: 26px; box-shadow: 0 10px 26px rgba(251,191,36,.10); }
-.podium-card.silver { border-color: rgba(203,213,225,.45); }
-.podium-card.bronze { border-color: rgba(217,119,6,.45); }
-.podium-medal { display: inline-flex; }
-.podium-medal svg { width: 38px; height: 38px; }
-.podium-place { font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--dim); }
-.podium-nick { font-size: 15px; font-weight: 800; color: #fff; text-align: center; }
-.podium-team { font-size: 10px; letter-spacing: .8px; color: var(--dim); }
-.podium-card img { border-radius: 4px; }
-.mvp-strip { display: flex; align-items: center; gap: 13px; padding: 14px 16px; border-radius: 6px; text-decoration: none; background: linear-gradient(100deg, rgba(120,12,20,.35), rgba(20,14,16,.9)); border: 1px solid rgba(190,30,40,.4); transition: border-color .15s ease, transform .15s ease; }
-.mvp-strip:hover { border-color: rgba(251,191,36,.55); transform: translateY(-1px); }
-.mvp-strip-badge svg { width: 30px; height: 30px; display: block; }
-.mvp-strip-ava { width: 44px; height: 44px; border-radius: 4px; object-fit: cover; background: #1a1f29; }
-.mvp-strip-ava--txt { display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; }
-.mvp-strip-info { display: flex; flex-direction: column; gap: 2px; }
-.mvp-strip-cap { font-size: 10px; letter-spacing: 2.2px; text-transform: uppercase; color: #fbbf24; }
-.mvp-strip-nick { font-size: 18px; font-weight: 800; color: #fff; }
-.mvp-strip-nick b { color: var(--dim); font-size: 12px; font-weight: 600; }
-.mvp-strip-prize { margin-left: auto; font-size: 14px; font-weight: 800; color: #4ade80; }
-.mvp-strip-arrow { color: rgba(255,255,255,.35); font-size: 18px; }
-@media (max-width: 760px) { .podium--teams { grid-template-columns: 1fr; } .mvp-strip-prize { display: none; } }
-</style>
 <div class="ol-share-block"><div class="share-bar"><span class="share-cap">Поделиться</span><a class="share-btn is-tg" href="https://t.me/share/url?url=https%3A%2F%2Fopen-league.online%2Findex.php%3Fpage%3Devent%26id%3D1&amp;text=sigma%20tournament" rel="noopener" target="_blank" title="В Telegram">Telegram</a><a class="share-btn is-vk" href="https://vk.com/share.php?url=https%3A%2F%2Fopen-league.online%2Findex.php%3Fpage%3Devent%26id%3D1&amp;title=sigma%20tournament" rel="noopener" target="_blank" title="ВКонтакте">ВКонтакте</a><button class="share-btn is-copy" data-url="event-1.html" onclick="olCopyShare(this)" type="button"><span>Копировать ссылку</span></button></div></div>
