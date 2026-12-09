@@ -720,30 +720,6 @@
   // Строки .rk-row (место, дельта, команда, pts, W-L, бары) + раскрывающийся ростер .team-roster.
   // Запасные стили лежат в @layer rk-fallback: любые правила из site.css сильнее них.
   var RK_MAX = { form: 250, events: 500, maps: 250 };
-  var TEAMS_RK_CSS = '@layer rk-fallback{' +
-    '.rk-cap{margin-left:8px;font-size:10px;font-weight:600;letter-spacing:.5px;color:var(--dim);text-transform:none}' +
-    '.rk-head{display:grid;grid-template-columns:44px 44px 1fr 90px 70px 150px;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase}' +
-    '.rk-row{cursor:pointer;background:var(--surface-2);font-variant-numeric:tabular-nums;transition:background .15s}' +
-    '.rk-row:hover,.rk-row[aria-expanded="true"]{background:var(--surface-3)}' +
-    '.rk-pos{text-align:center}' +
-    '.rk-delta{font-size:12px;font-weight:700;color:var(--dim)}.rk-delta.up{color:var(--green)}.rk-delta.down{color:var(--red-hi)}.rk-delta.new{color:var(--cyan)}' +
-    '.rk-team{display:flex;align-items:center;gap:10px;min-width:0}' +
-    '.rk-logo{width:36px;height:36px;object-fit:contain;border-radius:3px;flex-shrink:0}' +
-    '.rk-logo--empty{display:inline-flex;align-items:center;justify-content:center;background:var(--surface-3);color:var(--dim);font-size:12px;font-weight:800}' +
-    '.rk-name{min-width:0;font-size:16px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '.rk-pts b{display:block;font-size:16px;color:var(--red-hi)}.rk-pts span,.rk-wl span{display:block;font-size:10px;font-weight:600;color:var(--dim)}' +
-    '.rk-wl{font-size:13px;font-weight:700;color:var(--dim)}.rk-wl .w{color:var(--green)}.rk-wl .l{color:var(--red-hi)}' +
-    '.hltv-player-role{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:6px 6px 0}' +
-    '.hltv-player-rating{display:flex;flex-direction:column;align-items:center;padding:6px 0 8px}' +
-    '.hltv-player-rating b{font-size:15px;font-weight:800;color:#fff}.hltv-player-rating b.is-good{color:var(--green)}.hltv-player-rating b.is-mid{color:var(--gold)}.hltv-player-rating b.is-low{color:var(--red-hi)}' +
-    '.hltv-player-rating span{font-size:10px;color:var(--dim);text-transform:uppercase}' +
-    '.rk-team-link{grid-column:1/-1;justify-self:end;font-size:12px;font-weight:700;color:var(--red-hi);text-decoration:none}' +
-    '@media(max-width:860px){.rk-head{display:none}}' +
-    '}';
-  var TEAMS_TOGGLE_JS = 'function toggleRoster(id){var row=document.getElementById(\'roster-\'+id);if(!row)return;var open=row.classList.contains(\'active\');' +
-    'document.querySelectorAll(\'.team-roster\').forEach(function(el){el.classList.remove(\'active\')});' +
-    'document.querySelectorAll(\'.rk-row\').forEach(function(el){el.setAttribute(\'aria-expanded\',\'false\')});' +
-    'if(!open){row.classList.add(\'active\');var hd=row.previousElementSibling;if(hd)hd.setAttribute(\'aria-expanded\',\'true\')}}';
 
   function rkNum(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function rkDelta(place, prev) {
@@ -845,10 +821,9 @@
     var front = sp.front || ('---\nog_url: https://' + 'open-league.online/?page=teams\nactive: teams.html\n---\n');
     var head = '<div class="rk-head"><span>#</span><span></span><span>Team</span><span>Points</span><span>W-L</span><span>Form · Events · Maps</span></div>\n';
     return front +
-      '<style>' + TEAMS_RK_CSS + '</style>\n' +
       '<div class="panel rk-panel">\n<div class="panel-head">Team Ranking<span class="rk-cap">0–1000 pts · форма, турниры, карты</span></div>\n' +
       (listHtml ? head + '<div class="team-list rk-list">\n' + listHtml + '</div>\n' : emptyState(ES_ICO.teams, 'Команд пока нет', 'Рейтинг появится после добавления команд в админке.')) +
-      '</div>\n<script>\n' + TEAMS_TOGGLE_JS + '\n</' + 'script>\n';
+      '</div>\n';
   }
 
   // compare.html больше не содержит <select>: список игроков для сравнения берётся из data/players.json
@@ -1837,13 +1812,7 @@
       }).join('');
     }
     return '---\nog_url: ' + ogUrl + '\nactive: news.html\n---\n' +
-      '<div class="panel">\n<div class="panel-head">Latest News</div>\n' + itemsHtml + '</div>\n' +
-      (newsArr.length ?
-      '<script>\nfunction olCopyUrl(el){\n  var url = el.getAttribute("data-url");\n' +
-      '  var done = function(ok){ el.textContent = ok ? "✓" : "✗"; el.classList.add("copied"); setTimeout(function(){ el.textContent = "🔗"; el.classList.remove("copied"); }, 1500); };\n' +
-      '  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function(){done(true);}).catch(function(){done(false);});\n' +
-      '  else { var t=document.createElement("textarea"); t.value=url; document.body.appendChild(t); t.select(); try{document.execCommand("copy");done(true);}catch(e){done(false);} document.body.removeChild(t); }\n}\n</' + 'script>\n'
-      : '');
+      '<div class="panel">\n<div class="panel-head">Latest News</div>\n' + itemsHtml + '</div>\n';
   }
 
   function buildNewsItemPage(n, allNews) {
@@ -3018,28 +2987,6 @@
   document.getElementById('evNewBtn').addEventListener('click', function () { openEventEditor(null); });
 
   // ==================== ГЕНЕРАТОРЫ СТРАНИЦ ТУРНИРОВ, МАТЧЕЙ, КАЛЕНДАРЯ, КАРТ ====================
-  var SHARE_STYLE_EV = '<style>\n.ev-awards .panel-body { display: flex; flex-direction: column; gap: 16px; }\n' +
-    '.podium--teams { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 12px; align-items: end; }\n' +
-    '.podium-card { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 16px 12px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); text-decoration: none; transition: transform .15s ease, border-color .15s ease; }\n' +
-    '.podium-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.3); }\n' +
-    '.podium-card.gold { border-color: rgba(251,191,36,.55); background: linear-gradient(180deg, rgba(251,191,36,.13), transparent 70%); padding-top: 26px; box-shadow: 0 10px 26px rgba(251,191,36,.10); }\n' +
-    '.podium-card.silver { border-color: rgba(203,213,225,.45); }\n' +
-    '.podium-card.bronze { border-color: rgba(217,119,6,.45); }\n' +
-    '.podium-medal { display: inline-flex; }\n.podium-medal svg { width: 38px; height: 38px; }\n' +
-    '.podium-place { font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--dim); }\n' +
-    '.podium-nick { font-size: 15px; font-weight: 800; color: #fff; text-align: center; }\n' +
-    '.podium-team { font-size: 10px; letter-spacing: .8px; color: var(--dim); }\n.podium-card img { border-radius: 4px; }\n' +
-    '.mvp-strip { display: flex; align-items: center; gap: 13px; padding: 14px 16px; border-radius: 6px; text-decoration: none; background: linear-gradient(100deg, rgba(120,12,20,.35), rgba(20,14,16,.9)); border: 1px solid rgba(190,30,40,.4); transition: border-color .15s ease, transform .15s ease; }\n' +
-    '.mvp-strip:hover { border-color: rgba(251,191,36,.55); transform: translateY(-1px); }\n' +
-    '.mvp-strip-badge svg { width: 30px; height: 30px; display: block; }\n' +
-    '.mvp-strip-ava { width: 44px; height: 44px; border-radius: 4px; object-fit: cover; background: #1a1f29; }\n' +
-    '.mvp-strip-ava--txt { display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; }\n' +
-    '.mvp-strip-info { display: flex; flex-direction: column; gap: 2px; }\n' +
-    '.mvp-strip-cap { font-size: 10px; letter-spacing: 2.2px; text-transform: uppercase; color: #fbbf24; }\n' +
-    '.mvp-strip-nick { font-size: 18px; font-weight: 800; color: #fff; }\n.mvp-strip-nick b { color: var(--dim); font-size: 12px; font-weight: 600; }\n' +
-    '.mvp-strip-prize { margin-left: auto; font-size: 14px; font-weight: 800; color: #4ade80; }\n.mvp-strip-arrow { color: rgba(255,255,255,.35); font-size: 18px; }\n' +
-    '@media (max-width: 760px) { .podium--teams { grid-template-columns: 1fr; } .mvp-strip-prize { display: none; } }\n</style>\n';
-
   function shareBlockHtml(relUrl, ogUrl, title) {
     var eu = encodeURIComponent(ogUrl), et = encodeURIComponent(title);
     return '<div class="ol-share-block"><div class="share-bar"><span class="share-cap">Поделиться</span>' +
@@ -3060,7 +3007,6 @@
 
 
   // ==================== ГЕНЕРАТОРЫ СТРАНИЦ: ФОРМАТЫ, ВКЛАДКИ, ПО-КАРТНАЯ СТАТА (Шаг 4) ====================
-  var AIM_STYLE = "<style>\n.ev-hero { padding: 22px; }\n.ev-hero h1 { font-size: 28px; margin: 0 0 10px; color: #fff; letter-spacing: -.3px; }\n.ev-hero-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 12px; color: var(--dim); }\n.ev-badge { padding: 3px 9px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface-2); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }\n.ev-badge.is-done { color: #4ade80; border-color: rgba(74,222,128,.35); }\n.aim-champ { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 16px; border-radius: 6px;\n  background: linear-gradient(135deg, rgba(251,191,36,.14), rgba(251,191,36,.03)); border: 1px solid rgba(251,191,36,.35); width: fit-content; }\n.aim-champ-cup { font-size: 26px; }\n.aim-champ-cap { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #fbbf24; }\n.aim-champ-name { font-size: 20px; font-weight: 800; color: #fff; text-decoration: none; }\n.aim-champ-name:hover { color: #fbbf24; }\n\n.podium { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 12px; align-items: end; }\n.podium-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 12px; border-radius: 6px;\n  background: var(--surface-2); border: 1px solid var(--border); text-decoration: none; }\n.podium-card.gold { border-color: rgba(251,191,36,.5); background: linear-gradient(180deg, rgba(251,191,36,.12), transparent); padding-top: 24px; }\n.podium-card.silver { border-color: rgba(203,213,225,.4); }\n.podium-card.bronze { border-color: rgba(217,119,6,.4); }\n.podium-medal { font-size: 24px; }\n.podium-place { font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--dim); }\n.podium-nick { font-size: 16px; font-weight: 800; color: #fff; }\n.podium-team { font-size: 10px; letter-spacing: 1px; color: var(--dim); }\n\n.bracket-scroll { overflow-x: auto; padding: 6px 2px 14px; }\n.bracket { display: flex; gap: 34px; min-width: max-content; }\n.bracket-col { display: flex; flex-direction: column; gap: 10px; }\n.bracket-round { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #ef4444; font-weight: 700; }\n.bracket-matches { display: flex; flex-direction: column; justify-content: space-around; gap: 18px; flex: 1; }\n.bracket-match { display: flex; flex-direction: column; gap: 4px; position: relative; }\n.bracket-match::after { content: ''; position: absolute; left: 100%; top: 50%; width: 34px; height: 1px; background: rgba(255,255,255,.14); }\n.bracket-col:last-child .bracket-match::after { display: none; }\n.bb-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 3px; min-width: 210px;\n  background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid rgba(239,68,68,.55);\n  text-decoration: none; color: var(--dim); font-size: 12px; }\n.bb-row.is-win { color: #fff; border-left-color: #4ade80; background: rgba(74,222,128,.07); }\n.bb-ava { width: 20px; height: 20px; border-radius: 3px; object-fit: cover; background: #1a1f29; flex: 0 0 auto; }\n.bb-ava--txt { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; }\n.bb-nick { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.bb-team { font-size: 9px; letter-spacing: .6px; color: var(--dim); }\n@media (max-width: 700px) {\n  .podium { grid-template-columns: 1fr; }\n  .ev-hero h1 { font-size: 22px; }\n}\n\n.aim-theme .panel { background: linear-gradient(180deg, #17090b, #0c0607); border: 1px solid rgba(190,30,40,.34); box-shadow: 0 10px 26px rgba(0,0,0,.45); }\n.aim-theme .panel-head { background: linear-gradient(90deg, rgba(120,12,20,.95), rgba(40,6,9,.92)); border-bottom: 1px solid rgba(190,30,40,.4); color: #ffd6d9; }\n.aim-theme .ev-badge { border-color: rgba(190,30,40,.45); background: rgba(120,12,20,.25); color: #ffc2c7; }\n.aim-theme .ev-badge--prize { color: #ffd97a; border-color: rgba(251,191,36,.5); background: rgba(251,191,36,.10); }\n.aim-theme .ev-hero { background: radial-gradient(900px 220px at 12% 0%, rgba(190,20,35,.20), transparent 70%); }\n.aim-theme .ev-hero h1 { color: #fff; text-shadow: 0 6px 24px rgba(190,20,35,.45); }\n.aim-theme .aim-champ { background: linear-gradient(135deg, rgba(190,20,35,.20), rgba(120,8,16,.06)); border-color: rgba(220,40,55,.45); }\n.aim-theme .aim-champ-cap { color: #ff8f98; }\n.aim-theme .aim-champ-name { color: #fff; }\n.aim-theme .podium-card { background: linear-gradient(180deg, rgba(120,12,20,.22), rgba(20,8,10,.85)); border-color: rgba(190,30,40,.35); }\n.aim-theme .podium-card.gold { border-color: rgba(251,191,36,.55); background: linear-gradient(180deg, rgba(251,191,36,.14), rgba(120,12,20,.20)); }\n.aim-theme .podium-card.silver { border-color: rgba(203,213,225,.45); }\n.aim-theme .podium-card.bronze { border-color: rgba(217,119,6,.45); }\n.aim-theme .bracket-round { color: #ff5563; text-shadow: 0 0 14px rgba(239,68,68,.35); }\n.aim-theme .bb-row { background: rgba(120,12,20,.16); border-color: rgba(190,30,40,.28); border-left-color: rgba(255,70,85,.7); }\n.aim-theme .bb-row.is-win { background: rgba(34,197,94,.10); border-left-color: #4ade80; color: #fff; }\n.aim-theme .bracket-match::after { background: rgba(190,30,40,.4); }\n.aim-champ-medal { display: inline-flex; }\n.aim-champ-medal svg { width: 42px; height: 42px; }\n.podium-medal { display: inline-flex; }\n.podium-medal svg { width: 38px; height: 38px; }\n</style>";
   function evFormatLabel(ev) {
     var f = ev.format, r = ev.rules || {}, br = ev.bracket || {};
     var hasLower = br.lower && br.lower.length;
@@ -3228,11 +3174,7 @@
     if (stats) tabs.push(['stats', 'Статистика игроков', stats]);
     if (tabs.length < 2) return awards + prizes + stage + matchesHtml + stats;
     return '<div class="evn" id="evn">\n' + tabs.map(function (t, i) { return '<button class="evn-tab' + (i === 0 ? ' active' : '') + '" data-t="' + t[0] + '" type="button">' + t[1] + '</button>\n'; }).join('') + '</div>\n' +
-      tabs.map(function (t, i) { return '<div class="evn-pane' + (i === 0 ? ' active' : '') + '" id="evn-' + t[0] + '">\n' + t[2] + '</div>\n'; }).join('') +
-      '<script>\n(function () {\n  var tabs = document.querySelectorAll("#evn .evn-tab"), panes = document.querySelectorAll(".evn-pane");\n' +
-      '  function show(id) {\n    tabs.forEach(function (t) { t.classList.toggle("active", t.getAttribute("data-t") === id); });\n    panes.forEach(function (p) { p.classList.toggle("active", p.id === "evn-" + id); });\n  }\n' +
-      '  tabs.forEach(function (t) { t.addEventListener("click", function () { show(t.getAttribute("data-t")); }); });\n' +
-      '  var h = (location.hash || "").slice(1);\n  if (h && document.getElementById("evn-" + h)) show(h);\n})();\n<' + '/script>\n';
+      tabs.map(function (t, i) { return '<div class="evn-pane' + (i === 0 ? ' active' : '') + '" id="evn-' + t[0] + '">\n' + t[2] + '</div>\n'; }).join('');
   }
   function renderBracketMatchHtml(aId, sa, bId, sb, ev, key, bare) {
     var html = renderBracketMatchHtmlBase(aId, sa, bId, sb);
@@ -3298,7 +3240,7 @@
       '<div class="aim-theme">\n<div class="panel">\n<div class="panel-head">' + esc(ev.name) + '</div>\n' + bannerHtml + '<div class="ev-hero">\n<div class="ev-hero-info">\n<h1>' + esc(ev.name) + '</h1>\n<div class="ev-hero-meta">\n' +
       (dates ? '<span>' + esc(dates) + '</span> ' : '') + '<span class="ev-badge' + (st === 'finished' ? ' is-done' : '') + '">' + esc(evStatusLabel(st)) + '</span>\n' +
       '<span class="ev-badge">Индивидуальный турнир · 1 vs 1</span>\n' + (ev.prize ? '<span class="ev-badge ev-badge--prize">Призовой фонд ' + esc(ev.prize) + '</span> ' : '') + '</div>\n' + champ + '</div>\n</div>\n</div>\n' +
-      podHtml + evPrizesPanelHtml(ev) + bracket + AIM_STYLE + '</div>\n' +
+      podHtml + evPrizesPanelHtml(ev) + bracket + '</div>\n' +
       shareBlockHtml('event-' + ev.id + '.html', 'https://' + 'open-league.online/index.php?page=event&id=' + ev.id, ev.name);
   }
   function cabMapHasStats(m) {
@@ -3319,8 +3261,7 @@
         '<div style="position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(15,17,21,0.75); z-index:1;"></div>\n' +
         '<div class="match-stats-cols" style="position: relative; z-index:2;">\n' + mapSide(logoA, nameA, sa, (parseInt(mp.scoreA, 10) || 0) + (parseInt(mp.scoreB, 10) || 0)) + mapSide(logoB, nameB, sb, (parseInt(mp.scoreA, 10) || 0) + (parseInt(mp.scoreB, 10) || 0)) + '</div>\n</div>\n';
     });
-    return '<div class="panel-head">Scoreboard</div>\n<div class="tabs-nav">\n' + tabs + '</div>\n' + panes +
-      '<script>\nfunction showStatTab(id, btn) {\n  document.querySelectorAll(".stat-content").forEach(function (el) { el.style.display = "none"; });\n  document.getElementById(id).style.display = "block";\n  document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });\n  btn.classList.add("active");\n}\n<' + '/script>\n';
+    return '<div class="panel-head">Scoreboard</div>\n<div class="tabs-nav">\n' + tabs + '</div>\n' + panes;
   }
   function collectStatEntries(allEvents, opts) {
     opts = opts || {};
@@ -3537,11 +3478,7 @@
       '<button class="ev-tab" data-filter="upcoming">Скоро <span>' + cntUp + '</span></button>\n' +
       '<button class="ev-tab" data-filter="finished">Завершены <span>' + cntFin + '</span></button>\n' +
       '</div>\n<div class="ev-grid" id="evGrid">\n' + cards + '</div>\n' +
-      '<div class="ev-empty" id="evEmpty" style="display:none">В этой категории турниров нет</div>\n</div>\n</div>\n' +
-      '<script>\n(function () {\n  var tabs = document.querySelectorAll(".ev-tab");\n  var cards = document.querySelectorAll("#evGrid .ev-card");\n  var empty = document.getElementById("evEmpty");\n' +
-      '  tabs.forEach(function (tab) {\n    tab.addEventListener("click", function () {\n      var filter = tab.getAttribute("data-filter");\n' +
-      '      tabs.forEach(function (t) { t.classList.remove("active"); });\n      tab.classList.add("active");\n      var visible = 0;\n' +
-      '      cards.forEach(function (card) {\n        var show = filter === "all" || card.getAttribute("data-status") === filter;\n        card.style.display = show ? "" : "none";\n        if (show) visible++;\n      });\n      if (empty) empty.style.display = visible ? "none" : "block";\n    });\n  });\n})();\n<' + '/script>\n';
+      '<div class="ev-empty" id="evEmpty" style="display:none">В этой категории турниров нет</div>\n</div>\n</div>\n';
   }
 
   function renderBracketMatchHtmlBase(aId, sa, bId, sb) {
@@ -3692,7 +3629,7 @@
       (dates ? '<div><div class="ev-label">Даты</div><b style="color:#fff">' + esc(dates) + '</b></div>\n' : '') +
       '<div><div class="ev-label">Матчей</div><b style="color:#fff">' + mCount + '</b></div>\n' +
       '<div><div class="ev-label">Участников</div><b style="color:#fff">' + tCount + '</b></div>\n</div>\n' + winnerBox +
-      '</div>\n</div>\n' + evAssembleTabs(ev, awardsHtml, prizesHtml, evSwissPanel(ev) + evLeaguePanel(ev) + groupsHtml + bracketHtml + standingsHtml, matchesHtml, mCount > 0, evTopPlayersPanel(ev)) + SHARE_STYLE_EV +
+      '</div>\n</div>\n' + evAssembleTabs(ev, awardsHtml, prizesHtml, evSwissPanel(ev) + evLeaguePanel(ev) + groupsHtml + bracketHtml + standingsHtml, matchesHtml, mCount > 0, evTopPlayersPanel(ev)) +
       shareBlockHtml('event-' + ev.id + '.html', 'https://' + 'open-league.online/index.php?page=event&id=' + ev.id, ev.name));
   }
 
@@ -4102,8 +4039,6 @@
   function evMatchTs(m) { return (parseRuDate(m.date) || 0) + evTimeMin(m.time) * 60000 + (parseInt(m.id, 10) || 0); }
 
   // ---- Журналы матчей, награды и помощники пересборки профилей (Шаг 6b) ----
-  var EV_ACH_CSS = '@layer ach-fallback{.ach-strip { display: flex; align-items: stretch; gap: 12px; padding: 18px; overflow-x: auto; } .achb-card { position: relative; flex: 0 0 auto; width: 146px; min-height: 168px; padding: 16px 10px 13px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; border-radius: 8px; text-decoration: none; overflow: hidden; background: linear-gradient(170deg, #171b23, #0c0f14); border: 1px solid rgba(255,255,255,.08); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; } .achb-card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,.22); box-shadow: 0 16px 32px rgba(0,0,0,.5); } .achb-card.is-gold { border-color: rgba(251,191,36,.42); background: radial-gradient(120% 90% at 50% 0%, rgba(251,191,36,.16), #14100a 60%); } .achb-card.is-silver { border-color: rgba(203,213,225,.32); background: radial-gradient(120% 90% at 50% 0%, rgba(203,213,225,.12), #0f1218 60%); } .achb-card.is-bronze { border-color: rgba(217,119,6,.35); background: radial-gradient(120% 90% at 50% 0%, rgba(217,119,6,.13), #14100c 60%); } .achb-card.is-mvp { border-color: rgba(251,191,36,.35); background: radial-gradient(120% 90% at 50% 0%, rgba(251,191,36,.12), #121016 60%); } .achb-icon { display: flex; align-items: center; justify-content: center; width: 84px; height: 84px; flex: 0 0 auto; filter: drop-shadow(0 6px 12px rgba(0,0,0,.45)); } .achb-card.is-gold .achb-icon { filter: drop-shadow(0 0 16px rgba(251,191,36,.35)); } .achb-icon svg { width: 78px; height: 78px; display: block; } .achb-name { font-size: 10.5px; font-weight: 700; color: #e5e9f2; text-align: center; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; word-break: break-word; width: 100%; } .achb-place { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: #8b93a3; text-align: center; } .achb-card.is-gold .achb-place { color: #fbbf24; } .achb-card.is-silver .achb-place { color: #cbd5e1; } .achb-card.is-bronze .achb-place { color: #f0a25c; } .achb-card.is-mvp .achb-place { color: #fbbf24; } .achb-shine { position: absolute; top: -60%; left: -80%; width: 60%; height: 220%; transform: rotate(18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent); pointer-events: none; transition: left .55s ease; } .achb-card:hover .achb-shine { left: 120%; } @media (max-width: 640px) { .achb-card { width: 112px; min-height: 136px; } }}';
-  var EV_FORM_CSS = '@layer pform-fallback{.pform{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pform .form-pill{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:4px;font-size:12px;font-weight:800;text-decoration:none}.pform .form-pill.is-win{background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.5);color:#4ade80}.pform .form-pill.is-loss{background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.5);color:#f87171}}';
 
   function evIsTeamEvent(ev) { return Boolean(ev) && ev.format !== 'aim_1v1'; }
   function evFinishedMatches(events) {
@@ -4253,11 +4188,11 @@
       var oppT = teamById(x.opp), oppTag = oppT ? teamTag(oppT) : 'TBD';
       return '<a class="form-pill ' + (x.win ? 'is-win' : 'is-loss') + '" ' + H('match-' + x.mid + '.html') + ' title="vs ' + esc(oppTag) + ' ' + x.my + ':' + x.their + '">' + (x.win ? 'W' : 'L') + '</a>';
     }).join('\n');
-    return '\n<div class="panel">\n<div class="panel-head">Форма <span style="font-weight:600;font-size:10px;color:var(--dim);letter-spacing:.5px">последние 5 матчей</span></div>\n<div class="panel-body">\n<style>' + EV_FORM_CSS + '</style>\n<div class="pform">\n' + pills + '\n</div>\n</div>\n</div>\n';
+    return '\n<div class="panel">\n<div class="panel-head">Форма <span style="font-weight:600;font-size:10px;color:var(--dim);letter-spacing:.5px">последние 5 матчей</span></div>\n<div class="panel-body">\n<div class="pform">\n' + pills + '\n</div>\n</div>\n</div>\n';
   }
   function evPlayerAwardsHtml(list) {
     if (!list || !list.length) return '';
-    return '\n<div class="panel">\n<div class="panel-head">Награды</div>\n<style>' + EV_ACH_CSS + '</style>\n<div class="ach-strip">\n' + list.map(function (a) {
+    return '\n<div class="panel">\n<div class="panel-head">Награды</div>\n<div class="ach-strip">\n' + list.map(function (a) {
       var icon = a.kind === 'mvp' ? SVG_STAR : SVG_TROPHY;
       return '<a class="achb-card ' + EV_AWARD_CLS[a.kind] + '" ' + H('event-' + a.ev.id + '.html') + '>\n<span class="achb-shine"></span>\n' +
         '<span class="achb-icon" style="color:' + EV_AWARD_CLR[a.kind] + '">' + icon + '</span>\n' +

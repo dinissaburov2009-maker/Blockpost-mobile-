@@ -2011,3 +2011,201 @@ details.pp-detail>summary.panel-head:hover::after{color:var(--red-hi)}
   .rk-row > .rk-bars .rk-bar::before { content: attr(data-s); font-size: 10.5px; }
   .rk-row .rk-name { overflow-wrap: anywhere; }
 }
+
+/* =====================================================================
+   4. Pages · Events — награды, подиум, MVP-полоса
+   (перенесено из инлайн-<style> event-*.html и генератора SHARE_STYLE_EV)
+   ===================================================================== */
+.ev-awards .panel-body { display: flex; flex-direction: column; gap: 16px; }
+.podium--teams { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 12px; align-items: end; }
+.podium-card { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 16px 12px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); text-decoration: none; transition: transform .15s ease, border-color .15s ease; }
+.podium-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.3); }
+.podium-card.gold { border-color: rgba(251,191,36,.55); background: linear-gradient(180deg, rgba(251,191,36,.13), transparent 70%); padding-top: 26px; box-shadow: 0 10px 26px rgba(251,191,36,.10); }
+.podium-card.silver { border-color: rgba(203,213,225,.45); }
+.podium-card.bronze { border-color: rgba(217,119,6,.45); }
+.podium-card img { border-radius: 4px; }
+.podium-medal { display: inline-flex; }
+.podium-medal svg { width: 38px; height: 38px; }
+.podium-place { font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--dim); }
+.podium-nick { font-size: 15px; font-weight: 800; color: #fff; text-align: center; }
+.podium-team { font-size: 10px; letter-spacing: .8px; color: var(--dim); }
+.mvp-strip { display: flex; align-items: center; gap: 13px; padding: 14px 16px; border-radius: 6px; text-decoration: none; background: linear-gradient(100deg, rgba(120,12,20,.35), rgba(20,14,16,.9)); border: 1px solid rgba(190,30,40,.4); transition: border-color .15s ease, transform .15s ease; }
+.mvp-strip:hover { border-color: rgba(251,191,36,.55); transform: translateY(-1px); }
+.mvp-strip-badge svg { width: 30px; height: 30px; display: block; }
+.mvp-strip-ava { width: 44px; height: 44px; border-radius: 4px; object-fit: cover; background: #1a1f29; }
+.mvp-strip-ava--txt { display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; }
+.mvp-strip-info { display: flex; flex-direction: column; gap: 2px; }
+.mvp-strip-cap { font-size: 10px; letter-spacing: 2.2px; text-transform: uppercase; color: #fbbf24; }
+.mvp-strip-nick { font-size: 18px; font-weight: 800; color: #fff; }
+.mvp-strip-nick b { color: var(--dim); font-size: 12px; font-weight: 600; }
+.mvp-strip-prize { margin-left: auto; font-size: 14px; font-weight: 800; color: #4ade80; }
+.mvp-strip-arrow { color: rgba(255,255,255,.35); font-size: 18px; }
+@media (max-width: 760px) { .podium--teams { grid-template-columns: 1fr; } .mvp-strip-prize { display: none; } }
+
+/* Форма игрока/команды на странице турнира (бывший @layer pform-fallback) */
+.pform { align-items: center; }
+
+/* =====================================================================
+   4. Pages · Events — формат AIM (1 vs 1): шапка, чемпион, подиум, сетка
+   Шапка и подиум ограничены .aim-theme, чтобы не задеть обычные турниры.
+   (перенесено из инлайн-<style> event-6.html и генератора AIM_STYLE)
+   ===================================================================== */
+.aim-theme .ev-hero { padding: 22px; }
+.aim-theme .ev-hero h1 { font-size: 28px; margin: 0 0 10px; color: #fff; letter-spacing: -.3px; }
+.aim-theme .ev-hero-meta { gap: 10px; align-items: center; font-size: 12px; color: var(--dim); }
+.ev-badge { padding: 3px 9px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface-2); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
+.ev-badge.is-done { color: #4ade80; border-color: rgba(74,222,128,.35); }
+.aim-champ { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 16px; border-radius: 6px; background: linear-gradient(135deg, rgba(251,191,36,.14), rgba(251,191,36,.03)); border: 1px solid rgba(251,191,36,.35); width: fit-content; }
+.aim-champ-cup { font-size: 26px; }
+.aim-champ-cap { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #fbbf24; }
+.aim-champ-name { font-size: 20px; font-weight: 800; color: #fff; text-decoration: none; }
+.aim-champ-name:hover { color: #fbbf24; }
+.aim-champ-medal { display: inline-flex; }
+.aim-champ-medal svg { width: 42px; height: 42px; }
+.aim-theme .podium { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 12px; align-items: end; }
+.aim-theme .podium-card { gap: 4px; }
+.aim-theme .podium-card.gold { padding-top: 24px; }
+.aim-theme .podium-nick { font-size: 16px; text-align: left; }
+.aim-theme .podium-team { letter-spacing: 1px; }
+
+.bracket-scroll { overflow-x: auto; padding: 6px 2px 14px; }
+.bracket { display: flex; gap: 34px; min-width: max-content; }
+.bracket-col { display: flex; flex-direction: column; gap: 10px; }
+.bracket-round { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #ef4444; font-weight: 700; }
+.bracket-matches { display: flex; flex-direction: column; justify-content: space-around; gap: 18px; flex: 1; }
+.bracket-match { display: flex; flex-direction: column; gap: 4px; position: relative; }
+.bracket-match::after { content: ''; position: absolute; left: 100%; top: 50%; width: 34px; height: 1px; background: rgba(255,255,255,.14); }
+.bracket-col:last-child .bracket-match::after { display: none; }
+.bb-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 3px; min-width: 210px; background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid rgba(239,68,68,.55); text-decoration: none; color: var(--dim); font-size: 12px; }
+.bb-row.is-win { color: #fff; border-left-color: #4ade80; background: rgba(74,222,128,.07); }
+.bb-ava { width: 20px; height: 20px; border-radius: 3px; object-fit: cover; background: #1a1f29; flex: 0 0 auto; }
+.bb-ava--txt { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; }
+.bb-nick { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-team { font-size: 9px; letter-spacing: .6px; color: var(--dim); }
+@media (max-width: 700px) {
+  .aim-theme .podium { grid-template-columns: 1fr; }
+  .aim-theme .ev-hero h1 { font-size: 22px; }
+}
+
+.aim-theme .panel { background: linear-gradient(180deg, #17090b, #0c0607); border: 1px solid rgba(190,30,40,.34); box-shadow: 0 10px 26px rgba(0,0,0,.45); }
+.aim-theme .panel-head { background: linear-gradient(90deg, rgba(120,12,20,.95), rgba(40,6,9,.92)); border-bottom: 1px solid rgba(190,30,40,.4); color: #ffd6d9; }
+.aim-theme .ev-badge { border-color: rgba(190,30,40,.45); background: rgba(120,12,20,.25); color: #ffc2c7; }
+.aim-theme .ev-badge--prize { color: #ffd97a; border-color: rgba(251,191,36,.5); background: rgba(251,191,36,.10); }
+.aim-theme .ev-hero { background: radial-gradient(900px 220px at 12% 0%, rgba(190,20,35,.20), transparent 70%); }
+.aim-theme .ev-hero h1 { color: #fff; text-shadow: 0 6px 24px rgba(190,20,35,.45); }
+.aim-theme .aim-champ { background: linear-gradient(135deg, rgba(190,20,35,.20), rgba(120,8,16,.06)); border-color: rgba(220,40,55,.45); }
+.aim-theme .aim-champ-cap { color: #ff8f98; }
+.aim-theme .aim-champ-name { color: #fff; }
+.aim-theme .podium-card { background: linear-gradient(180deg, rgba(120,12,20,.22), rgba(20,8,10,.85)); border-color: rgba(190,30,40,.35); }
+.aim-theme .podium-card.gold { border-color: rgba(251,191,36,.55); background: linear-gradient(180deg, rgba(251,191,36,.14), rgba(120,12,20,.20)); }
+.aim-theme .podium-card.silver { border-color: rgba(203,213,225,.45); }
+.aim-theme .podium-card.bronze { border-color: rgba(217,119,6,.45); }
+.aim-theme .bracket-round { color: #ff5563; text-shadow: 0 0 14px rgba(239,68,68,.35); }
+.aim-theme .bb-row { background: rgba(120,12,20,.16); border-color: rgba(190,30,40,.28); border-left-color: rgba(255,70,85,.7); }
+.aim-theme .bb-row.is-win { background: rgba(34,197,94,.10); border-left-color: #4ade80; color: #fff; }
+.aim-theme .bracket-match::after { background: rgba(190,30,40,.4); }
+
+/* =====================================================================
+   4. Pages · Compare — слоты, результат, метрики
+   (перенесено из инлайн-<style> compare.html; идёт в самом конце файла,
+   чтобы сохранить прежний порядок каскада: селекторы с #cmpRoot/#cmpResult)
+   ===================================================================== */
+#cmpRoot .cmp-slots { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: start; }
+#cmpRoot .cmp-slot { background: var(--surface-2, #1b1f27); border: 1px solid var(--border, rgba(255,255,255,.08)); border-radius: 6px; padding: 12px; min-width: 0; }
+#cmpRoot .cmp-slot-label { font-size: 10px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: var(--dim, #8b93a3); margin-bottom: 8px; }
+#cmpRoot .cmp-picker { position: relative; }
+#cmpRoot .cmp-search { width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; background: var(--bg, #0b0d11); border: 1px solid var(--border-hi, rgba(255,255,255,.16)); border-radius: 4px; color: #fff; font: inherit; }
+#cmpRoot .cmp-search:focus { outline: none; border-color: var(--red, #dc2626); }
+#cmpRoot .cmp-results { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; max-height: 320px; overflow-y: auto; background: var(--surface, #14171d); border: 1px solid var(--border-hi, rgba(255,255,255,.16)); border-radius: 6px; box-shadow: 0 12px 32px rgba(0,0,0,.55); }
+#cmpRoot .cmp-option { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; background: transparent; border: 0; border-bottom: 1px solid var(--border, rgba(255,255,255,.08)); color: var(--text, #d7dbe3); font: inherit; text-align: left; cursor: pointer; }
+#cmpRoot .cmp-option:last-child { border-bottom: 0; }
+#cmpRoot .cmp-option:hover, #cmpRoot .cmp-option.is-active { background: var(--surface-3, #242934); }
+#cmpRoot .cmp-opt-main { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+#cmpRoot .cmp-opt-main b { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cmpRoot .cmp-opt-tag { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 3px; background: var(--surface-3, #242934); color: var(--dim, #8b93a3); }
+#cmpRoot .cmp-empty { padding: 12px; font-size: 12px; color: var(--dim, #8b93a3); }
+#cmpRoot .cmp-avatar, #cmpResult .cmp-avatar { width: 34px; height: 34px; border-radius: 4px; object-fit: cover; flex-shrink: 0; background: var(--bg, #0b0d11); border: 1px solid var(--border, rgba(255,255,255,.08)); }
+#cmpRoot .cmp-avatar.is-big, #cmpResult .cmp-avatar.is-big { width: 56px; height: 56px; }
+#cmpRoot .cmp-avatar-empty, #cmpResult .cmp-avatar-empty { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; font-size: 12px; font-weight: 800; color: #cbd5e1; background: #10131a; border: 1px solid rgba(255,255,255,.14); border-radius: 4px; }
+#cmpRoot .cmp-avatar-empty.is-big, #cmpResult .cmp-avatar-empty.is-big { font-size: 16px; }
+#cmpRoot .cmp-card-top { display: flex; align-items: center; gap: 12px; }
+#cmpRoot .cmp-card-info { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+#cmpRoot .cmp-card-roles, #cmpRoot .cmp-roles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+#cmpRoot .cmp-clear { width: 30px; height: 30px; border-radius: 4px; background: var(--surface-3, #242934); border: 1px solid var(--border, rgba(255,255,255,.08)); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+#cmpRoot .cmp-clear:hover { border-color: var(--red, #dc2626); color: var(--red-hi, #ef4444); }
+#cmpRoot .cmp-swap { align-self: center; padding: 10px 14px; background: var(--surface-3, #242934); border: 1px solid var(--border-hi, rgba(255,255,255,.16)); border-radius: 4px; color: #fff; font: inherit; font-weight: 800; cursor: pointer; white-space: nowrap; }
+#cmpRoot .cmp-swap:hover { border-color: var(--red, #dc2626); }
+#cmpRoot .cmp-swap span { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; margin-left: 4px; }
+#cmpRoot .cmp-note { font-size: 12px; color: var(--dim, #8b93a3); margin-top: 10px; }
+#cmpResult .cmp-head { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; padding: 16px; }
+#cmpResult .cmp-side { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: inherit; text-decoration: none; min-width: 0; }
+#cmpResult .cmp-side.is-right { align-items: flex-end; text-align: right; }
+#cmpResult .cmp-side.is-right .cmp-roles { justify-content: flex-end; }
+#cmpResult .cmp-nick { font-size: 20px; font-weight: 900; color: #fff; }
+#cmpResult .cmp-team { font-size: 12px; color: var(--dim, #8b93a3); }
+#cmpResult .cmp-mid { font-family: Oswald, Inter, sans-serif; font-weight: 700; font-size: 18px; color: var(--red-hi, #ef4444); }
+#cmpResult .cmp-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 16px 12px; }
+#cmpResult .cmp-tally { font-size: 12px; color: var(--dim, #8b93a3); font-variant-numeric: tabular-nums; }
+#cmpResult .cmp-tally b { color: #fff; }
+#cmpResult .cmp-rows { padding: 4px 16px 16px; }
+#cmpResult .cmp-metric { display: grid; grid-template-columns: 64px 1fr 116px 1fr 64px; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border, rgba(255,255,255,.08)); }
+#cmpResult .cmp-metric:last-child { border-bottom: 0; }
+#cmpResult .cmp-val { font-weight: 800; color: var(--text, #d7dbe3); font-variant-numeric: tabular-nums; }
+#cmpResult .cmp-val.is-right { text-align: right; }
+#cmpResult .cmp-val.win { color: var(--green, #22c55e); }
+#cmpResult .cmp-label { text-align: center; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; line-height: 1.25; overflow-wrap: anywhere; color: var(--dim, #8b93a3); }
+#cmpResult .cmp-diff { display: block; font-size: 10px; font-weight: 600; text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+#cmpResult .cmp-bar { display: flex; height: 8px; background: var(--surface-3, #242934); border-radius: 4px; overflow: hidden; }
+#cmpResult .cmp-bar.left { justify-content: flex-end; }
+#cmpResult .cmp-bar i { display: block; height: 100%; background: var(--red, #dc2626); border-radius: 4px; }
+#cmpResult .cmp-bar.win i, #cmpResult .cmp-bar i.win { background: var(--green, #22c55e); }
+#cmpResult .cmp-form { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
+#cmpResult .cmp-form-side { display: flex; flex-wrap: wrap; gap: 6px; }
+#cmpResult .cmp-form-side.is-right { justify-content: flex-end; }
+#cmpResult .cmp-none { font-size: 12px; color: var(--dim, #8b93a3); }
+@media (max-width: 720px) {
+  #cmpRoot .cmp-slots { grid-template-columns: 1fr; }
+  #cmpResult .cmp-head { grid-template-columns: 1fr; justify-items: center; }
+  #cmpResult .cmp-side, #cmpResult .cmp-side.is-right { align-items: center; text-align: center; }
+  #cmpResult .cmp-side .cmp-roles, #cmpResult .cmp-side.is-right .cmp-roles { justify-content: center; }
+}
+@media (max-width: 560px) {
+  #cmpResult .cmp-metric { grid-template-columns: 52px 1fr 1fr 52px; grid-template-areas: "lab lab lab lab" "va ba bb vb"; gap: 4px 6px; }
+  #cmpResult .cmp-metric > :nth-child(1) { grid-area: va; }
+  #cmpResult .cmp-metric > :nth-child(2) { grid-area: ba; }
+  #cmpResult .cmp-metric > :nth-child(3) { grid-area: lab; }
+  #cmpResult .cmp-metric > :nth-child(4) { grid-area: bb; }
+  #cmpResult .cmp-metric > :nth-child(5) { grid-area: vb; }
+}
+@media (max-width: 720px) {
+  #cmpResult .cmp-form { grid-template-columns: 1fr; justify-items: center; }
+  #cmpResult .cmp-form-side, #cmpResult .cmp-form-side.is-right { justify-content: center; }
+}
+
+/* ===== фиксы: аватары-заглушки, шапка, тулбар, выпадающий список, форма ===== */
+#cmpRoot.panel { overflow: visible; }
+#cmpRoot .cmp-slot { position: relative; }
+#cmpRoot .cmp-slot:focus-within { z-index: 40; }
+#cmpRoot .cmp-nick { color: #fff; text-decoration: none; font-weight: 900; font-size: 18px; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+#cmpRoot .cmp-nick:hover { color: var(--red-hi, #ef4444); }
+#cmpRoot .cmp-team, #cmpResult .cmp-team { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim, #8b93a3); }
+#cmpResult .cmp-nick { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+#cmpResult .cmp-side, #cmpResult .cmp-side:hover { color: #fff; text-decoration: none; }
+#cmpResult .cmp-toolbar { padding: 12px 16px; border-top: 1px solid var(--border, rgba(255,255,255,.08)); border-bottom: 1px solid var(--border, rgba(255,255,255,.08)); }
+#cmpResult .cmp-rows { padding-top: 8px; }
+#cmpResult .cmp-bar.neutral i { background: #4b5263; }
+#cmpResult .cmp-form { grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+#cmpResult .cmp-form-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#cmpResult .cmp-form-col.is-right { align-items: flex-end; text-align: right; }
+#cmpResult .cmp-form-nick { font-size: 12px; font-weight: 800; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+@media (max-width: 720px) {
+  #cmpResult .cmp-head { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; padding: 14px 10px; justify-items: stretch; }
+  #cmpResult .cmp-side, #cmpResult .cmp-side.is-right { align-items: center; text-align: center; }
+  #cmpResult .cmp-nick { font-size: 16px; justify-content: center; flex-wrap: wrap; }
+  #cmpResult .cmp-team { justify-content: center; flex-wrap: wrap; font-size: 11px; }
+  #cmpResult .cmp-mid { font-size: 15px; }
+  #cmpResult .cmp-side .cmp-avatar.is-big { width: 48px; height: 48px; }
+  #cmpResult .cmp-form { grid-template-columns: 1fr 1fr; justify-items: stretch; }
+  #cmpResult .cmp-form-side { justify-content: flex-start; }
+  #cmpResult .cmp-form-side.is-right { justify-content: flex-end; }
+}
