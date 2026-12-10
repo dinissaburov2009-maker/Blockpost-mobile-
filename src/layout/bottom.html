@@ -2,8 +2,46 @@
 <div class="side-col">
 {{ranking}}{{transfers}}</div>
 </div>
-<footer style="text-align:center;padding:30px;color:var(--dim);font-size:12px;border-top:1px solid var(--border);margin-top:30px">
+<footer class="site-footer">
   © 2026 Blockpost mobile HLTV
 </footer>
+<nav class="bottom-nav" aria-label="Нижняя навигация">
+<a href="index.html" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Главная</span></a>
+<a href="matches.html" data-nav="matches"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Матчи</span></a>
+<a href="events.html" data-nav="events"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H4v2a3 3 0 0 0 4 3M16 6h4v2a3 3 0 0 1-4 3"/><path d="M12 14v4M8 20h8"/></svg><span>Турниры</span></a>
+<a href="teams.html" data-nav="ranking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Рейтинг</span></a>
+<button type="button" data-nav="more" data-more-open aria-haspopup="dialog" aria-controls="moreSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>Ещё</span></button>
+</nav>
+<div class="ds-sheet-backdrop" data-more-close></div>
+<div class="ds-sheet" id="moreSheet" role="dialog" aria-modal="true" aria-label="Разделы сайта" aria-hidden="true">
+<div class="ds-card-head"><span class="ds-title">Разделы</span><button type="button" class="ds-btn ds-btn--ghost ds-btn--sm" data-more-close>Закрыть</button></div>
+<div class="more-grid">
+<a class="more-item" href="news.html">Новости</a>
+<a class="more-item" href="players.html">Статистика игроков</a>
+<a class="more-item" href="maps.html">Карты</a>
+<a class="more-item" href="records.html">Рекорды</a>
+<a class="more-item" href="calendar.html">Календарь</a>
+<a class="more-item" href="compare.html">Сравнение</a>
+<a class="more-item" href="stream.html">Стрим</a>
+<a class="more-item" href="admin.html">Админка</a>
+</div>
+</div>
+<div class="sr" id="searchPanel" role="dialog" aria-modal="true" aria-label="Поиск по сайту" aria-hidden="true">
+<div class="sr-back" data-search-close></div>
+<div class="sr-box">
+<form class="sr-bar" role="search" action="players.html" method="get">
+<span class="sr-field"><svg class="sr-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+<input class="sr-input" id="srInput" type="search" name="q" placeholder="Игрок, команда или тег" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Поиск игроков и команд">
+<button type="button" class="sr-clear" data-search-clear aria-label="Очистить" hidden>×</button></span>
+<button type="button" class="sr-cancel" data-search-close>Закрыть</button>
+</form>
+<div class="sr-chips" role="group" aria-label="Что искать">
+<button type="button" class="sr-chip is-active" data-sr-filter="all">Все</button>
+<button type="button" class="sr-chip" data-sr-filter="p">Игроки</button>
+<button type="button" class="sr-chip" data-sr-filter="t">Команды</button>
+</div>
+<div class="sr-body" id="srBody" aria-live="polite"></div>
+</div>
+</div>
 </body>
 </html>
