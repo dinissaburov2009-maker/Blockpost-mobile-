@@ -631,10 +631,10 @@
     var w = Number(t.w) || 0, l = Number(t.l) || 0;
     var dot = '<span class="prof-dot">·</span>';
     return '<div class="prof-sub">\n<span>Ранг <b>#' + place + '</b> ' + delta + '</span>\n' + dot +
-      '<span>Points <b>' + (Number(t.pts) || 0) + '</b></span>\n' + dot + '<span>Weeks ' + (Number(t.weeks) || 0) + '</span>\n' + dot +
+      '<span>Очки <b>' + (Number(t.pts) || 0) + '</b></span>\n' + dot + '<span>Недель ' + (Number(t.weeks) || 0) + '</span>\n' + dot +
       '<span style="color:var(--green)">' + w + 'W</span> – <span style="color:var(--red-hi)">' + l + 'L</span>\n' + dot +
-      '<span>Winrate ' + (w + l ? Math.round(100 * w / (w + l)) : 0) + '%</span>\n' + dot +
-      '<span>Form ' + (Number(b.form) || 0) + ' / Events ' + (Number(b.events) || 0) + ' / Maps ' + (Number(b.maps) || 0) + '</span>\n</div>';
+      '<span>Винрейт ' + (w + l ? Math.round(100 * w / (w + l)) : 0) + '%</span>\n' + dot +
+      '<span>Форма ' + (Number(b.form) || 0) + ' · Турниры ' + (Number(b.events) || 0) + ' · Карты ' + (Number(b.maps) || 0) + '</span>\n</div>';
   }
 
   function buildTeamPage(team, players) {
@@ -677,7 +677,7 @@
         '<div class="bgrid">\n' + bcards + '</div>\n</div>\n';
     }
 
-    var sub = teamRankSub(team.id) || team.subHtml || '<div class="prof-sub">\n<span>Points <b style="color:#fff">0</b></span>\n<span class="prof-dot">·</span><span>Weeks 0</span>\n<span class="prof-dot">·</span><span style="color:var(--green)">0W</span>\n<span style="color:var(--dim)">–</span>\n<span style="color:var(--red-hi)">0L</span>\n</div>';
+    var sub = teamRankSub(team.id) || team.subHtml || '<div class="prof-sub">\n<span>Очки <b style="color:#fff">0</b></span>\n<span class="prof-dot">·</span><span>Недель 0</span>\n<span class="prof-dot">·</span><span style="color:var(--green)">0W</span>\n<span style="color:var(--dim)">–</span>\n<span style="color:var(--red-hi)">0L</span>\n</div>';
     var views = '<span class="views-badge" title="Просмотры профиля">' + SVG_EYE + esc(team.views || '0') + '</span>';
 
     return '---\n' +
@@ -692,7 +692,7 @@
       '<div style="margin-top:12px;padding:0">' + views + '<div class="share-bar"><span class="share-cap">Поделиться</span>' +
       '<button class="share-btn is-copy" data-url="team-' + team.id + '.html" onclick="olCopyShare(this)" type="button"><span>Копировать ссылку</span></button></div></div>\n' +
       '</div>\n</div>\n' +
-      '<div class="panel">\n<div class="panel-head">Main Roster</div>\n<div class="roster-grid">\n' + pcards + '</div>\n</div>\n' +
+      '<div class="panel">\n<div class="panel-head">Основной состав</div>\n<div class="roster-grid">\n' + pcards + '</div>\n</div>\n' +
       resHtml + (team.tailHtml ? team.tailHtml + '\n' : '');
   }
 
@@ -819,9 +819,9 @@
     }).join('');
     var sp = splitFront(oldTeamsHtml || '');
     var front = sp.front || ('---\nog_url: https://' + 'open-league.online/?page=teams\nactive: teams.html\n---\n');
-    var head = '<div class="rk-head"><span>#</span><span></span><span>Team</span><span>Points</span><span>W-L</span><span>Form · Events · Maps</span></div>\n';
+    var head = '<div class="rk-head"><span>#</span><span></span><span>Команда</span><span>Очки</span><span>П–П</span><span>Форма · Турниры · Карты</span></div>\n';
     return front +
-      '<div class="panel rk-panel">\n<div class="panel-head">Team Ranking<span class="rk-cap">0–1000 pts · форма, турниры, карты</span></div>\n' +
+      '<div class="panel rk-panel">\n<div class="panel-head">Рейтинг команд<span class="rk-cap">Очки 0–1000: форма, турниры, карты. Нажмите на команду, чтобы увидеть состав</span></div>\n' +
       (listHtml ? head + '<div class="team-list rk-list">\n' + listHtml + '</div>\n' : emptyState(ES_ICO.teams, 'Команд пока нет', 'Рейтинг появится после добавления команд в админке.')) +
       '</div>\n';
   }
@@ -1976,7 +1976,7 @@
         var tid = rankWork[i].id;
         var raw = await readBlobText(c, snap, 'src/pages/teams/team-' + tid + '.html');
         if (!raw) continue;
-        var upd = raw.replace(/(<span>Points <b[^>]*>)[^<]*(<\/b>)/, '$1' + ptsMap[tid] + '$2');
+        var upd = raw.replace(/(<span>Очки <b[^>]*>)[^<]*(<\/b>)/, '$1' + ptsMap[tid] + '$2');
         if (upd !== raw) treeItems.push({ path: 'src/pages/teams/team-' + tid + '.html', mode: '100644', type: 'blob', content: upd });
       }
       await commitTree(c, snap, treeItems, 'Update ranking');
@@ -3086,7 +3086,7 @@
     });
     h += '</div>';
     var out = '<div class="panel">\n<div class="panel-head">Швейцарская система</div>\n' + h + '\n</div>\n';
-    var rounds = evRoundsHtml(ev, 'Round');
+    var rounds = evRoundsHtml(ev, 'Раунд');
     if (rounds) out += '<div class="panel">\n<div class="panel-head">Раунды</div>\n' + rounds + '\n</div>\n';
     var buckets = {};
     t.forEach(function (x) { var k = x.status === 'elim' ? 'out' : (x.w + '-' + x.l); (buckets[k] = buckets[k] || { st: x.status, list: [] }).list.push(x); });
@@ -3261,7 +3261,7 @@
         '<div style="position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(15,17,21,0.75); z-index:1;"></div>\n' +
         '<div class="match-stats-cols" style="position: relative; z-index:2;">\n' + mapSide(logoA, nameA, sa, (parseInt(mp.scoreA, 10) || 0) + (parseInt(mp.scoreB, 10) || 0)) + mapSide(logoB, nameB, sb, (parseInt(mp.scoreA, 10) || 0) + (parseInt(mp.scoreB, 10) || 0)) + '</div>\n</div>\n';
     });
-    return '<div class="panel-head">Scoreboard</div>\n<div class="tabs-nav">\n' + tabs + '</div>\n' + panes;
+    return '<div class="panel-head">Таблица игроков</div>\n<div class="tabs-nav">\n' + tabs + '</div>\n' + panes;
   }
   function collectStatEntries(allEvents, opts) {
     opts = opts || {};
@@ -3342,7 +3342,7 @@
       return '<div class="panel record-panel">\n<div class="panel-head">' + esc(df.title) + '</div>\n<div class="record-list">\n' + body + '</div>\n</div>\n';
     }).join('');
     return '---\nog_url: https://' + 'open-league.online/index.php?page=records\nactive: records.html\n---\n' +
-      '<div class="panel">\n<div class="panel-head">Records\n' + evTourTabs(allEvents, 'records', tourId, true) + '\n</div>\n</div>\n' +
+      '<div class="panel">\n<div class="panel-head">Рекорды\n' + evTourTabs(allEvents, 'records', tourId, true) + '\n</div>\n</div>\n' +
       '<div class="records-grid">\n' + cards + '</div>\n';
   }
   function buildMapsPage(allEvents, tourId) {
@@ -3431,7 +3431,7 @@
 
     if (!cntAll) {
       return '---\nog_url: https://' + 'open-league.online/index.php?page=events\nactive: events.html\n---\n' +
-        '<div class="panel">\n<div class="panel-head">Events</div>\n' + emptyState(ES_ICO.events, 'Турниров пока нет', 'Анонсы и результаты турниров появятся здесь.', ['calendar.html', 'Календарь матчей']) + '</div>\n';
+        '<div class="panel">\n<div class="panel-head">Турниры</div>\n' + emptyState(ES_ICO.events, 'Турниров пока нет', 'Анонсы и результаты турниров появятся здесь.', ['calendar.html', 'Календарь матчей']) + '</div>\n';
     }
 
     var cards = eventsArr.map(function (ev) {
@@ -3679,7 +3679,7 @@
           '<div class="vcard-thumb"><img alt="" loading="lazy" ' + S(mapImgOf(v.map)) + '/></div>\n' +
           '<div class="vcard-name">' + esc(v.map) + '</div>\n</div>\n';
       }
-      vetoHtml = '<div class="panel">\n<div class="panel-head">Veto <span style="font-size:11px;font-weight:600;text-transform:none;color:var(--dim)">' + bans.length + ' ' + ruPlural(bans.length, 'бан', 'бана', 'банов') + ' · ' + vetoMaps + ' ' + ruPlural(vetoMaps, 'карта', 'карты', 'карт') + '</span></div>\n<div class="veto">\n' +
+      vetoHtml = '<div class="panel">\n<div class="panel-head">Вето <span style="font-size:11px;font-weight:600;text-transform:none;color:var(--dim)">' + bans.length + ' ' + ruPlural(bans.length, 'бан', 'бана', 'банов') + ' · ' + vetoMaps + ' ' + ruPlural(vetoMaps, 'карта', 'карты', 'карт') + '</span></div>\n<div class="veto">\n' +
         (bans.length ? '<div class="veto-label">Баны</div>\n<div class="veto-bans">\n' + bans.map(function (b) { return vCard(b, 'ban'); }).join('') + '</div>\n' : '') +
         (picks.length ? '<div class="veto-label veto-label--plays">Пики и десайдер</div>\n<div class="veto-plays">\n' + picks.map(function (p) { return vCard(p, p.type === 'decider' ? 'decider' : 'pick'); }).join('') + '</div>\n' : '') +
         '</div>\n</div>\n';
@@ -3722,7 +3722,7 @@
       }).join('');
       return '<div class="stat-table-side">\n<div class="panel-head" style="background:var(--surface-2);border-bottom:none;font-size:14px;">' +
         (tLogo ? '<img ' + S(tLogo) + ' style="width:24px;height:24px;object-fit:contain;vertical-align:middle;border-radius:3px"/> ' : '') + esc(tName) + '</div>\n' +
-        '<div class="table-scroll"><table><thead><tr><th class="l">Player</th><th>K</th><th>D</th><th>+/-</th><th>A</th><th>K/D</th><th class="col-full">KPR</th><th class="col-full">DPR</th><th class="col-full">APR</th><th>ADR</th><th class="col-full">Impact</th><th>KAST</th><th>Rating</th></tr></thead><tbody>\n' + trs + '</tbody></table></div>\n</div>\n';
+        '<div class="table-scroll"><table><thead><tr><th class="l">Игрок</th><th>K</th><th>D</th><th>+/-</th><th>A</th><th>K/D</th><th class="col-full">KPR</th><th class="col-full">DPR</th><th class="col-full">APR</th><th>ADR</th><th class="col-full">Impact</th><th>KAST</th><th>Rating</th></tr></thead><tbody>\n' + trs + '</tbody></table></div>\n</div>\n';
     }
     // Вкладка «Общая» при по-картной статистике: K/D/A/R суммируются по картам, KPR/DPR/APR — по сумме,
     // ADR/KAST/Impact/Rating — средневзвешенные по раундам карт (как в collectStatEntries / evAggPlayerStats).
@@ -3755,7 +3755,7 @@
         } };
       });
     }
-    var SB_HEAD = '<div class="panel-head">Scoreboard</div>\n';
+    var SB_HEAD = '<div class="panel-head">Таблица игроков</div>\n';
     var sbHtml = (stA.length || stB.length)
       ? SB_HEAD + '<div class="stat-content" id="tab-overall" style="display:block;padding:20px;"><div class="match-stats-cols">\n' +
         statsTableHtml(logoA, nameA, stA) + statsTableHtml(logoB, nameB, stB) + '</div>\n</div>\n'
@@ -3790,7 +3790,7 @@
     list.sort(function (x, y) { return parseRuDate(y.m.date) - parseRuDate(x.m.date) || (y.m.id - x.m.id); });
     if (!list.length) {
       return '---\nog_url: https://' + 'open-league.online/index.php?page=matches\nactive: matches.html\n---\n' +
-        '<div class="panel">\n<div class="panel-head">Matches</div>\n' + emptyState(ES_ICO.matches, 'Сыгранных матчей пока нет', 'Результаты появятся здесь после первых игр.', ['calendar.html', 'Календарь матчей']) + '</div>\n';
+        '<div class="panel">\n<div class="panel-head">Матчи</div>\n' + emptyState(ES_ICO.matches, 'Сыгранных матчей пока нет', 'Результаты появятся здесь после первых игр.', ['calendar.html', 'Календарь матчей']) + '</div>\n';
     }
     var cards = list.map(function (item) {
       var m = item.m, ev = item.ev, tA = teamById(m.teamA), tB = teamById(m.teamB);
@@ -3804,7 +3804,7 @@
         '</div>\n<div class="m-maps">' + esc(mapsStr) + '</div>\n</div>\n';
     }).join('');
     return '---\nog_url: https://' + 'open-league.online/index.php?page=matches\nactive: matches.html\n---\n' +
-      '<div class="panel">\n<div class="panel-head">Matches</div>\n<div class="panel-body">\n<div class="matches-grid">\n' + cards + '</div>\n</div>\n</div>\n';
+      '<div class="panel">\n<div class="panel-head">Матчи</div>\n<div class="panel-body">\n<div class="matches-grid">\n' + cards + '</div>\n</div>\n</div>\n';
   }
 
   function buildCalendarPage(allEvents, tourId) {
@@ -3878,16 +3878,16 @@
       return p;
     });
     var defs = [
-      { title: 'Rating 3.0', val: function (p) { return p.rating; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-green' },
-      { title: 'ADR', val: function (p) { return p.adr; }, fmt: function (v) { return v.toFixed(1); }, cls: 'lb-right-green' },
-      { title: 'K-D Diff', val: function (p) { return p.diff; }, fmt: function (v) { return (v > 0 ? '+' : '') + v; }, cls: 'lb-right-green' },
-      { title: 'Total kills', val: function (p) { return p.k; }, fmt: function (v) { return String(v); }, cls: 'lb-right-cyan' },
-      { title: 'Kills per round', val: function (p) { return p.kpr; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-cyan' },
-      { title: 'Deaths per round (Best)', val: function (p) { return p.dpr; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-green', asc: true },
-      { title: 'Total assists', val: function (p) { return p.a; }, fmt: function (v) { return String(v); }, cls: 'lb-right-cyan' },
-      { title: 'Assists per round', val: function (p) { return p.apr; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-cyan' },
-      { title: 'KAST%', val: function (p) { return p.kast; }, fmt: function (v) { return v.toFixed(1) + '%'; }, cls: 'lb-right-cyan' },
-      { title: 'Impact', val: function (p) { return p.impact; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-green' }
+      { id: 'rating', title: 'Rating 3.0', val: function (p) { return p.rating; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-green' },
+      { id: 'adr', title: 'ADR', val: function (p) { return p.adr; }, fmt: function (v) { return v.toFixed(1); }, cls: 'lb-right-green' },
+      { id: 'kd', title: 'Разница K–D', val: function (p) { return p.diff; }, fmt: function (v) { return (v > 0 ? '+' : '') + v; }, cls: 'lb-right-green' },
+      { id: 'kills', title: 'Всего убийств', val: function (p) { return p.k; }, fmt: function (v) { return String(v); }, cls: 'lb-right-cyan' },
+      { id: 'kpr', title: 'Убийства за раунд', val: function (p) { return p.kpr; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-cyan' },
+      { id: 'dpr', title: 'Смерти за раунд · меньше = лучше', val: function (p) { return p.dpr; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-green', asc: true },
+      { id: 'ast', title: 'Всего ассистов', val: function (p) { return p.a; }, fmt: function (v) { return String(v); }, cls: 'lb-right-cyan' },
+      { id: 'apr', title: 'Ассисты за раунд', val: function (p) { return p.apr; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-cyan' },
+      { id: 'kast', title: 'KAST%', val: function (p) { return p.kast; }, fmt: function (v) { return v.toFixed(1) + '%'; }, cls: 'lb-right-cyan' },
+      { id: 'impact', title: 'Impact', val: function (p) { return p.impact; }, fmt: function (v) { return v.toFixed(2); }, cls: 'lb-right-green' }
     ];
     var teamCache = {};
     function lbTeamOf(pid) {
@@ -3929,9 +3929,11 @@
             '<div class="lb-row-right ' + df.cls + '">' + df.fmt(df.val(p)) + '</div>\n</div>\n';
         }).join('');
       }
-      return '<div class="lb-card">\n<div class="lb-header">' + esc(df.title) + '</div>\n' + body + '</div>\n';
+      return '<div class="lb-card" id="lb-' + df.id + '">\n<div class="lb-header">' + esc(df.title) + '</div>\n' + body + '</div>\n';
     }).join('');
     return '---\nog_url: https://' + 'open-league.online/index.php?page=players\nactive: players.html\n---\n' +
+      '<div class="panel pl-panel">\n<div class="panel-head">Статистика игроков<span class="pl-cap">Топ-5 по каждому показателю. Нажмите на игрока, чтобы открыть профиль</span></div>\n' +
+      '<nav class="pl-jump" aria-label="Быстрый переход к показателю"><a href="#lb-rating">Rating</a><a href="#lb-adr">ADR</a><a href="#lb-kd">K–D</a><a href="#lb-kills">Убийства</a><a href="#lb-kpr">K/R</a><a href="#lb-dpr">D/R</a><a href="#lb-ast">Асс.</a><a href="#lb-apr">A/R</a><a href="#lb-kast">KAST</a><a href="#lb-impact">Impact</a></nav>\n</div>\n' +
       '<div class="lb-grid">\n' + cards + '</div>\n';
   }
 
@@ -4915,7 +4917,7 @@
   function cabRefreshStages() {
     if (!curEv) return;
     var f = cabFmt();
-    if (cabIn(CAB_STAGE.swiss, f)) { cabRenderSwissStandings(); cabRoundsBoard(cabEl('evSwRoundsBox'), 'Round'); cabSwissInfo(); }
+    if (cabIn(CAB_STAGE.swiss, f)) { cabRenderSwissStandings(); cabRoundsBoard(cabEl('evSwRoundsBox'), 'Раунд'); cabSwissInfo(); }
     if (f === 'round_robin') { cabRenderLeague(); }
   }
   function cabSwissInfo() {
