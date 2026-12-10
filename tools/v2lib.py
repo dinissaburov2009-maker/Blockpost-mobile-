@@ -387,9 +387,9 @@ def team_sub_html(place, t):
     w, l = num(t.get("w")), num(t.get("l"))
     wr = jsround(100 * w / (w + l)) if w + l else 0
     dot = '<span class="prof-dot">·</span>'
-    return ('<div class="prof-sub">\n<span>Ранг <b>#%d</b> %s</span>\n%s<span>Points <b>%d</b></span>\n%s<span>Weeks %d</span>\n%s'
-            '<span style="color:var(--green)">%dW</span> – <span style="color:var(--red-hi)">%dL</span>\n%s<span>Winrate %d%%</span>\n'
-            '%s<span>Form %d / Events %d / Maps %d</span>\n</div>'
+    return ('<div class="prof-sub">\n<span>Ранг <b>#%d</b> %s</span>\n%s<span>Очки <b>%d</b></span>\n%s<span>Недель %d</span>\n%s'
+            '<span style="color:var(--green)">%dW</span> – <span style="color:var(--red-hi)">%dL</span>\n%s<span>Винрейт %d%%</span>\n'
+            '%s<span>Форма %d · Турниры %d · Карты %d</span>\n</div>'
             % (place, d[1], dot, num(t.get("pts")), dot, num(t.get("weeks")), dot, w, l, dot, wr, dot,
                num(b.get("form")), num(b.get("events")), num(b.get("maps"))))
 

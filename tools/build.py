@@ -4,6 +4,8 @@ import html, json, os, re, shutil, urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
+from homelib import render_home
+
 ROOT = Path(__file__).resolve().parents[1]
 SRC, DATA, OUT = ROOT / "src", ROOT / "data", ROOT / "dist"
 FLAG_RE = re.compile(r"https://flagcdn\.com/(16x12|24x18|48x36|w40)/([a-z]{2})\.png")
@@ -110,7 +112,7 @@ def render_ranking() -> str:
             f'<span class="side-rank-pts">{pts_val} pts</span>\n'
             f'</a>'
         )
-    return '<div class="panel">\n<div class="panel-head">Team Ranking <a href="teams.html">Все →</a></div>\n' + "\n".join(rows) + "\n</div>\n"
+    return '<div class="panel">\n<div class="panel-head">Топ команд <a href="teams.html">Все →</a></div>\n' + "\n".join(rows) + "\n</div>\n"
 
 
 def render_transfers() -> str:
@@ -142,10 +144,44 @@ def render_transfers() -> str:
     return '<div class="panel">\n<div class="panel-head">Transfers</div>\n' + "\n".join(rows) + "\n</div>"
 
 
+def render_search_index() -> str:
+    """Индекс для поиска (игроки и команды) -> assets/search-index.js. Только те, у кого есть страница."""
+    def load(name):
+        f = DATA / name
+        try:
+            d = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+        except Exception:
+            d = []
+        return d if isinstance(d, list) else []
+    teams_raw, players_raw = load("ranking.json"), load("players.json")
+    pages = SRC / "pages"
+    have = {p.name for p in pages.rglob("*.html")}
+    teams, names, tags = [], {}, {}
+    for x in players_raw:
+        if isinstance(x, dict) and x.get("tag") and x.get("teamId") and (x.get("status") or "main") != "free":
+            tags.setdefault(x["teamId"], str(x["tag"]))
+    for i, t in enumerate(teams_raw, 1):
+        if not isinstance(t, dict) or "id" not in t or f"team-{t['id']}.html" not in have:
+            continue
+        names[t["id"]] = str(t.get("name") or "")
+        teams.append({"id": t["id"], "n": names[t["id"]], "l": t.get("logo") or "", "g": tags.get(t["id"], ""), "r": i,
+                      "pts": t.get("pts", 0), "w": t.get("w", 0), "ls": t.get("l", 0)})
+    players = []
+    for x in players_raw:
+        if not isinstance(x, dict) or "id" not in x or f"player-{x['id']}.html" not in have:
+            continue
+        status = x.get("status") or "main"
+        players.append({"id": x["id"], "n": str(x.get("nick") or ""), "g": str(x.get("tag") or ""),
+                        "t": names.get(x.get("teamId"), ""), "ro": str(x.get("role") or ""),
+                        "s": status, "c": 1 if x.get("cap") else 0, "a": x.get("avatar") or ""})
+    data = json.dumps({"t": teams, "p": players}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    return "window.BP_SEARCH=" + data + ";\n"
+
+
 def wrap_page(fn, content, nav, head, top, bottom, ranking, transfers):
     page_cls = "page-home" if fn in ("index.html", "news.html") else ("page-ranking" if fn == "teams.html" else "page-inner")
     top_p = top.replace('<div class="main-wrap">', f'<div class="main-wrap {page_cls}">', 1)
-    side_rank = "" if fn == "teams.html" else ranking
+    side_rank = "" if fn in ("teams.html", "index.html") else ranking
     body = top_p.replace("{{nav}}", nav) + content + bottom.replace("{{ranking}}{{transfers}}", side_rank + transfers)
     # Canvas-инфографика: общий модуль card-core.js должен идти ПЕРЕД match-card.js / event-card.js
     # (defer-скрипты выполняются в порядке следования в документе).
@@ -214,6 +250,7 @@ def main():
     top = (SRC / "layout/top.html").read_text(encoding="utf-8")
     bottom = (SRC / "layout/bottom.html").read_text(encoding="utf-8")
     ranking, transfers = render_ranking(), render_transfers()
+    home = render_home(DATA)
 
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -226,6 +263,7 @@ def main():
     if (ROOT / "CNAME").exists():
         shutil.copy2(ROOT / "CNAME", OUT / "CNAME")
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
+    (OUT / "assets" / "search-index.js").write_text(render_search_index(), encoding="utf-8")
 
     pages = []
     seen = {}
@@ -237,6 +275,8 @@ def main():
     unbalanced = []
     for p in pages:
         meta, content = parse_page(p)
+        if "{{home}}" in content:
+            content = content.replace("{{home}}", home)
         if "{{players_json}}" in content:
             content = content.replace("{{players_json}}", players_json)
         extra_close, unclosed = div_balance(content)

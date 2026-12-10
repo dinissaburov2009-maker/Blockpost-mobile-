@@ -103,11 +103,17 @@ def panel(title_html, inner):
 
 
 def players_body():
-    titles = ("Rating 3.0", "ADR", "K-D Diff", "Total kills", "Kills per round", "Deaths per round (Best)",
-              "Total assists", "Assists per round", "KAST%", "Impact")
-    return '<div class="lb-grid">\n' + "".join(
-        '<div class="lb-card">\n<div class="lb-header">%s</div>\n<div class="ev-empty">Нет данных</div>\n</div>\n' % t
-        for t in titles) + "</div>\n"
+    defs = (("rating", "Rating", "Rating 3.0"), ("adr", "ADR", "ADR"), ("kd", "K–D", "Разница K–D"),
+            ("kills", "Убийства", "Всего убийств"), ("kpr", "K/R", "Убийства за раунд"),
+            ("dpr", "D/R", "Смерти за раунд · меньше = лучше"), ("ast", "Асс.", "Всего ассистов"),
+            ("apr", "A/R", "Ассисты за раунд"), ("kast", "KAST", "KAST%"), ("impact", "Impact", "Impact"))
+    chips = "".join('<a href="#lb-%s">%s</a>' % (i, s) for i, s, _ in defs)
+    head = ('<div class="panel pl-panel">\n<div class="panel-head">Статистика игроков<span class="pl-cap">'
+            'Топ-5 по каждому показателю. Нажмите на игрока, чтобы открыть профиль</span></div>\n'
+            '<nav class="pl-jump" aria-label="Быстрый переход к показателю">%s</nav>\n</div>\n' % chips)
+    return head + '<div class="lb-grid">\n' + "".join(
+        '<div class="lb-card" id="lb-%s">\n<div class="lb-header">%s</div>\n<div class="ev-empty">Нет данных</div>\n</div>\n' % (i, t)
+        for i, _, t in defs) + "</div>\n"
 
 
 def records_body():
@@ -115,7 +121,7 @@ def records_body():
               "Лучший K/D за карту", "Больше всех ассистов за карту")
     cards = "".join('<div class="panel record-panel">\n<div class="panel-head">%s</div>\n<div class="record-list">\n'
                     '<div class="ev-empty">Нет данных</div>\n</div>\n</div>\n' % t for t in titles)
-    return ('<div class="panel">\n<div class="panel-head">Records\n<div class="metric-tabs" style="margin:0">'
+    return ('<div class="panel">\n<div class="panel-head">Рекорды\n<div class="metric-tabs" style="margin:0">'
             '<a class="metric-tab is-active" href="records.html">Все турниры</a></div>\n</div>\n</div>\n'
             '<div class="records-grid">\n' + cards + "</div>\n")
 
