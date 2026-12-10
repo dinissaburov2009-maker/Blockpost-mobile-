@@ -2,8 +2,12 @@
 og_url: https://open-league.online/index.php?page=players
 active: players.html
 ---
+<div class="panel pl-panel">
+<div class="panel-head">Статистика игроков<span class="pl-cap">Топ-5 по каждому показателю. Нажмите на игрока, чтобы открыть профиль</span></div>
+<nav class="pl-jump" aria-label="Быстрый переход к показателю"><a href="#lb-rating">Rating</a><a href="#lb-adr">ADR</a><a href="#lb-kd">K–D</a><a href="#lb-kills">Убийства</a><a href="#lb-kpr">K/R</a><a href="#lb-dpr">D/R</a><a href="#lb-ast">Асс.</a><a href="#lb-apr">A/R</a><a href="#lb-kast">KAST</a><a href="#lb-impact">Impact</a></nav>
+</div>
 <div class="lb-grid">
-<div class="lb-card">
+<div class="lb-card" id="lb-rating">
 <div class="lb-header">Rating 3.0</div>
 <div class="lb-top1" onclick="location='player-290.html'" style="cursor:pointer">
 <img class="lb-top1-logo" src="uploads/teams/team-17-1796657498985.jpg"/>
@@ -43,7 +47,7 @@ active: players.html
 <div class="lb-row-right lb-right-green">1.41</div>
 </div>
 </div>
-<div class="lb-card">
+<div class="lb-card" id="lb-adr">
 <div class="lb-header">ADR</div>
 <div class="lb-top1" onclick="location='player-290.html'" style="cursor:pointer">
 <img class="lb-top1-logo" src="uploads/teams/team-17-1796657498985.jpg"/>
@@ -83,8 +87,8 @@ active: players.html
 <div class="lb-row-right lb-right-green">83.0</div>
 </div>
 </div>
-<div class="lb-card">
-<div class="lb-header">K-D Diff</div>
+<div class="lb-card" id="lb-kd">
+<div class="lb-header">Разница K–D</div>
 <div class="lb-top1" onclick="location='player-290.html'" style="cursor:pointer">
 <img class="lb-top1-logo" src="uploads/teams/team-17-1796657498985.jpg"/>
 <div class="lb-avatar-empty">YA</div>
@@ -123,8 +127,8 @@ active: players.html
 <div class="lb-row-right lb-right-green">+11</div>
 </div>
 </div>
-<div class="lb-card">
-<div class="lb-header">Total kills</div>
+<div class="lb-card" id="lb-kills">
+<div class="lb-header">Всего убийств</div>
 <div class="lb-top1" onclick="location='player-290.html'" style="cursor:pointer">
 <img class="lb-top1-logo" src="uploads/teams/team-17-1796657498985.jpg"/>
 <div class="lb-avatar-empty">YA</div>
@@ -163,8 +167,8 @@ active: players.html
 <div class="lb-row-right lb-right-cyan">24</div>
 </div>
 </div>
-<div class="lb-card">
-<div class="lb-header">Kills per round</div>
+<div class="lb-card" id="lb-kpr">
+<div class="lb-header">Убийства за раунд</div>
 <div class="lb-top1" onclick="location='player-290.html'" style="cursor:pointer">
 <img class="lb-top1-logo" src="uploads/teams/team-17-1796657498985.jpg"/>
 <div class="lb-avatar-empty">YA</div>
@@ -203,8 +207,8 @@ active: players.html
 <div class="lb-row-right lb-right-cyan">0.80</div>
 </div>
 </div>
-<div class="lb-card">
-<div class="lb-header">Deaths per round (Best)</div>
+<div class="lb-card" id="lb-dpr">
+<div class="lb-header">Смерти за раунд · меньше = лучше</div>
 <div class="lb-top1" onclick="location='player-291.html'" style="cursor:pointer">
 <img class="lb-top1-logo" src="uploads/teams/team-17-1796657498985.jpg"/>
 <div class="lb-avatar-empty">XA</div>
@@ -243,8 +247,8 @@ active: players.html
 <div class="lb-row-right lb-right-green">0.53</div>
 </div>
 </div>
-<div class="lb-card">
-<div class="lb-header">Total assists</div>
+<div class="lb-card" id="lb-ast">
+<div class="lb-header">Всего ассистов</div>
 <div class="lb-top1" onclick="location='player-299.html'" style="cursor:pointer">
 <img class="lb-top1-logo" src="uploads/teams/team-18-1796657544335.jpg"/>
 <div class="lb-avatar-empty">HA</div>
@@ -283,8 +287,8 @@ active: players.html
 <div class="lb-row-right lb-right-cyan">4</div>
 </div>
 </div>
-<div class="lb-card">
-<div class="lb-header">Assists per round</div>
+<div class="lb-card" id="lb-apr">
+<div class="lb-header">Ассисты за раунд</div>
 <div class="lb-top1" onclick="location='player-299.html'" style="cursor:pointer">
 <img class="lb-top1-logo" src="uploads/teams/team-18-1796657544335.jpg"/>
 <div class="lb-avatar-empty">HA</div>
@@ -323,7 +327,7 @@ active: players.html
 <div class="lb-row-right lb-right-cyan">0.13</div>
 </div>
 </div>
-<div class="lb-card">
+<div class="lb-card" id="lb-kast">
 <div class="lb-header">KAST%</div>
 <div class="lb-top1" onclick="location='player-296.html'" style="cursor:pointer">
 <img class="lb-top1-logo" src="uploads/teams/team-18-1796657544335.jpg"/>
@@ -363,7 +367,7 @@ active: players.html
 <div class="lb-row-right lb-right-cyan">83.2%</div>
 </div>
 </div>
-<div class="lb-card">
+<div class="lb-card" id="lb-impact">
 <div class="lb-header">Impact</div>
 <div class="lb-top1" onclick="location='player-290.html'" style="cursor:pointer">
 <img class="lb-top1-logo" src="uploads/teams/team-17-1796657498985.jpg"/>
